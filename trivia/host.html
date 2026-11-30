@@ -83,7 +83,7 @@ text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:tr
 </style>
 </head>
 <body>
-<div class="top"><span class="logo sm"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></span><span style="display:flex;gap:10px;align-items:center"><span class="pill" id="status"></span><button class="pill hidden" id="menuBtn" style="border:0;color:#fff;cursor:pointer;font:800 15px Inter,sans-serif">⟲ Menú</button></span></div>
+<div class="top"><span class="logo sm"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></span><span style="display:flex;gap:10px;align-items:center"><span class="pill" id="status"></span><button class="pill" id="sndBtn" title="Sonido" aria-label="Sonido" style="border:0;color:#fff;cursor:pointer;display:inline-grid;place-items:center;padding:7px 12px"></button><button class="pill hidden" id="menuBtn" style="border:0;color:#fff;cursor:pointer;font:800 15px Inter,sans-serif">⟲ Menú</button></span></div>
 <main id="view" class="stage"></main>
 <div class="controls" id="controls"></div>
 
@@ -98,6 +98,31 @@ const sb = supabase.createClient(C.url, C.key);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString('es-MX');
+// ===== Sonido (campanita generada en el navegador, sin archivos) =====
+let AC = null, soundOn = true, lastBeep = '';
+try { soundOn = localStorage.getItem('trivia_sound') !== '0'; } catch (e) {}
+function audio(){
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+document.addEventListener('pointerdown', audio);
+document.addEventListener('keydown', audio);
+function bell(freq = 1318.5, dur = 1.1, vol = .32, delay = 0){
+  const a = audio(); if (!a || !soundOn) return;
+  const t = a.currentTime + delay;
+  [[1, 1], [2.76, .35], [5.4, .12]].forEach(([m, v]) => {   // parciales de una campana
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq * m;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol * v, t + .006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur / m ** .5);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur);
+  });
+}
+const SPK_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SPK_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+
 function toast(msg){ let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast';
   t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:#d6123a;font-weight:800;padding:12px 20px;border-radius:14px;z-index:9;box-shadow:0 6px 0 rgba(0,0,0,.2)'; document.body.appendChild(t); }
   t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4000); }
@@ -276,8 +301,12 @@ function question(){
     $('ring').style.setProperty('--p', r / game.q_duration);
     $('ans').textContent = reading ? 'Prepárate…' : game.answer_count + ' de ' + total + ' respondieron';
     if (reading) return;
+    const sec = Math.ceil(r), bk = key + ':' + sec;
+    if (sec >= 1 && sec <= 5 && lastBeep !== bk) { lastBeep = bk; sec === 1 ? bell(1760, 1.2, .36) : bell(1318.5); }
     if ((r <= 0 || (total > 0 && game.answer_count >= total)) && autoRevealed !== key) {
-      autoRevealed = key; clearInterval(tick); act('reveal');
+      autoRevealed = key; clearInterval(tick);
+      bell(987.8, 1.4, .34); bell(1318.5, 1.6, .3, .18);   // ding-ding: se acabó
+      act('reveal');
     }
   };
   step(); tick = setInterval(step, 200);
@@ -388,6 +417,9 @@ async function boot(){
   refresh();
 }
 
+const paintSnd = () => { $('sndBtn').innerHTML = soundOn ? SPK_ON : SPK_OFF; $('sndBtn').style.opacity = soundOn ? 1 : .6; };
+paintSnd();
+$('sndBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('trivia_sound', soundOn ? '1' : '0'); } catch (e) {} paintSnd(); if (soundOn) bell(1318.5, .6, .25); };
 $('menuBtn').onclick = async () => {
   const b = $('menuBtn');
   if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Terminar este juego? Toca otra vez'; b.style.background = 'var(--bad)';
