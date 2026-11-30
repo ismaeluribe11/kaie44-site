@@ -176,7 +176,7 @@ function start(){
   const others = window.TRIVIA_ORDER.filter(k => !window.TRIVIAS[k].group);
   $('view').innerHTML = `<h1 class="logo" style="font-size:clamp(48px,6vw,84px)"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <div class="menu grid3">
-      ${card('biblia', { tag: '30 preguntas · 3 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' })}
+      ${card('biblia', { tag: '20 preguntas · 2 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' })}
       ${others.map(k => card(k, window.TRIVIAS[k])).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
@@ -188,7 +188,7 @@ function levels(){
   const lv = window.TRIVIA_ORDER.filter(k => window.TRIVIAS[k].group === 'biblia');
   $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <h2 style="font-size:40px">Bible Trivia</h2><p class="mute" style="margin:-10px 0 0">Escoge el nivel</p>
-    <div class="menu grid3">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub }); }).join('')}</div>`;
+    <div class="menu two">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub }); }).join('')}</div>`;
   $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) rounds(b.dataset.go); };
   controls([{ t: '◀ Menú', ghost: true, f: start }]);
 }
@@ -197,8 +197,8 @@ function rounds(trivia){
   $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <h2 style="font-size:40px">${esc(t.title)}</h2>
     <div class="menu two">
-      ${card('r1', { tag: '15 preguntas · todos juegan', title: 'First Round', sub: 'Pasan los 3 mejores a la final' }).replace('data-go="r1"', 'id="mR1"')}
-      ${card('final', { tag: '15 preguntas · puntos dobles', title: 'Final Round', sub: 'Más difíciles · gana el campeón' }).replace('data-go="final"', 'id="mFin"')}
+      ${card('r1', { tag: '10 preguntas · todos juegan', title: 'First Round', sub: 'Pasan los 3 mejores a la final' }).replace('data-go="r1"', 'id="mR1"')}
+      ${card('final', { tag: '10 preguntas · puntos dobles', title: 'Final Round', sub: 'Más difíciles · gana el campeón' }).replace('data-go="final"', 'id="mFin"')}
     </div>`;
   $('mR1').onclick = () => newGame(trivia, 'r1');
   $('mFin').onclick = () => newGame(trivia, 'final');
@@ -255,7 +255,7 @@ function question(){
   if (rendered !== key) {
     rendered = key;
     $('view').innerHTML = `<div class="qstage reading" id="qs"><div class="qhead">
-        <span class="pill">${esc(TV().title)} · ${game.round === 2 ? 'FINAL · puntos dobles' : 'Ronda 1'} · ${game.q_index + 1} de 15</span>
+        <span class="pill">${esc(TV().title)} · ${game.round === 2 ? 'FINAL · puntos dobles' : 'Ronda 1'} · ${game.q_index + 1} de ${TV().rounds[game.round - 1].length}</span>
         <div class="ring" id="ring"><span id="secs"></span></div>
         <span class="pill" id="ans"></span></div>
       <div class="count" id="cd"></div>
@@ -312,7 +312,7 @@ function chartHtml(list, limit){
 function leaderboard(){
   rendered = 'board'; clearInterval(tick);
   const list = eligiblePlayers();
-  const last = game.q_index === 14;
+  const last = game.q_index === TV().rounds[game.round - 1].length - 1;
   const title = last ? (game.round === 1 ? 'Resultado de la Ronda 1' : 'Resultado final') : 'Posiciones';
   $('view').innerHTML = `<h2 style="font-size:46px">${title}</h2>
     ${last && game.round === 1 ? '<p class="note">Los 3 primeros pasan a la Final.</p>' : ''}

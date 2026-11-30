@@ -129,7 +129,8 @@ async function render(){
       <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}</p></div>`);
   }
   if (ph === 'finished') {
-    if (!(game.round === 2 && game.q_index === 14))
+    const nq = (((window.TRIVIA_KINDS[game.trivia] || {})[1]) || []).length || 10;
+    if (!(game.round === 2 && game.q_index === nq - 1))
       return message('<h2 style="font-size:32px">El juego terminó</h2><p class="mute">¡Gracias por jugar! Mira la pantalla.</p>');
     const { rank, total } = await myRank();
     return message(eligible()
