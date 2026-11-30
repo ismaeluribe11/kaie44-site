@@ -45,17 +45,37 @@ font:700 112px/1 Fredoka,Inter,sans-serif;box-shadow:0 10px 0 rgba(0,0,0,.2)}
 .podium .p1{height:340px;background:var(--gold);color:#2a0f6b}
 .podium .p2{height:250px;background:#e9ecf5}.podium .p3{height:190px;background:#ffd7b0}
 .podium b{font:800 26px Fredoka,Inter,sans-serif;overflow-wrap:anywhere}
+/* Posiciones: barras verticales */
+.vchart{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,1.4vw,18px);height:min(54vh,440px);width:min(1150px,100%)}
+.vcol{flex:1 1 0;max-width:120px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.vs{font:700 clamp(18px,1.8vw,26px) Fredoka,Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vd{color:#8ef0b2;font-weight:800;font-size:15px;white-space:nowrap;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.vbar{width:100%;height:calc(var(--h) * .72%);min-height:14px;background:#fff;border-radius:16px 16px 6px 6px;box-shadow:0 6px 0 rgba(0,0,0,.18);
+display:flex;justify-content:center;align-items:flex-start;padding-top:8px;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.vr{font:700 clamp(18px,1.8vw,26px) Fredoka,Inter,sans-serif;color:#4b1fa8}
+.vn{margin-top:10px;font-weight:800;font-size:clamp(14px,1.3vw,18px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vcol.top1 .vbar{background:var(--gold)}.vcol.top2 .vbar{background:#dfe4f2}.vcol.top3 .vbar{background:#ffc79a}
+.vcol.top1 .vn{color:var(--gold)}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.vbar{animation:none}}
 /* Menú */
 .menu{display:grid;grid-template-columns:minmax(0,560px);gap:22px;width:100%;justify-content:center}
 .menu.two{grid-template-columns:repeat(2,minmax(0,420px))}
 .menu.grid3{grid-template-columns:repeat(3,minmax(0,340px))}
 .menu.grid3 .mcard{padding:22px}.menu.grid3 .mcard b{font-size:clamp(24px,2.2vw,32px)}
-.mcard{border:0;border-radius:28px;background:#fff;color:#2a0f6b;padding:30px 28px;display:flex;flex-direction:column;gap:8px;
+.mcard{border:0;border-radius:28px;background:#fff;color:#2a0f6b;padding:24px;display:flex;align-items:flex-start;gap:16px;
 text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:transform .12s;font:600 18px Inter,sans-serif}
 .mcard:hover{transform:translateY(-4px) rotate(-.5deg)}.mcard:active{transform:translateY(4px)}
 .mcard b{font:700 clamp(30px,3vw,42px)/1.05 Fredoka,Inter,sans-serif;color:var(--bg)}
-.mcard .mtag{align-self:flex-start;background:var(--bg);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px}
-.mcard.gold{background:var(--gold)}.mcard.gold .mtag{background:#2a0f6b}
+.mtx{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mcard .mtag{align-self:flex-start;background:rgba(0,0,0,.22);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:13px}
+.mic{flex:none;width:62px;height:62px;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.15);transform:rotate(-6deg)}
+.mic svg{width:36px;height:36px;fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mcard:hover .mic{transform:rotate(6deg) scale(1.08);transition:transform .2s}
+.mcard[class*=c-]{background:var(--c);color:#fff}.mcard[class*=c-] b{color:#fff}
+.c-gold{--c:#ffc414}.c-red{--c:#ff3b5c}.c-blue{--c:#2f7bff}.c-green{--c:#12a862}.c-orange{--c:#ff7a1a}.c-pink{--c:#e0399e}
+.mcard.c-gold,.mcard.c-gold b{color:#2a0f6b}.mcard.c-gold .mic svg{stroke:#c98a00}
+.mcard.c-white{--c:#4b1fa8;background:#fff;color:#2a0f6b}.mcard.c-white b{color:#4b1fa8}.mcard.c-white .mtag{background:#4b1fa8}.mcard.c-white .mic{background:#efe8ff}
 .mcard:focus-visible{outline:4px solid #fff;outline-offset:4px}
 @media(max-width:1000px){.menu.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.menu.two,.menu.grid3{grid-template-columns:minmax(0,1fr)}}
@@ -128,14 +148,35 @@ async function newGame(trivia, mode){
   if (error) return toast(error.message);
   H = { ...data, trivia, mode }; save(); boot();
 }
-const card = (id, t, extra = '') => `<button class="mcard ${extra}" data-go="${esc(id)}"><span class="mtag">${esc(t.tag)}</span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></button>`;
+// Íconos (SVG) y colores de cada tarjeta
+const IC = {
+  book: '<path d="M2 5c3-1.5 6-1.5 10 1v14c-4-2.5-7-2.5-10-1z"/><path d="M22 5c-3-1.5-6-1.5-10 1v14c4-2.5 7-2.5 10-1z"/>',
+  star: '<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/>',
+  quote: '<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 9.5h2.5v2.5l-1.2 2M13.5 9.5H16v2.5l-1.2 2"/>',
+  who: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><path d="M16.5 5.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1.9-1.1 1.7M19 13h.01"/>',
+  fish: '<path d="M2 12c3-5 9-6.5 14-2l5-3v10l-5-3c-5 4.5-11 3-14-2z"/><path d="M7.5 11h.01"/>',
+  lamp: '<path d="M2 13h13.5A5.5 5.5 0 0 0 21 7.5h-4"/><path d="M2 13c0 3.5 3.5 6 8 6s6.5-2.5 6.5-5.5"/><path d="M8 8.2c0-2 2-3.2 2-5.2 0 2 2 3.2 2 5.2a2 2 0 0 1-4 0z"/>',
+  seed: '<path d="M12 21v-9"/><path d="M12 12c0-4-3-7-8-7 0 5 3 7 8 7z"/><path d="M12 14c0-3 2.5-6 7-6 0 4-2.5 6-7 6z"/>',
+  tree: '<path d="M12 22v-5"/><path d="M12 2l6.5 8H15l4.5 7h-15L9 10H5.5z"/>',
+  crown: '<path d="M3 8l4.5 4.5L12 5l4.5 7.5L21 8l-2 11H5z"/><path d="M5 19h14"/>',
+  flag: '<path d="M5 21V3.5"/><path d="M5 4h13l-2.5 4.5L18 13H5"/>',
+  trophy: '<path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H4.5a3.5 3.5 0 0 0 3.8 5M16 5h3.5a3.5 3.5 0 0 1-3.8 5"/><path d="M12 13v4M8 21h8M9.5 17h5"/>'
+};
+const LOOK = {
+  biblia: ['book', 'c-gold'], navidad: ['star', 'c-red'], 'quien-lo-dijo': ['quote', 'c-blue'], 'quien-soy': ['who', 'c-green'],
+  milagros: ['fish', 'c-orange'], mujeres: ['lamp', 'c-pink'],
+  'biblia-principiante': ['seed', 'c-green'], 'biblia-intermedio': ['tree', 'c-blue'], 'biblia-avanzado': ['crown', 'c-gold'],
+  r1: ['flag', 'c-white'], final: ['trophy', 'c-gold']
+};
+const icon = k => `<span class="mic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg></span>`;
+const card = (id, t, look = LOOK[id] || ['book', 'c-white']) => `<button class="mcard ${look[1]}" data-go="${esc(id)}">${icon(look[0])}<span class="mtx"><span class="mtag">${esc(t.tag)}</span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></span></button>`;
 function start(){
   stopGame(); rendered = ''; game = null; H = null; $('status').textContent = ''; $('menuBtn').classList.add('hidden');
   const prev = loadH();
   const others = window.TRIVIA_ORDER.filter(k => !window.TRIVIAS[k].group);
   $('view').innerHTML = `<h1 class="logo" style="font-size:clamp(48px,6vw,84px)"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <div class="menu grid3">
-      ${card('biblia', { tag: '30 preguntas · 3 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' }, 'gold')}
+      ${card('biblia', { tag: '30 preguntas · 3 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' })}
       ${others.map(k => card(k, window.TRIVIAS[k])).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
@@ -145,10 +186,9 @@ function start(){
 }
 function levels(){
   const lv = window.TRIVIA_ORDER.filter(k => window.TRIVIAS[k].group === 'biblia');
-  const color = ['', '', 'gold'];
   $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <h2 style="font-size:40px">Bible Trivia</h2><p class="mute" style="margin:-10px 0 0">Escoge el nivel</p>
-    <div class="menu grid3">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub }, color[i]); }).join('')}</div>`;
+    <div class="menu grid3">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub }); }).join('')}</div>`;
   $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) rounds(b.dataset.go); };
   controls([{ t: '◀ Menú', ghost: true, f: start }]);
 }
@@ -157,8 +197,8 @@ function rounds(trivia){
   $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <h2 style="font-size:40px">${esc(t.title)}</h2>
     <div class="menu two">
-      <button class="mcard" id="mR1"><span class="mtag">15 preguntas · todos juegan</span><b>First Round</b><span>Pasan los 3 mejores a la final</span></button>
-      <button class="mcard gold" id="mFin"><span class="mtag">15 preguntas · puntos dobles</span><b>Final Round</b><span>Más difíciles · gana el campeón</span></button>
+      ${card('r1', { tag: '15 preguntas · todos juegan', title: 'First Round', sub: 'Pasan los 3 mejores a la final' }).replace('data-go="r1"', 'id="mR1"')}
+      ${card('final', { tag: '15 preguntas · puntos dobles', title: 'Final Round', sub: 'Más difíciles · gana el campeón' }).replace('data-go="final"', 'id="mFin"')}
     </div>`;
   $('mR1').onclick = () => newGame(trivia, 'r1');
   $('mFin').onclick = () => newGame(trivia, 'final');
@@ -261,6 +301,14 @@ function boardRows(list, limit){
     <span class="d">${p.last_points ? '+' + fmt(p.last_points) : ''}</span><span class="s">${fmt(p.score)}</span></div>`).join('');
 }
 
+function chartHtml(list, limit){
+  const top = list.slice(0, limit), max = Math.max(1, ...top.map(p => p.score));
+  return `<div class="vchart">${top.map((p, i) => `<div class="vcol ${i < 3 ? 'top' + (i + 1) : ''}">
+      <span class="vs">${fmt(p.score)}</span><span class="vd">${p.last_points ? '+' + fmt(p.last_points) : '&nbsp;'}</span>
+      <div class="vbar" style="--h:${Math.max(3, p.score / max * 100)};animation-delay:${i * 80}ms">${p.score / max >= .15 ? `<span class="vr">${i + 1}</span>` : ''}</div>
+      <span class="vn" title="${esc(p.name)}">${p.score / max >= .15 ? '' : (i + 1) + '. '}${esc(p.name)}</span></div>`).join('')}</div>`;
+}
+
 function leaderboard(){
   rendered = 'board'; clearInterval(tick);
   const list = eligiblePlayers();
@@ -268,7 +316,7 @@ function leaderboard(){
   const title = last ? (game.round === 1 ? 'Resultado de la Ronda 1' : 'Resultado final') : 'Posiciones';
   $('view').innerHTML = `<h2 style="font-size:46px">${title}</h2>
     ${last && game.round === 1 ? '<p class="note">Los 3 primeros pasan a la Final.</p>' : ''}
-    <div class="board">${boardRows(list, 10)}</div>
+    ${chartHtml(list, 10)}
     ${list.length > 10 ? `<p class="note">y ${list.length - 10} jugadores más</p>` : ''}`;
   if (!last) controls([{ t: 'Siguiente pregunta ▶', f: () => act('question', game.round, game.q_index + 1) }]);
   else if (game.round === 1) controls([{ t: 'Empezar la Final ▶', f: () => act('final') }]);
