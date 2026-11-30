@@ -58,6 +58,34 @@ display:flex;justify-content:center;align-items:flex-start;padding-top:8px;trans
 .vcol.top1 .vn{color:var(--gold)}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.vbar{animation:none}}
+/* Finalistas de la Ronda 1 */
+.vchart.finals .vcol.out{opacity:.38}
+.vchart.finals .vcol.fin{max-width:150px;flex-grow:1.5}
+.vchart.finals .vcol.fin .vbar{box-shadow:0 0 0 5px rgba(255,255,255,.6),0 0 40px 8px rgba(255,210,63,.55);animation:grow .9s cubic-bezier(.2,.8,.2,1) both,glow 1.6s ease-in-out 1s infinite alternate}
+.vchart.finals .vcol.fin .vn{font-size:clamp(17px,1.6vw,22px);color:#fff}
+.fbadge{display:inline-flex;align-items:center;gap:5px;background:var(--gold);color:#2a0f6b;font-weight:800;font-size:13px;border-radius:99px;padding:4px 10px;margin-bottom:6px;animation:pop .6s 1s both}
+.fbadge svg{width:15px;height:15px;fill:#2a0f6b}
+@keyframes glow{to{box-shadow:0 0 0 5px rgba(255,255,255,.85),0 0 60px 16px rgba(255,210,63,.8)}}
+/* Podio final */
+.podtitle{font-size:clamp(40px,5vw,72px);min-height:1.1em}
+.podtitle.champ{color:var(--gold);font-size:clamp(52px,7vw,104px);animation:bob 2.4s ease-in-out infinite}
+.podium2{display:grid;grid-template-columns:repeat(3,minmax(0,280px));align-items:end;gap:18px;width:min(900px,100%);min-height:min(58vh,480px)}
+.pcol{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(60px) scale(.9);transition:opacity .6s,transform .7s cubic-bezier(.2,1.4,.4,1)}
+.pcol.on{opacity:1;transform:none}
+.pcol .pblock{width:100%;border-radius:22px 22px 0 0;display:grid;place-items:start center;padding-top:14px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.pcol .pblock span{font:700 64px/1 Fredoka,Inter,sans-serif;color:rgba(42,15,107,.55)}
+.pcol.p1 .pblock{height:min(30vh,250px);background:var(--gold)}
+.pcol.p2 .pblock{height:min(21vh,175px);background:#dfe4f2}
+.pcol.p3 .pblock{height:min(15vh,125px);background:#ffc79a}
+.pname{font:700 clamp(24px,2.6vw,36px)/1.1 Fredoka,Inter,sans-serif;text-align:center;overflow-wrap:anywhere}
+.pcol.p1 .pname{font-size:clamp(30px,3.4vw,50px);color:var(--gold)}
+.pscore{font-weight:800;opacity:.9}
+.trophy svg{width:70px;height:70px}.pcol.p1 .trophy svg{width:130px;height:130px;filter:drop-shadow(0 0 24px rgba(255,210,63,.7))}
+.trophy .tc{fill:var(--tc)}.trophy .th{stroke:var(--tc)}.trophy .tl{stroke:rgba(255,255,255,.6)}
+.pcol.p1{--tc:#ffd23f}.pcol.p2{--tc:#c9d0e2}.pcol.p3{--tc:#e59a5b}
+.pcol.on .trophy{animation:pop .7s .2s both}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){.pcol{transition:none}.podtitle.champ,.vchart.finals .vcol.fin .vbar{animation:none}}
 /* Menú */
 .menu{display:grid;grid-template-columns:minmax(0,560px);gap:22px;width:100%;justify-content:center}
 .menu.two{grid-template-columns:repeat(2,minmax(0,420px))}
@@ -120,6 +148,37 @@ function bell(freq = 1318.5, dur = 1.1, vol = .32, delay = 0){
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur);
   });
 }
+function tone(freq, start, dur, vol, type = 'sawtooth'){
+  const a = audio(); if (!a || !soundOn) return;
+  const t = a.currentTime + start, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.value = freq;
+  const v = a.createOscillator(), vg = a.createGain(); v.frequency.value = 5.5; vg.gain.value = freq * .006; v.connect(vg); vg.connect(o.frequency);
+  f.type = 'lowpass'; f.frequency.value = Math.min(4200, freq * 5); f.Q.value = 1;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .035);
+  g.gain.setValueAtTime(vol * .85, t + Math.max(.05, dur - .08)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + .12);
+  o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); v.start(t); o.stop(t + dur + .2); v.stop(t + dur + .2);
+}
+function noise(start, dur, vol, hp = 0){
+  const a = audio(); if (!a || !soundOn) return;
+  const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = a.createBufferSource(), g = a.createGain(); src.buffer = b; g.gain.value = vol;
+  let node = src; if (hp) { const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; src.connect(f); node = f; }
+  node.connect(g); g.connect(a.destination); src.start(a.currentTime + start);
+}
+const SFX = {
+  go(){ bell(1046.5, .5, .28); bell(1568, .9, .3, .12); },                                   // ¡ya! empieza el reloj
+  timeUp(){ bell(1318.5, .5, .28); bell(987.8, .5, .28, .16); bell(659.3, 1.5, .34, .32); },  // se acabó el tiempo
+  tada(){ tone(523.3, 0, .14, .16); tone(659.3, .14, .14, .16); tone(784, .28, .7, .18); bell(1568, 1.2, .2, .28); },
+  reveal(){ bell(784, 1.2, .3); },
+  drumroll(sec = 1.8){ for (let t = 0; t < sec; t += .045) noise(t, .05, .06 + .14 * (t / sec), 800); },
+  crash(){ noise(0, 1.8, .35, 3000); },
+  fanfare(){   // trompetas: sol-do-mi-sol … mi-sol
+    const N = [[392, 0, .16], [523.3, .18, .16], [659.3, .36, .16], [784, .54, .5], [659.3, 1.1, .16], [784, 1.28, 1.2]];
+    N.forEach(([f, t, d]) => { tone(f, t, d, .14); tone(f / 2, t, d, .07, 'square'); });
+    [[523.3, 1.28], [659.3, 1.28]].forEach(([f, t]) => tone(f, t, 1.2, .07));
+  }
+};
 const SPK_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const SPK_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 
@@ -167,7 +226,7 @@ async function loadPlayers(){
 
 // ===== Pantallas =====
 // Menú principal → Bible Trivia for Pastors and Leaders → First Round / Final Round
-function stopGame(){ clearInterval(tick); clearInterval(window._poll); clearInterval(window._countPoll); if (window._chan) { sb.removeChannel(window._chan); window._chan = null; } }
+function stopGame(){ (window._podT || []).forEach(clearTimeout); clearInterval(tick); clearInterval(window._poll); clearInterval(window._countPoll); if (window._chan) { sb.removeChannel(window._chan); window._chan = null; } }
 async function newGame(trivia, mode){
   const { data, error } = await sb.rpc('trivia_create_game', { p_trivia: trivia });
   if (error) return toast(error.message);
@@ -301,11 +360,12 @@ function question(){
     $('ring').style.setProperty('--p', r / game.q_duration);
     $('ans').textContent = reading ? 'Prepárate…' : game.answer_count + ' de ' + total + ' respondieron';
     if (reading) return;
+    if (window._goKey !== key) { window._goKey = key; if (r > game.q_duration - 1.5) SFX.go(); }
     const sec = Math.ceil(r), bk = key + ':' + sec;
     if (sec >= 1 && sec <= 5 && lastBeep !== bk) { lastBeep = bk; sec === 1 ? bell(1760, 1.2, .36) : bell(1318.5); }
     if ((r <= 0 || (total > 0 && game.answer_count >= total)) && autoRevealed !== key) {
       autoRevealed = key; clearInterval(tick);
-      bell(987.8, 1.4, .34); bell(1318.5, 1.6, .3, .18);   // ding-ding: se acabó
+      SFX.timeUp();   // se acabó
       act('reveal');
     }
   };
@@ -330,9 +390,10 @@ function boardRows(list, limit){
     <span class="d">${p.last_points ? '+' + fmt(p.last_points) : ''}</span><span class="s">${fmt(p.score)}</span></div>`).join('');
 }
 
-function chartHtml(list, limit){
+function chartHtml(list, limit, finals = false){
   const top = list.slice(0, limit), max = Math.max(1, ...top.map(p => p.score));
-  return `<div class="vchart">${top.map((p, i) => `<div class="vcol ${i < 3 ? 'top' + (i + 1) : ''}">
+  return `<div class="vchart ${finals ? 'finals' : ''}">${top.map((p, i) => `<div class="vcol ${i < 3 ? 'top' + (i + 1) : ''} ${finals ? (i < 3 ? 'fin' : 'out') : ''}">
+      ${finals && i < 3 ? `<span class="fbadge"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4.5L12 5l4.5 7.5L21 8l-2 11H5z"/></svg>Finalista</span>` : ''}
       <span class="vs">${fmt(p.score)}</span><span class="vd">${p.last_points ? '+' + fmt(p.last_points) : '&nbsp;'}</span>
       <div class="vbar" style="--h:${Math.max(3, p.score / max * 100)};animation-delay:${i * 80}ms">${p.score / max >= .15 ? `<span class="vr">${i + 1}</span>` : ''}</div>
       <span class="vn" title="${esc(p.name)}">${p.score / max >= .15 ? '' : (i + 1) + '. '}${esc(p.name)}</span></div>`).join('')}</div>`;
@@ -343,10 +404,12 @@ function leaderboard(){
   const list = eligiblePlayers();
   const last = game.q_index === TV().rounds[game.round - 1].length - 1;
   const title = last ? (game.round === 1 ? 'Resultado de la Ronda 1' : 'Resultado final') : 'Posiciones';
-  $('view').innerHTML = `<h2 style="font-size:46px">${title}</h2>
-    ${last && game.round === 1 ? '<p class="note">Los 3 primeros pasan a la Final.</p>' : ''}
-    ${chartHtml(list, 10)}
+  const finals = last && game.round === 1;
+  $('view').innerHTML = `<h2 style="font-size:46px">${finals ? '¡Estos son los 3 finalistas!' : title}</h2>
+    ${finals ? '<p class="note">Pasan a la Gran Final con puntos dobles.</p>' : ''}
+    ${chartHtml(list, 10, finals)}
     ${list.length > 10 ? `<p class="note">y ${list.length - 10} jugadores más</p>` : ''}`;
+  if (finals) setTimeout(() => SFX.tada(), 900);
   if (!last) controls([{ t: 'Siguiente pregunta ▶', f: () => act('question', game.round, game.q_index + 1) }]);
   else if (game.round === 1) controls([{ t: 'Empezar la Final ▶', f: () => act('final') }]);
   else controls([{ t: 'Ver al campeón 🏆', f: () => act('finish') }]);
@@ -364,12 +427,43 @@ function finalIntro(){
 
 function finished(){
   rendered = 'done'; clearInterval(tick);
+  (window._podT || []).forEach(clearTimeout); window._podT = [];
   const l = eligiblePlayers();
-  const spot = (p, c) => p ? `<div class="${c}"><b>${esc(p.name)}</b><span>${fmt(p.score)}</span></div>` : '';
-  $('view').innerHTML = `<h1 style="font-size:60px;color:var(--gold)">¡Campeón de la Biblia!</h1>
-    <h2 style="font-size:48px">${esc(l[0]?.name || '')}</h2>
-    <div class="podium">${spot(l[1], 'p2')}${spot(l[0], 'p1')}${spot(l[2], 'p3')}</div>`;
-  controls([{ t: 'Volver al menú', f: () => { try{ localStorage.removeItem('trivia_host'); }catch(e){} start(); } }]);
+  const real = game.round === 2 && game.q_index === TV().rounds[1].length - 1;
+  const T = `<svg viewBox="0 0 64 64"><path class="tc" d="M18 6h28v14a14 14 0 0 1-28 0z"/><path class="th" d="M18 10H9a10 10 0 0 0 11 13M46 10h9a10 10 0 0 1-11 13" fill="none" stroke-width="5" stroke-linecap="round"/><path class="tc" d="M28 33h8v10h-8z"/><path class="tc" d="M20 44h24l2 8H18z"/><path class="tl" d="M24 11v8" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`;
+  const col = (p, n, cls) => p ? `<div class="pcol ${cls}" id="pc${n}">
+      <div class="trophy">${T}</div><b class="pname">${esc(p.name)}</b><span class="pscore">${fmt(p.score)} pts</span>
+      <div class="pblock"><span>${n}</span></div></div>` : `<div class="pcol ${cls} empty"></div>`;
+  $('view').innerHTML = `<h1 class="podtitle" id="podT">${real ? '¿Quién ganó?' : 'Resultados'}</h1>
+    <div class="podium2">${col(l[1], 2, 'p2')}${col(l[0], 1, 'p1')}${col(l[2], 3, 'p3')}</div>
+    <canvas id="confetti" aria-hidden="true"></canvas>`;
+  const show = (n, title) => { const c = $('pc' + n); if (c) c.classList.add('on'); if (title) $('podT').innerHTML = title; };
+  const at = (ms, f) => window._podT.push(setTimeout(f, ms));
+  at(700, () => { show(3, '3.<sup>er</sup> lugar'); if (l[2]) SFX.reveal(); });
+  at(2900, () => { show(2, '2.º lugar'); if (l[1]) bell(1046.5, 1.3, .3); });
+  at(5000, () => { $('podT').textContent = 'Y el primer lugar es…'; SFX.drumroll(2); });
+  at(7100, () => {
+    show(1, '¡' + esc(l[0]?.name || '') + '!'); $('podT').classList.add('champ');
+    SFX.crash(); SFX.fanfare(); confetti();
+  });
+  controls([{ t: 'Volver al menú', f: () => { (window._podT || []).forEach(clearTimeout); try{ localStorage.removeItem('trivia_host'); }catch(e){} start(); } }]);
+}
+
+function confetti(){
+  const cv = $('confetti'); if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
+  const C = ['#ffd23f', '#ff3b5c', '#2f7bff', '#14b86a', '#ff7bc8', '#ffffff', '#ff8a1f'];
+  const P = Array.from({ length: 260 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .45, vx: (Math.random() - .5) * 18, vy: -Math.random() * 18 - 6,
+    w: 6 + Math.random() * 8, h: 8 + Math.random() * 10, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: C[i % C.length] }));
+  const t0 = performance.now();
+  (function frame(t){
+    if (!cv.isConnected) return;
+    const k = (t - t0) / 1000; ctx.clearRect(0, 0, W, H);
+    for (const p of P) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > H + 20 && k < 6) { p.y = -20; p.x = Math.random() * W; p.vy = Math.random() * 3; p.vx = (Math.random() - .5) * 3; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); ctx.restore(); }
+    if (k < 10) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  })(t0);
 }
 
 function render(force){
