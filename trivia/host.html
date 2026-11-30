@@ -22,6 +22,21 @@ body{font-size:20px}
 .qhead{display:flex;align-items:center;gap:28px;width:min(1200px,100%);justify-content:space-between}
 .tiles.host{width:min(1200px,100%)}
 .tiles.host .tile{font-size:clamp(22px,2.2vw,32px);min-height:110px}
+/* Pregunta: 5 s para leer (grande + conteo) y luego se encoge y suben las opciones */
+.qstage{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%}
+.qstage .qtext{transition:font-size .6s cubic-bezier(.2,.8,.2,1),margin .6s}
+.qstage.reading{justify-content:center;min-height:70vh}
+.qstage.reading .qtext{font-size:clamp(44px,5.6vw,84px);margin:2vh 0 6vh}
+.qstage.reading .qhead{visibility:hidden;height:0;overflow:hidden}
+.qstage.reading #opts{display:none}
+.qstage:not(.reading) .count{display:none}
+.qstage #opts{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.count{width:170px;height:170px;border-radius:50%;background:#fff;color:var(--a);display:grid;place-items:center;
+font:700 112px/1 Fredoka,Inter,sans-serif;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.count.tick{animation:tick .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes tick{0%{transform:scale(1.5);opacity:0}25%{transform:scale(.92);opacity:1}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.qstage .qtext{transition:none}.qstage #opts,.count.tick{animation:none}}
 .ref{font-size:24px;color:var(--gold);font-weight:800}
 .note{max-width:1000px;color:var(--mute)}
 .controls{position:fixed;inset:auto 0 0 0;display:flex;justify-content:flex-end;gap:12px;padding:18px 24px}
@@ -48,38 +63,41 @@ const MC = (q, o, a, ref) => ({ kind: 'mc', q, o, a, ref });
 const TF = (q, a, ref) => ({ kind: 'tf', q, o: ['Verdadero', 'Falso'], a, ref });
 const ROUNDS = [
  [
-  MC('¿Qué nombre babilónico recibió Misael?', ['Sadrac','Mesac','Abed-nego','Beltsasar'], 'B', 'Daniel 1:7'),
+  // Medio fáciles
+  MC('¿Quién fue el padre de Juan el Bautista?', ['José','Zacarías','Simeón','Elí'], 'B', 'Lucas 1:13'),
+  TF('Jonás estuvo tres días y tres noches en el vientre del gran pez.', 'V', 'Jonás 1:17'),
+  MC('¿Cuál de los doce discípulos era cobrador de impuestos?', ['Mateo','Andrés','Felipe','Tomás'], 'A', 'Mateo 9:9'),
+  MC('¿Qué reina visitó a Salomón para probarlo con preguntas difíciles?', ['Ester','Jezabel','La reina de Sabá','Vasti'], 'C', '1 Reyes 10:1'),
+  MC('¿En qué ciudad nació Jesús?', ['Nazaret','Belén','Jerusalén','Capernaum'], 'B', 'Mateo 2:1'),
+  // Medianas
+  MC('¿Cuántos años anduvo Israel en el desierto?', ['7','12','40','70'], 'C', 'Números 14:33–34'),
+  TF('Eliseo le pidió a Elías una doble porción de su espíritu.', 'V', '2 Reyes 2:9'),
+  MC('¿Quién fue la esposa de Isaac?', ['Rebeca','Raquel','Lea','Sara'], 'A', 'Génesis 24:67'),
+  MC('¿A quién resucitó Pedro en Jope?', ['Lázaro','Eutico','Tabita (Dorcas)','La hija de Jairo'], 'C', 'Hechos 9:36–41'),
+  MC('¿Qué profeta enfrentó a los 450 profetas de Baal en el monte Carmelo?', ['Eliseo','Elías','Samuel','Natán'], 'B', '1 Reyes 18:19–22'),
+  // Un poco más difíciles
+  TF('Saulo de Tarso se convirtió camino a Antioquía.', 'F', 'Hechos 9:3 · Fue camino a Damasco'),
   MC('¿Qué rey de Judá fue herido de lepra por entrar a quemar incienso en el templo?', ['Acaz','Joás','Uzías','Manasés'], 'C', '2 Crónicas 26:16–21'),
-  TF('Eutico cayó desde un tercer piso en Troas mientras Pablo predicaba.', 'V', 'Hechos 20:6–9'),
-  MC('¿Cuánto tiempo reinó David en Hebrón sobre Judá?', ['3 años','7 años y 6 meses','10 años','33 años'], 'B', '2 Samuel 5:5'),
-  MC('En Éxodo 2, ¿cómo se llama el sacerdote de Madián, suegro de Moisés?', ['Jetro','Hobab','Reuel','Ceneo'], 'C', 'Éxodo 2:18 · Hobab era hijo de Reuel (Números 10:29)'),
-  MC('¿Cómo se llamaba el padre de Gomer, la esposa de Oseas?', ['Beeri','Diblaim','Amoz','Hilcías'], 'B', 'Oseas 1:3 · Beeri era el padre de Oseas'),
-  TF('El nombre original de Bernabé era Simón, y era de Antioquía.', 'F', 'Hechos 4:36 · Se llamaba José, levita de Chipre'),
-  MC('¿Cómo se llamaba el hombre principal de la isla de Malta, cuyo padre sanó Pablo?', ['Publio','Julio','Sergio Paulo','Cornelio'], 'A', 'Hechos 28:7–8'),
-  MC('¿Qué juez de Israel tuvo 30 hijos que cabalgaban sobre 30 asnos?', ['Ibzán','Abdón','Jair','Tola'], 'C', 'Jueces 10:3–4'),
-  TF('Tabita y Dorcas son la misma persona; un nombre es arameo y el otro griego.', 'V', 'Hechos 9:36'),
-  MC('¿Qué rey de Israel reinó solo siete días?', ['Zimri','Tibni','Ela','Salum'], 'A', '1 Reyes 16:15 · Salum reinó un mes (2 Reyes 15:13)'),
-  MC('¿Cómo se llamaba el centurión de la compañía Augusta que custodió a Pablo rumbo a Roma?', ['Claudio Lisias','Julio','Cornelio','Félix'], 'B', 'Hechos 27:1'),
-  MC('¿Qué nombre le puso Raquel a su hijo al morir, antes de que Jacob lo llamara Benjamín?', ['Icabod','Benoni','Ben-ammi','Fares'], 'B', 'Génesis 35:18'),
+  MC('¿Qué nombre babilónico recibió Daniel?', ['Sadrac','Mesac','Abed-nego','Beltsasar'], 'D', 'Daniel 1:7'),
   TF('Salmanasar fue el rey asirio que amenazó Jerusalén en tiempos de Ezequías.', 'F', '2 Reyes 18:13 · Fue Senaquerib'),
-  MC('¿Qué libro del Nuevo Testamento menciona la disputa del arcángel Miguel con el diablo por el cuerpo de Moisés?', ['2 Pedro','Judas','Hebreos','Apocalipsis'], 'B', 'Judas 9')
+  MC('¿Cuánto tiempo reinó David en Hebrón sobre Judá?', ['3 años','7 años y 6 meses','10 años','33 años'], 'B', '2 Samuel 5:5')
  ],
  [
-  TF('Los dos hijos de Aarón que sobrevivieron, después de que murieron Nadab y Abiú, fueron Finees y Eleazar.', 'F', 'Éxodo 6:23 · Fueron Eleazar e Itamar; Finees era nieto'),
-  MC('El varón de Dios de Judá desobedeció y un león lo mató. ¿Qué hizo el león después?', ['Se comió el cuerpo','Mató también al asno','Se quedó junto al cuerpo y al asno sin comérselos','Huyó al desierto'], 'C', '1 Reyes 13:24–28'),
   MC('¿Cómo se llamaba el siervo del sumo sacerdote al que Pedro le cortó la oreja?', ['Alejandro','Malco','Barrabás','Cleofas'], 'B', 'Juan 18:10'),
-  MC('¿A qué clase sacerdotal pertenecía Zacarías, padre de Juan el Bautista?', ['Coré','Abías','Sadoc','Joiarib'], 'B', 'Lucas 1:5'),
-  TF('Gedeón acampó junto a la fuente de Harod antes de que Dios redujera su ejército.', 'V', 'Jueces 7:1'),
-  MC('¿Cuáles son los dos nombres del mago de Pafos que Pablo dejó ciego?', ['Simón y Barjesús','Barjesús y Elimas','Elimas y Esceva','Sergio y Elimas'], 'B', 'Hechos 13:6–11'),
-  MC('¿A qué profetisa consultaron cuando se halló el libro de la ley en tiempos de Josías?', ['Débora','Noadías','Hulda','Ana'], 'C', '2 Reyes 22:14'),
   MC('¿Cuántos peces grandes sacaron en la red en la pesca después de la resurrección?', ['120','144','153','200'], 'C', 'Juan 21:11 · 200 codos era la distancia a la orilla'),
-  TF('Nabucodonosor sacó de la cárcel a Joaquín, rey de Judá, después de 37 años de cautiverio.', 'F', '2 Reyes 25:27 · Fue Evil-merodac'),
-  MC('¿A qué iglesia de Apocalipsis le dice Jesús: “tienes nombre de que vives, y estás muerto”?', ['Laodicea','Sardis','Éfeso','Pérgamo'], 'B', 'Apocalipsis 3:1'),
   MC('¿Qué palabras arameas dijo Jesús al resucitar a la hija de Jairo?', ['Efata','Talita cumi','Eloi, Eloi','Maranata'], 'B', 'Marcos 5:41'),
-  MC('¿Cómo se llamaban las dos parteras hebreas que desobedecieron a Faraón?', ['Sifra y Fúa','Jocabed y María','Orfa y Rut','Ada y Zila'], 'A', 'Éxodo 1:15'),
+  MC('¿A qué iglesia de Apocalipsis le dice Jesús: “tienes nombre de que vives, y estás muerto”?', ['Laodicea','Sardis','Éfeso','Pérgamo'], 'B', 'Apocalipsis 3:1'),
   TF('El otro candidato junto a Matías fue José, llamado Barsabás, que tenía por sobrenombre Justo.', 'V', 'Hechos 1:23'),
+  MC('¿Cómo se llamaban las dos parteras hebreas que desobedecieron a Faraón?', ['Sifra y Fúa','Jocabed y María','Orfa y Rut','Ada y Zila'], 'A', 'Éxodo 1:15'),
+  MC('¿A qué profetisa consultaron cuando se halló el libro de la ley en tiempos de Josías?', ['Débora','Noadías','Hulda','Ana'], 'C', '2 Reyes 22:14'),
+  MC('El varón de Dios de Judá desobedeció y un león lo mató. ¿Qué hizo el león después?', ['Se comió el cuerpo','Mató también al asno','Se quedó junto al cuerpo y al asno sin comérselos','Huyó al desierto'], 'C', '1 Reyes 13:24–28'),
+  MC('¿De qué ciudad era Lidia, la vendedora de púrpura convertida en Filipos?', ['Filipos','Tiatira','Tesalónica','Laodicea'], 'B', 'Hechos 16:14'),
+  TF('Los dos hijos de Aarón que sobrevivieron, después de que murieron Nadab y Abiú, fueron Finees y Eleazar.', 'F', 'Éxodo 6:23 · Fueron Eleazar e Itamar; Finees era nieto'),
+  MC('¿Cuáles son los dos nombres del mago de Pafos que Pablo dejó ciego?', ['Simón y Barjesús','Barjesús y Elimas','Elimas y Esceva','Sergio y Elimas'], 'B', 'Hechos 13:6–11'),
   MC('¿Qué rey destruyó la serpiente de bronce de Moisés, y qué nombre le dio?', ['Josías — Nehustán','Ezequías — Nehustán','Josafat — Nehustán','Ezequías — Moloc'], 'B', '2 Reyes 18:4'),
-  MC('¿De qué ciudad era Lidia, la vendedora de púrpura convertida en Filipos?', ['Filipos','Tiatira','Tesalónica','Laodicea'], 'B', 'Hechos 16:14')
+  TF('Nabucodonosor sacó de la cárcel a Joaquín, rey de Judá, después de 37 años de cautiverio.', 'F', '2 Reyes 25:27 · Fue Evil-merodac'),
+  TF('Gedeón acampó junto a la fuente de Harod antes de que Dios redujera su ejército.', 'V', 'Jueces 7:1'),
+  MC('¿A qué clase sacerdotal pertenecía Zacarías, padre de Juan el Bautista?', ['Coré','Abías','Sadoc','Joiarib'], 'B', 'Lucas 1:5')
  ]
 ];
 
@@ -102,8 +120,10 @@ const eligiblePlayers = () => game.round === 1 ? players : players.filter(p => (
 const joinUrl = () => location.origin + '/trivia?c=' + game.code;
 function remaining(){
   if (!game?.q_started_at) return 0;
-  return Math.max(0, game.q_duration - (Date.now() + offset - new Date(game.q_started_at).getTime()) / 1000);
+  return Math.min(game.q_duration, Math.max(0, game.q_duration - (Date.now() + offset - new Date(game.q_started_at).getTime()) / 1000));
 }
+// Segundos que faltan para que empiece el reloj (tiempo para leer la pregunta)
+const preStart = () => game?.q_started_at ? (new Date(game.q_started_at).getTime() - Date.now() - offset) / 1000 : 0;
 async function syncClock(){
   const t0 = Date.now(); const { data } = await sb.rpc('trivia_now');
   if (data) offset = new Date(data).getTime() - (t0 + Date.now()) / 2;
@@ -189,20 +209,28 @@ function question(){
   const key = 'q' + game.round + '-' + game.q_index;
   if (rendered !== key) {
     rendered = key;
-    $('view').innerHTML = `<div class="qhead">
+    $('view').innerHTML = `<div class="qstage reading" id="qs"><div class="qhead">
         <span class="pill">${game.round === 2 ? 'FINAL · puntos dobles' : 'Ronda 1'} · Pregunta ${game.q_index + 1} de 15</span>
         <div class="ring" id="ring"><span id="secs"></span></div>
         <span class="pill" id="ans"></span></div>
+      <div class="count" id="cd"></div>
       <h2 class="qtext">${esc(q.q)}</h2>
-      <div class="tiles host">${tilesHtml(q, false)}</div>`;
+      <div class="tiles host" id="opts">${tilesHtml(q, false)}</div></div>`;
   }
   controls([{ t: 'Mostrar respuesta', f: () => act('reveal') }]);
   clearInterval(tick);
   const step = () => {
-    const r = remaining(), total = eligiblePlayers().length;
+    const r = remaining(), total = eligiblePlayers().length, pre = preStart();
+    const reading = pre > 0;
+    $('qs').classList.toggle('reading', reading);
+    if (reading) {
+      const n = String(Math.ceil(pre));
+      if ($('cd').textContent !== n) { $('cd').textContent = n; $('cd').classList.remove('tick'); void $('cd').offsetWidth; $('cd').classList.add('tick'); }
+    }
     $('secs').textContent = Math.ceil(r);
     $('ring').style.setProperty('--p', r / game.q_duration);
-    $('ans').textContent = game.answer_count + ' de ' + total + ' respondieron';
+    $('ans').textContent = reading ? 'Prepárate…' : game.answer_count + ' de ' + total + ' respondieron';
+    if (reading) return;
     if ((r <= 0 || (total > 0 && game.answer_count >= total)) && autoRevealed !== key) {
       autoRevealed = key; clearInterval(tick); act('reveal');
     }

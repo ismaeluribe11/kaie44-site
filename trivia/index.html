@@ -77,8 +77,9 @@ async function syncClock(){
 }
 function remaining(){
   if (!game?.q_started_at) return 0;
-  return Math.max(0, game.q_duration - (Date.now() + offset - new Date(game.q_started_at).getTime()) / 1000);
+  return Math.min(game.q_duration, Math.max(0, game.q_duration - (Date.now() + offset - new Date(game.q_started_at).getTime()) / 1000));
 }
+const preStart = () => game?.q_started_at ? (new Date(game.q_started_at).getTime() - Date.now() - offset) / 1000 : 0;
 
 function message(html){ show('msg'); $('msgBody').innerHTML = html; }
 function footer(){
@@ -109,6 +110,11 @@ async function render(){
   if (ph === 'question') {
     if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego</h2><p class="mute">Mira la pantalla y anima a los finalistas.</p>');
     if (answered[qKey()]) return message('<h2 style="font-size:30px">Respuesta enviada</h2><p class="mute">Espera a que termine el tiempo…</p>');
+    if (preStart() > 0) {
+      message('<h2 style="font-size:34px">¡Lee la pregunta en la pantalla!</h2><div class="big" id="pre" style="font-size:96px;color:var(--gold)"></div>');
+      const upd = () => { const p = preStart(); if (p <= 0) { clearInterval(tick); render(); } else if ($('pre')) $('pre').textContent = Math.ceil(p); };
+      upd(); tick = setInterval(upd, 150); return;
+    }
     if (remaining() <= 0) return message('<h2 style="font-size:30px">Se acabó el tiempo</h2>');
     return drawButtons();
   }
@@ -168,8 +174,8 @@ async function refresh(){
 }
 // Tipo de cada pregunta (mc = A/B/C/D, tf = Verdadero/Falso), igual que en la pantalla
 const KINDS = [
-  ['mc','mc','tf','mc','mc','mc','tf','mc','mc','tf','mc','mc','mc','tf','mc'],
-  ['tf','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc']
+  ['mc','tf','mc','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc','tf','mc'],
+  ['mc','mc','mc','mc','tf','mc','mc','mc','mc','tf','mc','mc','tf','tf','mc']
 ];
 
 function connect(){
