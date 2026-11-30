@@ -19,6 +19,7 @@
 .result.ok{background:var(--ok)}.result.bad{background:var(--bad)}.result.none{background:rgba(255,255,255,.18)}
 .result{box-shadow:0 10px 0 rgba(0,0,0,.18)}
 #playStage{justify-content:flex-start}
+.en{display:block;font-size:.72em;font-weight:600;opacity:.88;margin-top:.2em;font-family:Inter,sans-serif}
 </style>
 </head>
 <body>
@@ -27,14 +28,12 @@
   <h1 class="logo" aria-label="KAI-hoot!"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
   <div class="brand">TRIVIA BÍBLICA · KINGDOM ALLIANCE INTERNATIONAL</div>
   <form id="joinForm" class="card" autocomplete="off">
-    <label for="code">Código del juego</label>
+    <label for="code">Código del juego · Game code</label>
     <input id="code" inputmode="numeric" maxlength="6" placeholder="123456" required>
-    <label for="name">Tu nombre</label>
+    <label for="name">Tu nombre · Your name</label>
     <input id="name" maxlength="24" placeholder="Pastor Juan" required>
-    <label for="email">Tu email</label>
-    <input id="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="tu@correo.com" required>
     <p class="err" id="joinErr"></p>
-    <button class="btn" style="width:100%" id="joinBtn">Entrar</button>
+    <button class="btn" style="width:100%" id="joinBtn">Entrar · Join</button>
   </form>
 </section>
 
@@ -102,40 +101,40 @@ async function render(){
   clearInterval(tick); footer();
   const ph = game.phase;
   if (!myRow) { localStorage.removeItem('trivia_me'); me = null; show('join'); $('joinErr').textContent = 'Te sacaron del juego. Vuelve a entrar.'; return; }
-  if (ph === 'lobby') return message('<h1 class="logo" style="font-size:56px"><span class=\"kai\">KAI</span><span class=\"dash\">-</span>hoot<span class=\"bang\">!</span></h1><h2 style="font-size:32px">¡Estás dentro!</h2><p class="mute">Mira tu nombre en la pantalla. El juego empieza pronto.</p>');
+  if (ph === 'lobby') return message('<h1 class="logo" style="font-size:56px"><span class=\"kai\">KAI</span><span class=\"dash\">-</span>hoot<span class=\"bang\">!</span></h1><h2 style="font-size:32px">¡Estás dentro!<span class="en">You’re in!</span></h2><p class="mute">Mira tu nombre en la pantalla. El juego empieza pronto.<span class="en">Look for your name on the screen. The game starts soon.</span></p>');
   if (ph === 'final_intro') {
     return message(eligible()
-      ? '<h2 style="font-size:36px;color:var(--gold)">¡Eres finalista!</h2><p>Prepárate: en la final los puntos valen el doble.</p>'
-      : '<h2 style="font-size:30px">Terminó la Ronda 1</h2><p class="mute">Gracias por jugar. Ahora disfruta la final en la pantalla.</p>');
+      ? '<h2 style="font-size:36px;color:var(--gold)">¡Eres finalista!<span class="en">You’re a finalist!</span></h2><p>Prepárate: en la final los puntos valen el doble.<span class="en">Get ready: points are doubled in the final.</span></p>'
+      : '<h2 style="font-size:30px">Terminó la Ronda 1<span class="en">Round 1 is over</span></h2><p class="mute">Gracias por jugar. Ahora disfruta la final en la pantalla.<span class="en">Thanks for playing! Enjoy the final on the screen.</span></p>');
   }
   if (ph === 'question') {
-    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego</h2><p class="mute">Mira la pantalla y anima a los finalistas.</p>');
-    if (answered[qKey()]) return message('<h2 style="font-size:30px">Respuesta enviada</h2><p class="mute">Espera a que termine el tiempo…</p>');
+    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego<span class="en">The final is on</span></h2><p class="mute">Mira la pantalla y anima a los finalistas.<span class="en">Watch the screen and cheer for the finalists.</span></p>');
+    if (answered[qKey()]) return message('<h2 style="font-size:30px">Respuesta enviada<span class="en">Answer sent</span></h2><p class="mute">Espera a que termine el tiempo…<span class="en">Wait for the time to run out…</span></p>');
     if (preStart() > 0) {
-      message('<h2 style="font-size:34px">¡Lee la pregunta en la pantalla!</h2><div class="big" id="pre" style="font-size:96px;color:var(--gold)"></div>');
+      message('<h2 style="font-size:34px">¡Lee la pregunta en la pantalla!<span class="en">Read the question on the screen!</span></h2><div class="big" id="pre" style="font-size:96px;color:var(--gold)"></div>');
       const upd = () => { const p = preStart(); if (p <= 0) { clearInterval(tick); render(); } else if ($('pre')) $('pre').textContent = Math.ceil(p); };
       upd(); tick = setInterval(upd, 150); return;
     }
-    if (remaining() <= 0) return message('<h2 style="font-size:30px">Se acabó el tiempo</h2>');
+    if (remaining() <= 0) return message('<h2 style="font-size:30px">Se acabó el tiempo<span class="en">Time’s up</span></h2>');
     return drawButtons();
   }
   if (ph === 'reveal' || ph === 'leaderboard') {
-    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego</h2><p class="mute">Mira la pantalla.</p>');
+    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego<span class="en">The final is on</span></h2><p class="mute">Mira la pantalla.<span class="en">Watch the screen.</span></p>');
     const { rank, total } = await myRank();
     const cls = !myRow.last_answered ? 'none' : myRow.last_correct ? 'ok' : 'bad';
-    const title = !myRow.last_answered ? 'No contestaste' : myRow.last_correct ? '¡Correcto!' : 'Incorrecto';
+    const title = !myRow.last_answered ? 'No contestaste<span class="en">No answer</span>' : myRow.last_correct ? '¡Correcto!<span class="en">Correct!</span>' : 'Incorrecto<span class="en">Incorrect</span>';
     return message(`<div class="result ${cls}"><h2 style="font-size:40px">${title}</h2>
       ${myRow.last_correct ? `<div class="big" style="font-size:34px">+${fmt(myRow.last_points)}</div>` : ''}
-      <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}</p></div>`);
+      <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}<span class="en">You’re in place ${rank} of ${total}</span></p></div>`);
   }
   if (ph === 'finished') {
     const nq = (((window.TRIVIA_KINDS[game.trivia] || {})[1]) || []).length || 10;
     if (!(game.round === 2 && game.q_index === nq - 1))
-      return message('<h2 style="font-size:32px">El juego terminó</h2><p class="mute">¡Gracias por jugar! Mira la pantalla.</p>');
+      return message('<h2 style="font-size:32px">El juego terminó<span class="en">The game is over</span></h2><p class="mute">¡Gracias por jugar! Mira la pantalla.<span class="en">Thanks for playing! Watch the screen.</span></p>');
     const { rank, total } = await myRank();
     return message(eligible()
-      ? `<h2 style="font-size:38px;color:var(--gold)">${rank === 1 ? '¡Campeón de la Biblia!' : 'Lugar ' + rank + ' de ' + total}</h2><p>Final: ${fmt(myRow.score)} puntos</p>`
-      : `<h2 style="font-size:30px">¡Gracias por jugar!</h2><p class="mute">Ronda 1: ${fmt(myRow.r1_score)} puntos</p>`);
+      ? `<h2 style="font-size:38px;color:var(--gold)">${rank === 1 ? '¡Campeón!<span class="en">Champion!</span>' : 'Lugar ' + rank + ' de ' + total + '<span class="en">Place ' + rank + ' of ' + total + '</span>'}</h2><p>Final: ${fmt(myRow.score)} pts</p>`
+      : `<h2 style="font-size:30px">¡Gracias por jugar!<span class="en">Thanks for playing!</span></h2><p class="mute">Ronda 1 · Round 1: ${fmt(myRow.r1_score)} pts</p>`);
   }
 }
 
@@ -158,7 +157,7 @@ $('buttons').addEventListener('click', async e => {
   const b = e.target.closest('[data-k]'); if (!b) return;
   const key = qKey(); if (answered[key]) return;
   answered[key] = true; clearInterval(tick);
-  message('<h2 style="font-size:30px">Respuesta enviada</h2><p class="mute">Espera a que termine el tiempo…</p>');
+  message('<h2 style="font-size:30px">Respuesta enviada<span class="en">Answer sent</span></h2><p class="mute">Espera a que termine el tiempo…<span class="en">Wait for the time to run out…</span></p>');
   const { error } = await sb.rpc('trivia_submit', { p_player: me.player_id, p_secret: me.player_secret, p_choice: b.dataset.k });
   if (error) message('<h2 style="font-size:26px">No se pudo enviar</h2><p class="mute">' + esc(error.message) + '</p>');
 });
@@ -188,7 +187,7 @@ function connect(){
 
 $('joinForm').addEventListener('submit', async e => {
   e.preventDefault(); $('joinErr').textContent = ''; $('joinBtn').disabled = true;
-  const { data, error } = await sb.rpc('trivia_join', { p_code: $('code').value.trim(), p_name: $('name').value.trim(), p_email: $('email').value.trim() });
+  const { data, error } = await sb.rpc('trivia_join', { p_code: $('code').value.trim(), p_name: $('name').value.trim(), p_email: null });
   $('joinBtn').disabled = false;
   if (error) { $('joinErr').textContent = error.message; return; }
   me = { ...data, code: $('code').value.trim() }; store(); await syncClock(); connect();
