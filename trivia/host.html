@@ -45,11 +45,22 @@ font:700 112px/1 Fredoka,Inter,sans-serif;box-shadow:0 10px 0 rgba(0,0,0,.2)}
 .podium .p1{height:340px;background:var(--gold);color:#2a0f6b}
 .podium .p2{height:250px;background:#e9ecf5}.podium .p3{height:190px;background:#ffd7b0}
 .podium b{font:800 26px Fredoka,Inter,sans-serif;overflow-wrap:anywhere}
+/* Menú */
+.menu{display:grid;grid-template-columns:minmax(0,560px);gap:22px;width:100%;justify-content:center}
+.menu.two{grid-template-columns:repeat(2,minmax(0,420px))}
+.mcard{border:0;border-radius:28px;background:#fff;color:#2a0f6b;padding:30px 28px;display:flex;flex-direction:column;gap:8px;
+text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:transform .12s;font:600 18px Inter,sans-serif}
+.mcard:hover{transform:translateY(-4px) rotate(-.5deg)}.mcard:active{transform:translateY(4px)}
+.mcard b{font:700 clamp(30px,3vw,42px)/1.05 Fredoka,Inter,sans-serif;color:var(--bg)}
+.mcard .mtag{align-self:flex-start;background:var(--bg);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px}
+.mcard.gold{background:var(--gold)}.mcard.gold .mtag{background:#2a0f6b}
+.mcard:focus-visible{outline:4px solid #fff;outline-offset:4px}
+@media(max-width:800px){.menu.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.lobby{grid-template-columns:1fr;justify-items:center}}
 </style>
 </head>
 <body>
-<div class="top"><span class="logo sm"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></span><span class="pill" id="status"></span></div>
+<div class="top"><span class="logo sm"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></span><span style="display:flex;gap:10px;align-items:center"><span class="pill" id="status"></span><button class="pill hidden" id="menuBtn" style="border:0;color:#fff;cursor:pointer;font:800 15px Inter,sans-serif">⟲ Menú</button></span></div>
 <main id="view" class="stage"></main>
 <div class="controls" id="controls"></div>
 
@@ -148,20 +159,35 @@ async function loadPlayers(){
 }
 
 // ===== Pantallas =====
+// Menú principal → Bible Trivia for Pastors and Leaders → First Round / Final Round
+function stopGame(){ clearInterval(tick); clearInterval(window._poll); clearInterval(window._countPoll); if (window._chan) { sb.removeChannel(window._chan); window._chan = null; } }
+async function newGame(mode){
+  const { data, error } = await sb.rpc('trivia_create_game');
+  if (error) return toast(error.message);
+  H = { ...data, mode }; save(); boot();
+}
 function start(){
-  rendered = ''; clearInterval(tick);
-  $('status').textContent = '';
-  $('view').innerHTML = `<h1 class="logo"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1><h2 style="font-size:34px">Trivia Bíblica</h2>
-    <p class="mute" style="max-width:700px">Pantalla del anfitrión. Proyecta esta página. Los jugadores entran desde su teléfono con el código.</p>`;
+  stopGame(); rendered = ''; game = null; H = null; $('status').textContent = ''; $('menuBtn').classList.add('hidden');
   const prev = loadH();
-  controls([
-    ...(prev ? [{ t: 'Continuar el juego anterior', ghost: true, f: () => { H = prev; boot(); } }] : []),
-    { t: 'Crear juego nuevo', f: async () => {
-      const { data, error } = await sb.rpc('trivia_create_game');
-      if (error) return toast(error.message);
-      H = data; save(); boot();
-    } }
-  ]);
+  $('view').innerHTML = `<h1 class="logo"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <div class="menu">
+      <button class="mcard" id="mBible"><span class="mtag">30 preguntas · 2 rondas</span><b>Bible Trivia for Pastors and Leaders</b><span>Antiguo y Nuevo Testamento</span></button>
+    </div>
+    ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
+  $('mBible').onclick = rounds;
+  if (prev) $('mPrev').onclick = () => { H = prev; boot(); };
+  controls([]);
+}
+function rounds(){
+  $('view').innerHTML = `<h1 class="logo" style="font-size:56px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:38px">Bible Trivia for Pastors and Leaders</h2>
+    <div class="menu two">
+      <button class="mcard" id="mR1"><span class="mtag">15 preguntas · todos juegan</span><b>First Round</b><span>Pasan los 3 mejores a la final</span></button>
+      <button class="mcard gold" id="mFin"><span class="mtag">15 preguntas · puntos dobles</span><b>Final Round</b><span>Más difíciles · gana el campeón</span></button>
+    </div>`;
+  $('mR1').onclick = () => newGame('r1');
+  $('mFin').onclick = () => newGame('final');
+  controls([{ t: '◀ Menú', ghost: true, f: start }]);
 }
 
 function lobby(){
@@ -182,7 +208,7 @@ function lobby(){
     try { new QRCode($('qr'), { text: joinUrl(), width: 220, height: 220 }); } catch (e) { $('qr').classList.add('hidden'); }
     $('names').onclick = async e => {
       const b = e.target.closest('[data-id]'); if (!b) return;
-      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Sacar a ' + b.textContent + '? Toca otra vez'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; lobby(); } }, 3000); return; }
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Sacar a ' + b.textContent + '? Toca otra vez'; setTimeout(() => { if (b.isConnected) { $('names').dataset.sig = ''; lobby(); } }, 3000); return; }
       await sb.rpc('trivia_kick', { p_game: H.game_id, p_secret: H.host_secret, p_player: b.dataset.id });
       await loadPlayers(); lobby();
     };
@@ -194,7 +220,11 @@ function lobby(){
     $('names').innerHTML = ps.map(p => `<button data-id="${esc(p.id)}" title="Toca para sacarlo">${esc(p.name)}</button>`).join('');
   }
   if (!$('controls').dataset.lobby) {
-    controls([{ t: 'Empezar Ronda 1 ▶', f: () => { if (!players.length) return toast('Todavía no hay jugadores.'); act('question', 1, 0); } }]);
+    const fin = H.mode === 'final';
+    controls([{ t: fin ? 'Empezar Ronda Final ▶' : 'Empezar Ronda 1 ▶', f: async () => {
+      if (!players.length) return toast('Todavía no hay jugadores.');
+      if (fin) { await act('final_all'); act('question', 2, 0); } else act('question', 1, 0);
+    } }]);
     $('controls').dataset.lobby = '1';
   }
 }
@@ -287,7 +317,7 @@ function finished(){
   $('view').innerHTML = `<h1 style="font-size:60px;color:var(--gold)">¡Campeón de la Biblia!</h1>
     <h2 style="font-size:48px">${esc(l[0]?.name || '')}</h2>
     <div class="podium">${spot(l[1], 'p2')}${spot(l[0], 'p1')}${spot(l[2], 'p3')}</div>`;
-  controls([{ t: 'Salir', ghost: true, f: () => { try{ localStorage.removeItem('trivia_host'); }catch(e){} H = null; game = null; start(); } }]);
+  controls([{ t: 'Volver al menú', f: () => { try{ localStorage.removeItem('trivia_host'); }catch(e){} start(); } }]);
 }
 
 function render(force){
@@ -306,8 +336,9 @@ function render(force){
 async function refresh(){
   const { data } = await sb.from('trivia_games').select('*').eq('id', H.game_id).maybeSingle();
   if (!data) { try{ localStorage.removeItem('trivia_host'); }catch(e){} H = null; return start(); }
-  const phaseChanged = !game || data.phase !== game.phase || data.q_index !== game.q_index;
-  game = data;
+  const phaseChanged = !game || data.phase !== game.phase || data.q_index !== game.q_index || data.round !== game.round;
+  const cnt = !phaseChanged && game ? game.answer_count : 0;
+  game = { ...data, answer_count: Math.max(cnt, data.answer_count || 0) };
   if (phaseChanged || game.phase === 'lobby') await loadPlayers();
   if (phaseChanged) rendered = '';
   if (game.phase === 'question') { if (phaseChanged) question(); }
@@ -315,25 +346,34 @@ async function refresh(){
 }
 
 async function boot(){
+  stopGame(); game = null; rendered = '';
+  $('menuBtn').classList.remove('hidden');
   await syncClock();
-  sb.channel('host-' + H.game_id)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'trivia_games', filter: 'id=eq.' + H.game_id }, p => {
-      if (p.new && game && p.new.phase === game.phase && p.new.q_index === game.q_index) { game = { ...game, ...p.new }; return; }
-      refresh();
-    })
+  window._chan = sb.channel('host-' + H.game_id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'trivia_games', filter: 'id=eq.' + H.game_id }, () => refresh())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trivia_players', filter: 'game_id=eq.' + H.game_id }, () => {
       if (game?.phase === 'lobby') refresh();
     })
     .subscribe();
-  setInterval(async () => { // respaldo: cuenta de respuestas y lobby
-    if (!H) return;
-    const { data } = await sb.from('trivia_games').select('*').eq('id', H.game_id).maybeSingle();
-    if (data && game && data.phase === game.phase && data.q_index === game.q_index) { game = { ...game, ...data }; if (game.phase === 'lobby') refresh(); }
-    else refresh();
-  }, 2000);
+  window._poll = setInterval(() => { if (H) refresh(); }, 2000); // respaldo
+  // Cuántos ya respondieron (se pregunta cada segundo; no se manda a los teléfonos)
+  window._countPoll = setInterval(async () => {
+    if (!H || game?.phase !== 'question') return;
+    const { data } = await sb.rpc('trivia_count', { p_game: H.game_id, p_secret: H.host_secret });
+    if (typeof data === 'number' && game) game.answer_count = data;
+  }, 1000);
   refresh();
 }
 
+$('menuBtn').onclick = async () => {
+  const b = $('menuBtn');
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Terminar este juego? Toca otra vez'; b.style.background = 'var(--bad)';
+    setTimeout(() => { b.dataset.armed = ''; b.textContent = '⟲ Menú'; b.style.background = ''; }, 3000); return; }
+  b.dataset.armed = ''; b.textContent = '⟲ Menú'; b.style.background = '';
+  if (H && game && game.phase !== 'finished') await sb.rpc('trivia_host', { p_game: H.game_id, p_secret: H.host_secret, p_action: 'finish' });
+  try{ localStorage.removeItem('trivia_host'); }catch(e){}
+  start();
+};
 document.addEventListener('keydown', e => {
   if ((e.key === ' ' || e.key === 'Enter') && window._primary && !busy) { e.preventDefault(); window._primary(); }
 });

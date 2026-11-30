@@ -128,6 +128,8 @@ async function render(){
       <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}</p></div>`);
   }
   if (ph === 'finished') {
+    if (!(game.round === 2 && game.q_index === 14))
+      return message('<h2 style="font-size:32px">El juego terminó</h2><p class="mute">¡Gracias por jugar! Mira la pantalla.</p>');
     const { rank, total } = await myRank();
     return message(eligible()
       ? `<h2 style="font-size:38px;color:var(--gold)">${rank === 1 ? '¡Campeón de la Biblia!' : 'Lugar ' + rank + ' de ' + total}</h2><p>Final: ${fmt(myRow.score)} puntos</p>`
