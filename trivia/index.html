@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trivia Bíblica · Jugar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/trivia/style.css">
+<style>
+.tiles.play{flex:1;grid-template-rows:repeat(2,minmax(0,1fr));min-height:62vh}
+.tiles.play .tile{justify-content:center;font-size:52px;min-height:0}
+.tiles.play.tf{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+.tiles.play.tf .tile{font-size:34px}
+.bar{width:100%;height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:100%;transition:width .2s linear}
+.result{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-radius:24px;padding:24px}
+.result.ok{background:var(--ok)}.result.bad{background:var(--bad)}.result.none{background:rgba(255,255,255,.08)}
+#playStage{justify-content:flex-start}
+</style>
+</head>
+<body>
+<!-- Unirse -->
+<section id="join" class="stage">
+  <img src="/images/logo.png" alt="KAI" style="height:64px;width:auto">
+  <div class="brand">KINGDOM ALLIANCE INTERNATIONAL</div>
+  <h1 style="font-size:40px">Trivia Bíblica</h1>
+  <form id="joinForm" class="card" autocomplete="off">
+    <label for="code">Código del juego</label>
+    <input id="code" inputmode="numeric" maxlength="6" placeholder="123456" required>
+    <label for="name">Tu nombre</label>
+    <input id="name" maxlength="24" placeholder="Pastor Juan" required>
+    <label for="email">Tu email</label>
+    <input id="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="tu@correo.com" required>
+    <p class="err" id="joinErr"></p>
+    <button class="btn" style="width:100%" id="joinBtn">Entrar</button>
+  </form>
+</section>
+
+<!-- Mensajes (espera, resultado, etc.) -->
+<section id="msg" class="stage hidden">
+  <div class="pill" id="meName"></div>
+  <div id="msgBody" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;flex:1;justify-content:center"></div>
+  <div class="mute" id="meScore"></div>
+</section>
+
+<!-- Responder -->
+<section id="playStage" class="stage hidden">
+  <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
+    <span class="pill" id="qLabel"></span><span class="big" id="secs" style="font-size:28px"></span>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="tiles play" id="buttons"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/trivia/config.js"></script>
+<script>
+{
+const C = window.TRIVIA_CFG;
+const sb = supabase.createClient(C.url, C.key);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null, game = null, myRow = null, offset = 0, answered = {}, tick = null, chan = null;
+
+function show(id){ for (const s of ['join','msg','playStage']) $(s).classList.toggle('hidden', s !== id); }
+function store(){ try{ localStorage.setItem('trivia_me', JSON.stringify(me)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem('trivia_me')); }catch(e){ return null; } }
+function qKey(){ return game.round + '-' + game.q_index; }
+function eligible(){ return game.round === 1 || (game.finalists || []).includes(me.player_id); }
+const fmt = n => Number(n || 0).toLocaleString('es-MX');
+
+async function syncClock(){
+  const t0 = Date.now(); const { data } = await sb.rpc('trivia_now');
+  if (data) offset = new Date(data).getTime() - (t0 + Date.now()) / 2;
+}
+function remaining(){
+  if (!game?.q_started_at) return 0;
+  return Math.max(0, game.q_duration - (Date.now() + offset - new Date(game.q_started_at).getTime()) / 1000);
+}
+
+function message(html){ show('msg'); $('msgBody').innerHTML = html; }
+function footer(){
+  $('meName').textContent = me.name;
+  $('meScore').textContent = myRow ? (game?.round === 2 && !eligible() ? '' : fmt(myRow.score) + ' puntos') : '';
+}
+
+async function myRank(){
+  const { data } = await sb.from('trivia_players').select('id,score,created_at').eq('game_id', me.game_id)
+    .order('score', { ascending: false }).order('created_at');
+  let list = data || [];
+  if (game.round === 2) list = list.filter(p => (game.finalists || []).includes(p.id));
+  const i = list.findIndex(p => p.id === me.player_id);
+  return { rank: i + 1, total: list.length };
+}
+
+async function render(){
+  if (!game || !me) return;
+  clearInterval(tick); footer();
+  const ph = game.phase;
+  if (!myRow) { localStorage.removeItem('trivia_me'); me = null; show('join'); $('joinErr').textContent = 'Te sacaron del juego. Vuelve a entrar.'; return; }
+  if (ph === 'lobby') return message('<h2 style="font-size:32px">¡Estás dentro!</h2><p class="mute">Mira tu nombre en la pantalla. El juego empieza pronto.</p>');
+  if (ph === 'final_intro') {
+    return message(eligible()
+      ? '<h2 style="font-size:36px;color:var(--gold)">¡Eres finalista!</h2><p>Prepárate: en la final los puntos valen el doble.</p>'
+      : '<h2 style="font-size:30px">Terminó la Ronda 1</h2><p class="mute">Gracias por jugar. Ahora disfruta la final en la pantalla.</p>');
+  }
+  if (ph === 'question') {
+    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego</h2><p class="mute">Mira la pantalla y anima a los finalistas.</p>');
+    if (answered[qKey()]) return message('<h2 style="font-size:30px">Respuesta enviada</h2><p class="mute">Espera a que termine el tiempo…</p>');
+    if (remaining() <= 0) return message('<h2 style="font-size:30px">Se acabó el tiempo</h2>');
+    return drawButtons();
+  }
+  if (ph === 'reveal' || ph === 'leaderboard') {
+    if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego</h2><p class="mute">Mira la pantalla.</p>');
+    const { rank, total } = await myRank();
+    const cls = !myRow.last_answered ? 'none' : myRow.last_correct ? 'ok' : 'bad';
+    const title = !myRow.last_answered ? 'No contestaste' : myRow.last_correct ? '¡Correcto!' : 'Incorrecto';
+    return message(`<div class="result ${cls}"><h2 style="font-size:40px">${title}</h2>
+      ${myRow.last_correct ? `<div class="big" style="font-size:34px">+${fmt(myRow.last_points)}</div>` : ''}
+      <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}</p></div>`);
+  }
+  if (ph === 'finished') {
+    const { rank, total } = await myRank();
+    return message(eligible()
+      ? `<h2 style="font-size:38px;color:var(--gold)">${rank === 1 ? '¡Campeón de la Biblia!' : 'Lugar ' + rank + ' de ' + total}</h2><p>Final: ${fmt(myRow.score)} puntos</p>`
+      : `<h2 style="font-size:30px">¡Gracias por jugar!</h2><p class="mute">Ronda 1: ${fmt(myRow.r1_score)} puntos</p>`);
+  }
+}
+
+function drawButtons(){
+  show('playStage');
+  const tf = game.kind === 'tf';
+  $('qLabel').textContent = (game.round === 2 ? 'Final · ' : 'Ronda 1 · ') + 'Pregunta ' + (game.q_index + 1);
+  const opts = tf ? [['V','Verdadero','tv'],['F','Falso','tf']] : [['A','A','ta'],['B','B','tb'],['C','C','tc'],['D','D','td']];
+  $('buttons').className = 'tiles play' + (tf ? ' tf' : '');
+  $('buttons').innerHTML = opts.map(([k, t, c]) => `<button class="tile ${c}" data-k="${k}">${t}</button>`).join('');
+  const step = () => {
+    const r = remaining(); $('secs').textContent = Math.ceil(r);
+    $('barFill').style.width = (r / game.q_duration * 100) + '%';
+    if (r <= 0) { clearInterval(tick); render(); }
+  };
+  step(); tick = setInterval(step, 200);
+}
+
+$('buttons').addEventListener('click', async e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const key = qKey(); if (answered[key]) return;
+  answered[key] = true; clearInterval(tick);
+  message('<h2 style="font-size:30px">Respuesta enviada</h2><p class="mute">Espera a que termine el tiempo…</p>');
+  const { error } = await sb.rpc('trivia_submit', { p_player: me.player_id, p_secret: me.player_secret, p_choice: b.dataset.k });
+  if (error) message('<h2 style="font-size:26px">No se pudo enviar</h2><p class="mute">' + esc(error.message) + '</p>');
+});
+
+async function refresh(){
+  const [{ data: g }, { data: p }] = await Promise.all([
+    sb.from('trivia_games').select('*').eq('id', me.game_id).maybeSingle(),
+    sb.from('trivia_players').select('*').eq('id', me.player_id).maybeSingle()
+  ]);
+  const changed = !game || !g || g.phase !== game.phase || g.q_index !== game.q_index || g.round !== game.round
+    || JSON.stringify(p) !== JSON.stringify(myRow);
+  if (!g) { localStorage.removeItem('trivia_me'); me = null; show('join'); return; }
+  if (g.q_started_at !== game?.q_started_at) await syncClock();
+  game = g; myRow = p;
+  game.kind = (g.round === 1 ? KINDS[0] : KINDS[1])[g.q_index] || 'mc';
+  if (changed) render();
+}
+// Tipo de cada pregunta (mc = A/B/C/D, tf = Verdadero/Falso), igual que en la pantalla
+const KINDS = [
+  ['mc','mc','tf','mc','mc','mc','tf','mc','mc','tf','mc','mc','mc','tf','mc'],
+  ['tf','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc']
+];
+
+function connect(){
+  if (chan) sb.removeChannel(chan);
+  chan = sb.channel('p-' + me.player_id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'trivia_games', filter: 'id=eq.' + me.game_id }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'trivia_players', filter: 'id=eq.' + me.player_id }, refresh)
+    .subscribe();
+  setInterval(() => { if (me) refresh(); }, 3000); // respaldo por si se cae la conexión
+  refresh();
+}
+
+$('joinForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('joinErr').textContent = ''; $('joinBtn').disabled = true;
+  const { data, error } = await sb.rpc('trivia_join', { p_code: $('code').value.trim(), p_name: $('name').value.trim(), p_email: $('email').value.trim() });
+  $('joinBtn').disabled = false;
+  if (error) { $('joinErr').textContent = error.message; return; }
+  me = { ...data, code: $('code').value.trim() }; store(); await syncClock(); connect();
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get('c')) $('code').value = params.get('c');
+const saved = load();
+if (saved && (!params.get('c') || params.get('c') === saved.code)) { me = saved; connect(); }
+}
+</script>
+</body>
+</html>

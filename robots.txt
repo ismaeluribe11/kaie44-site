@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /trivia
 
 Sitemap: https://kaie44.org/sitemap.xml

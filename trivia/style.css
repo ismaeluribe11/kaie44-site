@@ -1,0 +1,54 @@
+/*
+VOICE: festive, reverent game night for church leaders
+IDEA: a stage scoreboard — deep royal night with a gold crown light
+PICTURE: big answer tiles and a giant countdown ring
+COLOUR and TYPE: royal indigo #0b1f4b, gold #f5b83d; tiles red/blue/gold/green; Fraunces 800 + Inter
+LAYOUT: one full-screen stage per phase, centered, huge type on the projector
+*/
+:root{--bg:#06122f;--bg2:#0b1f4b;--ink:#fff;--mute:#b9b3e6;--gold:#e3bf63;
+--a:#e5484d;--b:#3b6fe0;--c:#e7a41b;--d:#2f9e5b;--ok:#2f9e5b;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#1f3f86 0%,var(--bg) 60%);color:var(--ink);
+font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.big{font-family:Fraunces,Georgia,serif;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+.stage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding:max(20px,env(safe-area-inset-top)) max(4vw,16px) max(20px,env(safe-area-inset-bottom));gap:22px;text-align:center}
+.hidden{display:none!important}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:800;letter-spacing:.02em;color:var(--gold);font-size:15px}
+.mute{color:var(--mute)}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;width:min(520px,100%)}
+input{width:100%;font:600 20px Inter,sans-serif;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.2);
+background:rgba(0,0,0,.25);color:#fff;text-align:center;outline:none}
+input:focus{border-color:var(--gold)}
+label{display:block;text-align:start;font-size:14px;color:var(--mute);margin:12px 0 6px}
+.btn{appearance:none;border:0;border-radius:14px;padding:14px 26px;min-height:52px;font:800 18px Fraunces,Georgia,serif;
+background:var(--gold);color:#0b1f4b;cursor:pointer;box-shadow:0 5px 0 #b8892e}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8892e}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
+.btn:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn[disabled]{opacity:.5}
+.err{color:#ffb3b5;min-height:1.5em;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.tile{border:0;border-radius:16px;color:#fff;font:800 22px Fraunces,Georgia,serif;display:flex;align-items:center;gap:14px;
+padding:18px;text-align:start;box-shadow:0 6px 0 rgba(0,0,0,.28);min-height:84px}
+.tile .k{flex:none;width:46px;height:46px;border-radius:12px;background:rgba(0,0,0,.22);display:grid;place-items:center;font-size:24px}
+.ta{background:var(--a)}.tb{background:var(--b)}.tc{background:var(--c)}.td{background:var(--d)}
+.tv{background:var(--b)}.tf{background:var(--a)}
+.tile.dim{opacity:.25}.tile.win{outline:5px solid #fff;outline-offset:3px}
+.pill{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.12);font-weight:700;font-size:15px}
+.ring{--p:1;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;
+background:conic-gradient(var(--gold) calc(var(--p)*360deg),rgba(255,255,255,.12) 0);flex:none}
+.ring span{width:96px;height:96px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:800 40px Fraunces,Georgia,serif}
+.board{width:min(760px,100%);display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:12px;
+background:rgba(255,255,255,.08);border-radius:14px;padding:12px 16px;text-align:start;animation:up .5s both}
+.row .r{font:800 22px Fraunces,Georgia,serif;color:var(--gold)}
+.row .n{font-weight:700;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font:800 22px Fraunces,Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .d{color:#8ef0b2;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.top1{background:linear-gradient(90deg,rgba(227,191,99,.45),rgba(227,191,99,.12))}
+.row.top2,.row.top3{background:rgba(227,191,99,.16)}
+.row.me{outline:3px solid var(--gold)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.row{animation:none}}
