@@ -48,6 +48,8 @@ font:700 112px/1 Fredoka,Inter,sans-serif;box-shadow:0 10px 0 rgba(0,0,0,.2)}
 /* Menú */
 .menu{display:grid;grid-template-columns:minmax(0,560px);gap:22px;width:100%;justify-content:center}
 .menu.two{grid-template-columns:repeat(2,minmax(0,420px))}
+.menu.grid3{grid-template-columns:repeat(3,minmax(0,340px))}
+.menu.grid3 .mcard{padding:22px}.menu.grid3 .mcard b{font-size:clamp(24px,2.2vw,32px)}
 .mcard{border:0;border-radius:28px;background:#fff;color:#2a0f6b;padding:30px 28px;display:flex;flex-direction:column;gap:8px;
 text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:transform .12s;font:600 18px Inter,sans-serif}
 .mcard:hover{transform:translateY(-4px) rotate(-.5deg)}.mcard:active{transform:translateY(4px)}
@@ -55,7 +57,8 @@ text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:tr
 .mcard .mtag{align-self:flex-start;background:var(--bg);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px}
 .mcard.gold{background:var(--gold)}.mcard.gold .mtag{background:#2a0f6b}
 .mcard:focus-visible{outline:4px solid #fff;outline-offset:4px}
-@media(max-width:800px){.menu.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.menu.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.menu.two,.menu.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.lobby{grid-template-columns:1fr;justify-items:center}}
 </style>
 </head>
@@ -67,51 +70,9 @@ text-align:start;cursor:pointer;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:tr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/trivia/config.js"></script>
+<script src="/trivia/questions.js"></script>
 <script>
 {
-// ===== PREGUNTAS (las respuestas correctas también están en la base de datos para calcular puntos) =====
-const MC = (q, o, a, ref) => ({ kind: 'mc', q, o, a, ref });
-const TF = (q, a, ref) => ({ kind: 'tf', q, o: ['Verdadero', 'Falso'], a, ref });
-const ROUNDS = [
- [
-  // Medio fáciles
-  MC('¿Quién fue el padre de Juan el Bautista?', ['José','Zacarías','Simeón','Elí'], 'B', 'Lucas 1:13'),
-  TF('Jonás estuvo tres días y tres noches en el vientre del gran pez.', 'V', 'Jonás 1:17'),
-  MC('¿Cuál de los doce discípulos era cobrador de impuestos?', ['Mateo','Andrés','Felipe','Tomás'], 'A', 'Mateo 9:9'),
-  MC('¿Qué reina visitó a Salomón para probarlo con preguntas difíciles?', ['Ester','Jezabel','La reina de Sabá','Vasti'], 'C', '1 Reyes 10:1'),
-  MC('¿En qué ciudad nació Jesús?', ['Nazaret','Belén','Jerusalén','Capernaum'], 'B', 'Mateo 2:1'),
-  // Medianas
-  MC('¿Cuántos años anduvo Israel en el desierto?', ['7','12','40','70'], 'C', 'Números 14:33–34'),
-  TF('Eliseo le pidió a Elías una doble porción de su espíritu.', 'V', '2 Reyes 2:9'),
-  MC('¿Quién fue la esposa de Isaac?', ['Rebeca','Raquel','Lea','Sara'], 'A', 'Génesis 24:67'),
-  MC('¿A quién resucitó Pedro en Jope?', ['Lázaro','Eutico','Tabita (Dorcas)','La hija de Jairo'], 'C', 'Hechos 9:36–41'),
-  MC('¿Qué profeta enfrentó a los 450 profetas de Baal en el monte Carmelo?', ['Eliseo','Elías','Samuel','Natán'], 'B', '1 Reyes 18:19–22'),
-  // Un poco más difíciles
-  TF('Saulo de Tarso se convirtió camino a Antioquía.', 'F', 'Hechos 9:3 · Fue camino a Damasco'),
-  MC('¿Qué rey de Judá fue herido de lepra por entrar a quemar incienso en el templo?', ['Acaz','Joás','Uzías','Manasés'], 'C', '2 Crónicas 26:16–21'),
-  MC('¿Qué nombre babilónico recibió Daniel?', ['Sadrac','Mesac','Abed-nego','Beltsasar'], 'D', 'Daniel 1:7'),
-  TF('Salmanasar fue el rey asirio que amenazó Jerusalén en tiempos de Ezequías.', 'F', '2 Reyes 18:13 · Fue Senaquerib'),
-  MC('¿Cuánto tiempo reinó David en Hebrón sobre Judá?', ['3 años','7 años y 6 meses','10 años','33 años'], 'B', '2 Samuel 5:5')
- ],
- [
-  MC('¿Cómo se llamaba el siervo del sumo sacerdote al que Pedro le cortó la oreja?', ['Alejandro','Malco','Barrabás','Cleofas'], 'B', 'Juan 18:10'),
-  MC('¿Cuántos peces grandes sacaron en la red en la pesca después de la resurrección?', ['120','144','153','200'], 'C', 'Juan 21:11 · 200 codos era la distancia a la orilla'),
-  MC('¿Qué palabras arameas dijo Jesús al resucitar a la hija de Jairo?', ['Efata','Talita cumi','Eloi, Eloi','Maranata'], 'B', 'Marcos 5:41'),
-  MC('¿A qué iglesia de Apocalipsis le dice Jesús: “tienes nombre de que vives, y estás muerto”?', ['Laodicea','Sardis','Éfeso','Pérgamo'], 'B', 'Apocalipsis 3:1'),
-  TF('El otro candidato junto a Matías fue José, llamado Barsabás, que tenía por sobrenombre Justo.', 'V', 'Hechos 1:23'),
-  MC('¿Cómo se llamaban las dos parteras hebreas que desobedecieron a Faraón?', ['Sifra y Fúa','Jocabed y María','Orfa y Rut','Ada y Zila'], 'A', 'Éxodo 1:15'),
-  MC('¿A qué profetisa consultaron cuando se halló el libro de la ley en tiempos de Josías?', ['Débora','Noadías','Hulda','Ana'], 'C', '2 Reyes 22:14'),
-  MC('El varón de Dios de Judá desobedeció y un león lo mató. ¿Qué hizo el león después?', ['Se comió el cuerpo','Mató también al asno','Se quedó junto al cuerpo y al asno sin comérselos','Huyó al desierto'], 'C', '1 Reyes 13:24–28'),
-  MC('¿De qué ciudad era Lidia, la vendedora de púrpura convertida en Filipos?', ['Filipos','Tiatira','Tesalónica','Laodicea'], 'B', 'Hechos 16:14'),
-  TF('Los dos hijos de Aarón que sobrevivieron, después de que murieron Nadab y Abiú, fueron Finees y Eleazar.', 'F', 'Éxodo 6:23 · Fueron Eleazar e Itamar; Finees era nieto'),
-  MC('¿Cuáles son los dos nombres del mago de Pafos que Pablo dejó ciego?', ['Simón y Barjesús','Barjesús y Elimas','Elimas y Esceva','Sergio y Elimas'], 'B', 'Hechos 13:6–11'),
-  MC('¿Qué rey destruyó la serpiente de bronce de Moisés, y qué nombre le dio?', ['Josías — Nehustán','Ezequías — Nehustán','Josafat — Nehustán','Ezequías — Moloc'], 'B', '2 Reyes 18:4'),
-  TF('Nabucodonosor sacó de la cárcel a Joaquín, rey de Judá, después de 37 años de cautiverio.', 'F', '2 Reyes 25:27 · Fue Evil-merodac'),
-  TF('Gedeón acampó junto a la fuente de Harod antes de que Dios redujera su ejército.', 'V', 'Jueces 7:1'),
-  MC('¿A qué clase sacerdotal pertenecía Zacarías, padre de Juan el Bautista?', ['Coré','Abías','Sadoc','Joiarib'], 'B', 'Lucas 1:5')
- ]
-];
-
 const C = window.TRIVIA_CFG;
 const sb = supabase.createClient(C.url, C.key);
 const $ = id => document.getElementById(id);
@@ -126,7 +87,8 @@ let H = null, game = null, players = [], offset = 0, tick = null, autoRevealed =
 
 function save(){ try{ localStorage.setItem('trivia_host', JSON.stringify(H)); }catch(e){} }
 function loadH(){ try{ return JSON.parse(localStorage.getItem('trivia_host')); }catch(e){ return null; } }
-const Q = () => ROUNDS[game.round - 1][game.q_index];
+const TV = () => window.TRIVIAS[game?.trivia || H?.trivia] || window.TRIVIAS['biblia-intermedio'];
+const Q = () => TV().rounds[game.round - 1][game.q_index];
 const eligiblePlayers = () => game.round === 1 ? players : players.filter(p => (game.finalists || []).includes(p.id));
 const joinUrl = () => location.origin + '/trivia?c=' + game.code;
 function remaining(){
@@ -161,33 +123,46 @@ async function loadPlayers(){
 // ===== Pantallas =====
 // Menú principal → Bible Trivia for Pastors and Leaders → First Round / Final Round
 function stopGame(){ clearInterval(tick); clearInterval(window._poll); clearInterval(window._countPoll); if (window._chan) { sb.removeChannel(window._chan); window._chan = null; } }
-async function newGame(mode){
-  const { data, error } = await sb.rpc('trivia_create_game');
+async function newGame(trivia, mode){
+  const { data, error } = await sb.rpc('trivia_create_game', { p_trivia: trivia });
   if (error) return toast(error.message);
-  H = { ...data, mode }; save(); boot();
+  H = { ...data, trivia, mode }; save(); boot();
 }
+const card = (id, t, extra = '') => `<button class="mcard ${extra}" data-go="${esc(id)}"><span class="mtag">${esc(t.tag)}</span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></button>`;
 function start(){
   stopGame(); rendered = ''; game = null; H = null; $('status').textContent = ''; $('menuBtn').classList.add('hidden');
   const prev = loadH();
-  $('view').innerHTML = `<h1 class="logo"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
-    <div class="menu">
-      <button class="mcard" id="mBible"><span class="mtag">30 preguntas · 2 rondas</span><b>Bible Trivia for Pastors and Leaders</b><span>Antiguo y Nuevo Testamento</span></button>
+  const others = window.TRIVIA_ORDER.filter(k => !window.TRIVIAS[k].group);
+  $('view').innerHTML = `<h1 class="logo" style="font-size:clamp(48px,6vw,84px)"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <div class="menu grid3">
+      ${card('biblia', { tag: '30 preguntas · 3 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' }, 'gold')}
+      ${others.map(k => card(k, window.TRIVIAS[k])).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
-  $('mBible').onclick = rounds;
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; b.dataset.go === 'biblia' ? levels() : rounds(b.dataset.go); };
   if (prev) $('mPrev').onclick = () => { H = prev; boot(); };
   controls([]);
 }
-function rounds(){
-  $('view').innerHTML = `<h1 class="logo" style="font-size:56px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
-    <h2 style="font-size:38px">Bible Trivia for Pastors and Leaders</h2>
+function levels(){
+  const lv = window.TRIVIA_ORDER.filter(k => window.TRIVIAS[k].group === 'biblia');
+  const color = ['', '', 'gold'];
+  $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:40px">Bible Trivia</h2><p class="mute" style="margin:-10px 0 0">Escoge el nivel</p>
+    <div class="menu grid3">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub }, color[i]); }).join('')}</div>`;
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) rounds(b.dataset.go); };
+  controls([{ t: '◀ Menú', ghost: true, f: start }]);
+}
+function rounds(trivia){
+  const t = window.TRIVIAS[trivia];
+  $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:40px">${esc(t.title)}</h2>
     <div class="menu two">
       <button class="mcard" id="mR1"><span class="mtag">15 preguntas · todos juegan</span><b>First Round</b><span>Pasan los 3 mejores a la final</span></button>
       <button class="mcard gold" id="mFin"><span class="mtag">15 preguntas · puntos dobles</span><b>Final Round</b><span>Más difíciles · gana el campeón</span></button>
     </div>`;
-  $('mR1').onclick = () => newGame('r1');
-  $('mFin').onclick = () => newGame('final');
-  controls([{ t: '◀ Menú', ghost: true, f: start }]);
+  $('mR1').onclick = () => newGame(trivia, 'r1');
+  $('mFin').onclick = () => newGame(trivia, 'final');
+  controls([{ t: '◀ Atrás', ghost: true, f: () => t.group ? levels() : start() }]);
 }
 
 function lobby(){
@@ -240,7 +215,7 @@ function question(){
   if (rendered !== key) {
     rendered = key;
     $('view').innerHTML = `<div class="qstage reading" id="qs"><div class="qhead">
-        <span class="pill">${game.round === 2 ? 'FINAL · puntos dobles' : 'Ronda 1'} · Pregunta ${game.q_index + 1} de 15</span>
+        <span class="pill">${esc(TV().title)} · ${game.round === 2 ? 'FINAL · puntos dobles' : 'Ronda 1'} · ${game.q_index + 1} de 15</span>
         <div class="ring" id="ring"><span id="secs"></span></div>
         <span class="pill" id="ans"></span></div>
       <div class="count" id="cd"></div>

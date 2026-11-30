@@ -56,6 +56,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/trivia/config.js"></script>
+<script src="/trivia/kinds.js"></script>
 <script>
 {
 const C = window.TRIVIA_CFG;
@@ -171,15 +172,9 @@ async function refresh(){
   if (!g) { localStorage.removeItem('trivia_me'); me = null; show('join'); return; }
   if (g.q_started_at !== game?.q_started_at) await syncClock();
   game = g; myRow = p;
-  game.kind = (g.round === 1 ? KINDS[0] : KINDS[1])[g.q_index] || 'mc';
+  game.kind = ((window.TRIVIA_KINDS[g.trivia] || window.TRIVIA_KINDS['biblia-intermedio'])[g.round - 1] || [])[g.q_index] || 'mc';
   if (changed) render();
 }
-// Tipo de cada pregunta (mc = A/B/C/D, tf = Verdadero/Falso), igual que en la pantalla
-const KINDS = [
-  ['mc','tf','mc','mc','mc','mc','tf','mc','mc','mc','tf','mc','mc','tf','mc'],
-  ['mc','mc','mc','mc','tf','mc','mc','mc','mc','tf','mc','mc','tf','tf','mc']
-];
-
 function connect(){
   if (chan) sb.removeChannel(chan);
   chan = sb.channel('p-' + me.player_id)
