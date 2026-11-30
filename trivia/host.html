@@ -38,7 +38,7 @@ body{font-size:20px}
 <main id="view" class="stage"></main>
 <div class="controls" id="controls"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/trivia/config.js"></script>
 <script>
@@ -88,6 +88,9 @@ const sb = supabase.createClient(C.url, C.key);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString('es-MX');
+function toast(msg){ let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast';
+  t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:#d6123a;font-weight:800;padding:12px 20px;border-radius:14px;z-index:9;box-shadow:0 6px 0 rgba(0,0,0,.2)'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4000); }
 const KEYS = { mc: ['A','B','C','D'], tf: ['V','F'] };
 const CLS = { A:'ta', B:'tb', C:'tc', D:'td', V:'tv', F:'tf' };
 let H = null, game = null, players = [], offset = 0, tick = null, autoRevealed = '', busy = false, rendered = '';
@@ -115,7 +118,7 @@ async function act(action, round = null, index = null){
   if (busy) return; busy = true;
   const { data, error } = await sb.rpc('trivia_host', { p_game: H.game_id, p_secret: H.host_secret, p_action: action, p_round: round, p_index: index });
   busy = false;
-  if (error) { alert(error.message); return; }
+  if (error) { toast(error.message); return; }
   game = data; if (action === 'question') await syncClock();
   await loadPlayers(); render(true);
 }
@@ -135,7 +138,7 @@ function start(){
     ...(prev ? [{ t: 'Continuar el juego anterior', ghost: true, f: () => { H = prev; boot(); } }] : []),
     { t: 'Crear juego nuevo', f: async () => {
       const { data, error } = await sb.rpc('trivia_create_game');
-      if (error) return alert(error.message);
+      if (error) return toast(error.message);
       H = data; save(); boot();
     } }
   ]);
@@ -159,7 +162,7 @@ function lobby(){
     try { new QRCode($('qr'), { text: joinUrl(), width: 220, height: 220 }); } catch (e) { $('qr').classList.add('hidden'); }
     $('names').onclick = async e => {
       const b = e.target.closest('[data-id]'); if (!b) return;
-      if (!confirm('¿Sacar a ' + b.textContent + ' del juego?')) return;
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Sacar a ' + b.textContent + '? Toca otra vez'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; lobby(); } }, 3000); return; }
       await sb.rpc('trivia_kick', { p_game: H.game_id, p_secret: H.host_secret, p_player: b.dataset.id });
       await loadPlayers(); lobby();
     };
@@ -171,7 +174,7 @@ function lobby(){
     $('names').innerHTML = ps.map(p => `<button data-id="${esc(p.id)}" title="Toca para sacarlo">${esc(p.name)}</button>`).join('');
   }
   if (!$('controls').dataset.lobby) {
-    controls([{ t: 'Empezar Ronda 1 ▶', f: () => { if (!players.length) return alert('Todavía no hay jugadores.'); act('question', 1, 0); } }]);
+    controls([{ t: 'Empezar Ronda 1 ▶', f: () => { if (!players.length) return toast('Todavía no hay jugadores.'); act('question', 1, 0); } }]);
     $('controls').dataset.lobby = '1';
   }
 }
