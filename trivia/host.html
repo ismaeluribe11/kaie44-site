@@ -4,37 +4,37 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trivia Bíblica · Pantalla</title>
+<title>KAI-hoot! · Pantalla</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/trivia/style.css">
 <style>
 body{font-size:20px}
 .top{position:fixed;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;padding:14px 24px;z-index:2}
-.code{font:800 clamp(56px,9vw,120px) Fraunces,Georgia,serif;letter-spacing:.08em;color:var(--gold)}
+.code{font:800 clamp(56px,9vw,120px) Fredoka,Inter,sans-serif;letter-spacing:.08em;color:var(--gold)}
 .lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px;align-items:center;width:min(1100px,100%)}
 #qr{background:#fff;padding:14px;border-radius:16px}
 #qr img,#qr canvas{display:block;width:220px;height:220px}
 .names{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(1100px,100%)}
-.names button{border:0;border-radius:99px;padding:10px 18px;background:rgba(255,255,255,.12);color:#fff;font:700 20px Inter,sans-serif;cursor:pointer;animation:up .4s both}
-.names button:hover{background:var(--bad)}
+.names button{border:0;border-radius:99px;padding:10px 20px;background:#fff;color:#4b1fa8;box-shadow:0 4px 0 rgba(0,0,0,.18);font:700 20px Inter,sans-serif;cursor:pointer;animation:up .4s both}
+.names button:hover{background:var(--bad);color:#fff}
 .qtext{font-size:clamp(30px,3.6vw,52px);max-width:1200px}
 .qhead{display:flex;align-items:center;gap:28px;width:min(1200px,100%);justify-content:space-between}
 .tiles.host{width:min(1200px,100%)}
 .tiles.host .tile{font-size:clamp(22px,2.2vw,32px);min-height:110px}
-.ref{font-size:24px;color:var(--gold);font-weight:700}
+.ref{font-size:24px;color:var(--gold);font-weight:800}
 .note{max-width:1000px;color:var(--mute)}
 .controls{position:fixed;inset:auto 0 0 0;display:flex;justify-content:flex-end;gap:12px;padding:18px 24px}
 .podium{display:flex;align-items:flex-end;gap:18px;justify-content:center}
-.podium div{width:min(240px,28vw);border-radius:18px 18px 0 0;background:rgba(227,191,99,.25);padding:18px 10px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;animation:up .8s both}
-.podium .p1{height:340px;background:linear-gradient(var(--gold),#b8892e);color:#0b1f4b}
-.podium .p2{height:250px}.podium .p3{height:190px}
-.podium b{font:800 26px Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.podium div{width:min(240px,28vw);border-radius:22px 22px 0 0;background:#fff;color:#2a0f6b;padding:18px 10px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;animation:up .8s both}
+.podium .p1{height:340px;background:var(--gold);color:#2a0f6b}
+.podium .p2{height:250px;background:#e9ecf5}.podium .p3{height:190px;background:#ffd7b0}
+.podium b{font:800 26px Fredoka,Inter,sans-serif;overflow-wrap:anywhere}
 @media(max-width:800px){.lobby{grid-template-columns:1fr;justify-items:center}}
 </style>
 </head>
 <body>
-<div class="top"><span class="brand">KINGDOM ALLIANCE INTERNATIONAL · TRIVIA BÍBLICA</span><span class="pill" id="status"></span></div>
+<div class="top"><span class="logo sm"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></span><span class="pill" id="status"></span></div>
 <main id="view" class="stage"></main>
 <div class="controls" id="controls"></div>
 
@@ -128,7 +128,7 @@ async function loadPlayers(){
 function start(){
   rendered = ''; clearInterval(tick);
   $('status').textContent = '';
-  $('view').innerHTML = `<h1 style="font-size:56px">Trivia Bíblica</h1>
+  $('view').innerHTML = `<h1 class="logo"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1><h2 style="font-size:34px">Trivia Bíblica</h2>
     <p class="mute" style="max-width:700px">Pantalla del anfitrión. Proyecta esta página. Los jugadores entran desde su teléfono con el código.</p>`;
   const prev = loadH();
   controls([
@@ -148,6 +148,7 @@ function lobby(){
     $('view').innerHTML = `<div class="lobby">
       <div id="qr"></div>
       <div style="text-align:start">
+        <h1 class="logo" style="font-size:64px;margin-bottom:10px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
         <p style="font-size:24px;margin:0">Entra en tu teléfono a</p>
         <p class="big" style="font-size:clamp(22px,2.6vw,34px);overflow-wrap:anywhere;margin:6px 0 14px">${esc(location.host.replace(/^www\./, '') + '/trivia')}</p>
         <p style="font-size:24px;margin:0">y escribe el código</p>

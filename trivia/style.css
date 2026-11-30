@@ -1,54 +1,86 @@
 /*
-VOICE: festive, reverent game night for church leaders
-IDEA: a stage scoreboard — deep royal night with a gold crown light
-PICTURE: big answer tiles and a giant countdown ring
-COLOUR and TYPE: royal indigo #0b1f4b, gold #f5b83d; tiles red/blue/gold/green; Fraunces 800 + Inter
-LAYOUT: one full-screen stage per phase, centered, huge type on the projector
+VOICE: fiesta — alegre, juguetón, ruidoso de colores, para reírse entre pastores
+IDEA: un show de concurso de la tele: telón morado, confeti y luces
+PICTURE: logo KAI-hoot! gigante que rebota, fichas de colores que flotan, botones como dulces
+COLOUR and TYPE: morado #4b1fa8 → magenta #c2268f; amarillo #ffd23f, rojo, azul, verde; Fredoka 700 + Inter
+LAYOUT: un escenario a pantalla completa por fase, todo centrado y enorme en la tele
 */
-:root{--bg:#06122f;--bg2:#0b1f4b;--ink:#fff;--mute:#b9b3e6;--gold:#e3bf63;
---a:#e5484d;--b:#3b6fe0;--c:#e7a41b;--d:#2f9e5b;--ok:#2f9e5b;--bad:#e5484d}
+:root{--bg:#4b1fa8;--bg2:#2a0f6b;--ink:#fff;--mute:#e6dcff;--gold:#ffd23f;
+--a:#ff3b5c;--b:#2f7bff;--c:#ffb000;--d:#14b86a;--ok:#14b86a;--bad:#ff3b5c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#1f3f86 0%,var(--bg) 60%);color:var(--ink);
-font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,.big{font-family:Fraunces,Georgia,serif;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+body{margin:0;color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
+background:
+ radial-gradient(900px 600px at 10% 0%,rgba(255,77,170,.55),transparent 60%),
+ radial-gradient(900px 700px at 100% 100%,rgba(47,123,255,.45),transparent 60%),
+ linear-gradient(160deg,#5a24c9 0%,var(--bg) 45%,#7a1fa0 100%);background-attachment:fixed}
+/* confeti y fichas flotando de fondo */
+body::before,body::after{content:"";position:fixed;inset:-10%;pointer-events:none;z-index:0;opacity:.6;
+background-image:
+ radial-gradient(circle,var(--gold) 0 7px,transparent 8px),
+ radial-gradient(circle,var(--a) 0 6px,transparent 7px),
+ radial-gradient(circle,#4fd1ff 0 5px,transparent 6px),
+ radial-gradient(circle,var(--d) 0 6px,transparent 7px),
+ radial-gradient(circle,#fff 0 3px,transparent 4px);
+background-size:260px 230px,310px 290px,200px 260px,350px 300px,140px 170px;
+background-position:20px 40px,140px 10px,60px 150px,230px 200px,90px 90px;animation:drift 40s linear infinite}
+body::after{opacity:.25;transform:rotate(18deg) scale(1.3);animation-duration:65s;animation-direction:reverse}
+@keyframes drift{to{background-position:20px 1270px,140px 1170px,60px 1450px,230px 1400px,90px 1110px}}
+main,section,.top,.controls{position:relative;z-index:1}
+h1,h2,h3,.big{font-family:Fredoka,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1,h2{text-shadow:0 4px 0 rgba(0,0,0,.18)}
 .stage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
 padding:max(20px,env(safe-area-inset-top)) max(4vw,16px) max(20px,env(safe-area-inset-bottom));gap:22px;text-align:center}
 .hidden{display:none!important}
-.brand{font-family:Fraunces,Georgia,serif;font-weight:800;letter-spacing:.02em;color:var(--gold);font-size:15px}
+.brand{font-weight:800;letter-spacing:.04em;color:#fff;opacity:.85;font-size:13px}
 .mute{color:var(--mute)}
-.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;width:min(520px,100%)}
-input{width:100%;font:600 20px Inter,sans-serif;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.2);
-background:rgba(0,0,0,.25);color:#fff;text-align:center;outline:none}
-input:focus{border-color:var(--gold)}
-label{display:block;text-align:start;font-size:14px;color:var(--mute);margin:12px 0 6px}
-.btn{appearance:none;border:0;border-radius:14px;padding:14px 26px;min-height:52px;font:800 18px Fraunces,Georgia,serif;
-background:var(--gold);color:#0b1f4b;cursor:pointer;box-shadow:0 5px 0 #b8892e}
-.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8892e}
-.btn.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
+
+/* Logo KAI-hoot! */
+.logo{font-family:Fredoka,Inter,sans-serif;font-weight:700;line-height:.95;letter-spacing:-.01em;color:#fff;
+font-size:clamp(54px,9vw,128px);display:inline-flex;align-items:baseline;animation:bob 2.6s ease-in-out infinite;
+text-shadow:0 6px 0 #2a0f6b,0 10px 24px rgba(0,0,0,.25)}
+.logo .kai{color:var(--gold)}
+.logo .dash{color:#ff7bc8;margin:0 .02em}
+.logo .bang{display:inline-block;color:#fff;transform:rotate(12deg);margin-left:.04em}
+.logo.sm{font-size:28px;animation:none;text-shadow:0 3px 0 #2a0f6b}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}
+
+.card{background:#fff;color:#2a0f6b;border-radius:24px;padding:24px;width:min(520px,100%);box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.card label{color:#6b4fa8}
+input{width:100%;font:700 20px Inter,sans-serif;padding:14px 16px;border-radius:14px;border:3px solid #e6dcff;
+background:#f7f3ff;color:#2a0f6b;text-align:center;outline:none}
+input:focus{border-color:var(--bg)}
+label{display:block;text-align:start;font-size:14px;font-weight:700;color:var(--mute);margin:12px 0 6px}
+.btn{appearance:none;border:0;border-radius:16px;padding:14px 28px;min-height:54px;font:700 20px Fredoka,Inter,sans-serif;
+background:var(--gold);color:#2a0f6b;cursor:pointer;box-shadow:0 6px 0 #c99a00;transition:transform .08s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c99a00}
+.btn.ghost{background:rgba(255,255,255,.18);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.card .btn{background:var(--bg);color:#fff;box-shadow:0 6px 0 #2a0f6b}
 .btn:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn[disabled]{opacity:.5}
-.err{color:#ffb3b5;min-height:1.5em;font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
-.tile{border:0;border-radius:16px;color:#fff;font:800 22px Fraunces,Georgia,serif;display:flex;align-items:center;gap:14px;
-padding:18px;text-align:start;box-shadow:0 6px 0 rgba(0,0,0,.28);min-height:84px}
-.tile .k{flex:none;width:46px;height:46px;border-radius:12px;background:rgba(0,0,0,.22);display:grid;place-items:center;font-size:24px}
+.err{color:#d6123a;min-height:1.5em;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%}
+.tile{border:0;border-radius:20px;color:#fff;font:700 22px Fredoka,Inter,sans-serif;display:flex;align-items:center;gap:14px;
+padding:18px;text-align:start;box-shadow:0 8px 0 rgba(0,0,0,.22);min-height:84px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.tile .k{flex:none;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:26px}
 .ta{background:var(--a)}.tb{background:var(--b)}.tc{background:var(--c)}.td{background:var(--d)}
-.tv{background:var(--b)}.tf{background:var(--a)}
-.tile.dim{opacity:.25}.tile.win{outline:5px solid #fff;outline-offset:3px}
-.pill{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.12);font-weight:700;font-size:15px}
-.ring{--p:1;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;
-background:conic-gradient(var(--gold) calc(var(--p)*360deg),rgba(255,255,255,.12) 0);flex:none}
-.ring span{width:96px;height:96px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:800 40px Fraunces,Georgia,serif}
-.board{width:min(760px,100%);display:flex;flex-direction:column;gap:8px}
+.tv{background:var(--d)}.tf{background:var(--a)}
+.tile.dim{opacity:.22;filter:saturate(.4)}.tile.win{outline:6px solid #fff;outline-offset:4px;animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.04)}}
+.pill{display:inline-block;padding:7px 16px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:800;font-size:15px}
+.ring{--p:1;width:128px;height:128px;border-radius:50%;display:grid;place-items:center;
+background:conic-gradient(var(--gold) calc(var(--p)*360deg),rgba(255,255,255,.18) 0);flex:none;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.ring span{width:102px;height:102px;border-radius:50%;background:#fff;color:var(--bg);display:grid;place-items:center;font:700 46px Fredoka,Inter,sans-serif}
+.board{width:min(760px,100%);display:flex;flex-direction:column;gap:10px}
 .row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:12px;
-background:rgba(255,255,255,.08);border-radius:14px;padding:12px 16px;text-align:start;animation:up .5s both}
-.row .r{font:800 22px Fraunces,Georgia,serif;color:var(--gold)}
-.row .n{font-weight:700;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .s{font:800 22px Fraunces,Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .d{color:#8ef0b2;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row.top1{background:linear-gradient(90deg,rgba(227,191,99,.45),rgba(227,191,99,.12))}
-.row.top2,.row.top3{background:rgba(227,191,99,.16)}
-.row.me{outline:3px solid var(--gold)}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.row{animation:none}}
+background:#fff;color:#2a0f6b;border-radius:16px;padding:12px 18px;text-align:start;animation:up .5s both;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.row .r{font:700 26px Fredoka,Inter,sans-serif;color:var(--bg)}
+.row .n{font-weight:800;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font:700 24px Fredoka,Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .d{color:#0e9a57;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.top1{background:var(--gold)}
+.row.top2{background:#e9ecf5}.row.top3{background:#ffd7b0}
+.row.me{outline:4px solid var(--gold)}
+@keyframes up{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.row,.logo,body::before,body::after,.tile.win{animation:none}}
