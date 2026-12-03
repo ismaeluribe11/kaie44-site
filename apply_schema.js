@@ -73,7 +73,7 @@ window.KAIAPP_SCHEMA = (function () {
         { k: "svc_sat", type: "svc", when: "svc_days=sat", req: 1, w: 2, l: ["Sábado", "Saturday"], ml: ["Hora del servicio · Sábado", "Service time · Saturday"] },
         { k: "attendance", when: "leads=y", l: ["Asistencia promedio", "Average attendance"], type: "radio", o: [["lt50", "Menos de 50", "Under 50"], ["50", "50 a 150", "50 to 150"], ["150", "150 a 500", "150 to 500"], ["500", "Más de 500", "Over 500"]] }
       ] },
-    { id: "a6", t: ["Trabajo y sostenimiento", "Work and support"],
+    { id: "a6", off: 1, t: ["Trabajo y sostenimiento", "Work and support"],
       f: [
         { k: "work", l: ["Su dedicación al ministerio", "Your ministry commitment"], type: "radio", req: 1, o: [["ft", "Tiempo completo", "Full time"], ["bi", "Bivocacional", "Bivocational"], ["vo", "Voluntario", "Volunteer"]] },
         { k: "job", l: ["¿En qué trabaja?", "What is your other job?"], w: 3, when: "work=bi" },
@@ -83,7 +83,7 @@ window.KAIAPP_SCHEMA = (function () {
         { k: "support_other", l: ["Especifique cómo más se sostiene", "Please specify other support"], w: 6, when: "support=other" },
         { k: "provides_other", l: ["Especifique qué más le provee", "Please specify what else"], w: 6, when: "provides=other" }
       ] },
-    { id: "a7", t: ["Historial y formación", "Background and training"],
+    { id: "a7", off: 1, t: ["Historial y formación", "Background and training"],
       f: [
         { k: "prev_min", l: ["Ministerios anteriores", "Previous ministries"], type: "area", opt: 1, ph: ["Iglesia, rol y años. Ej.: Iglesia Betel, pastor asociado, 2012–2018", "Church, role and years. E.g. Bethel Church, associate pastor, 2012–2018"] },
         { k: "ordained_by", l: ["¿Quién le ordenó?", "Who ordained you?"], w: 3, ph: ["Iglesia, concilio o pastor", "Church, council or pastor"] },
@@ -111,17 +111,17 @@ window.KAIAPP_SCHEMA = (function () {
   for (var hh = 9; hh <= 20; hh++) { var h12 = hh > 12 ? hh - 12 : hh, ap = hh < 12 ? "AM" : "PM"; IVT.push([String(hh), h12 + ":00 " + ap, h12 + ":00 " + ap]); }
 
   var B = [
-    { id: "b1", t: ["Dónde está hoy", "Where you are today"], h: ["Una sola pregunta, la más importante.", "One question, the most important one."], hp: ["Una sola pregunta, la más importante. Respondan juntos.", "One question, the most important one. Answer together."],
+    { id: "b1", off: 1, t: ["Dónde está hoy", "Where you are today"], h: ["Una sola pregunta, la más importante.", "One question, the most important one."], hp: ["Una sola pregunta, la más importante. Respondan juntos.", "One question, the most important one. Answer together."],
       f: [
         { k: "season", l: ["¿Cómo describiría la temporada que vive hoy?", "How would you describe the season you are in today?"], lp: ["¿Cómo describirían la temporada que viven hoy?", "How would you describe the season you are in today?"], type: "radio", cards: 1, o: [["thriving", "Floreciendo", "Thriving"], ["stable", "Estable", "Stable"], ["tired", "En necesidad de renovación", "In need of renewal"], ["crisis", "Tiempos difíciles", "Challenging times"]] }
       ] },
-    { id: "b2", t: ["Prioridades y áreas de apoyo", "Priorities and areas of support"], h: ["Ayúdenos a entender sus prioridades y en qué áreas KAI puede servirle mejor.", "Help us understand your priorities and the areas in which KAI can best serve you."],
+    { id: "b2", off: 1, t: ["Prioridades y áreas de apoyo", "Priorities and areas of support"], h: ["Ayúdenos a entender sus prioridades y en qué áreas KAI puede servirle mejor.", "Help us understand your priorities and the areas in which KAI can best serve you."],
       f: [
         { k: "priorities", type: "pick", l: ["¿Cuáles son sus necesidades más urgentes?", "What are your most pressing needs?"], lp: ["¿Cuáles son las necesidades más urgentes que ustedes ven en su iglesia?", "What are the most pressing needs you see in your church?"], s: ["Seleccione hasta 3, en orden de importancia.", "Select up to 3, in order of importance."], ls: ["Seleccionen hasta 3, en orden de importancia.", "Select up to 3, in order of importance."] },
         { k: "resources", l: ["¿Qué recursos adicionales le serían útiles?", "Which additional resources would be most helpful?"], lp: ["¿Qué recursos adicionales les serían útiles?", "Which additional resources would be most helpful to you?"], type: "checks", other: 1, o: [["disc", "Discipulado", "Discipleship"], ["admin", "Administración", "Administration"], ["couns", "Consejería", "Counseling"], ["youth", "Jóvenes", "Youth"], ["kids", "Niños", "Children"]] },
         { k: "orient", l: ["¿Necesita ayuda en alguna de estas áreas administrativas?", "Do you need assistance in any of these administrative areas?"], lp: ["¿Necesitan ayuda en alguna de estas áreas administrativas?", "Do you need assistance in any of these administrative areas?"], s2: ["marque los que apliquen", "check all that apply"], type: "checks", other: 1, o: [["incorp", "Incorporar la iglesia", "Incorporating the church"], ["501", "Obtener el 501(c)(3)", "Obtaining 501(c)(3) status"], ["bylaws", "Estatutos y junta directiva", "Bylaws and board"], ["structure", "Estructurar ministerios y liderazgo", "Structuring ministries and leadership"], ["done", "Mi iglesia ya está incorporada y tiene 501(c)(3)", "My church is already incorporated and has 501(c)(3)"]] }
       ] },
-    { id: "b3", t: ["Formación de líderes", "Leader development"],
+    { id: "b3", off: 1, t: ["Formación de líderes", "Leader development"],
       f: [
         { k: "lt_process", l: ["Además del discipulado, ¿su iglesia tiene un proceso formal de desarrollo ministerial?", "Beyond discipleship, does your church have a formal process for ministry development?"], type: "radio", o: [["y", "Sí", "Yes"], ["n", "No", "No"]] },
         { k: "lt_character", l: ["¿Qué tan importante es que sus líderes sean formados desde el carácter y no solo desde las habilidades?", "How important is it that your leaders are formed in character, not only in skills?"], type: "scale", sc: IMP },
@@ -129,16 +129,16 @@ window.KAIAPP_SCHEMA = (function () {
         { k: "lt_self", l: ["¿Le interesa recibir formación formal para usted?", "Are you interested in formal training for yourself?"], lp: ["¿Les interesa recibir formación formal para ustedes?", "Are you interested in formal training for yourselves?"], w: 3, type: "radio", o: [["y", "Sí", "Yes"], ["n", "No por ahora", "Not now"]] },
         { k: "morphe", type: "morphe", o: [["contact", "Sí, que me contacten", "Yes, please contact me"], ["no", "No por ahora", "Not now"]] }
       ] },
-    { id: "b4", t: ["Su iglesia", "Your church"], h: ["El detalle solo aparece si contesta que sí.", "The details only appear if you answer yes."],
+    { id: "b4", off: 1, t: ["Su iglesia", "Your church"], h: ["El detalle solo aparece si contesta que sí.", "The details only appear if you answer yes."],
       f: [
         { k: "youth_int", l: ["¿Le interesa que sus jóvenes convivan con otras iglesias?", "Would you like your youth to fellowship with other churches?"], lp: ["¿Les interesa que sus jóvenes convivan con otras iglesias?", "Would you like your youth to fellowship with other churches?"], type: "radio", o: Y },
         { k: "youth_acts", l: ["¿Qué actividades les interesarían?", "Which activities would interest them?"], type: "checks", when: "youth_int=y", other: 1, o: [["retreats", "Retiros y campamentos", "Retreats and camps"], ["sports", "Deportes", "Sports"], ["worship", "Noches de alabanza", "Worship nights"], ["service", "Misiones y servicio", "Missions and service"], ["conf", "Conferencias", "Conferences"]] },
         { k: "ws", l: ["¿Puede ser anfitrión de un taller ministerial en su iglesia local?", "Are you able to host a ministry workshop at your local church?"], lp: ["¿Pueden ser anfitriones de un taller ministerial en su iglesia local?", "Are you able to host a ministry workshop at your local church?"], type: "radio", o: [["y", "Sí", "Yes"], ["n", "No", "No"]] },
         { k: "ws_topics", l: ["¿Sobre qué temas?", "Which topics?"], type: "checks", other: 1, when: "ws=y", o: [["couples", "Matrimonios", "Marriage"], ["parent", "Crianza", "Parenting"], ["fin", "Finanzas", "Finances"], ["lead", "Liderazgo", "Leadership"], ["evang", "Evangelismo", "Evangelism"], ["couns", "Consejería", "Counseling"], ["worship", "Alabanza", "Worship"], ["admin", "Administración", "Administration"]] }
       ] },
-    { id: "b5", t: ["Para cerrar", "To finish"],
+    { id: "b5", off: 1, t: ["Para cerrar", "To finish"],
       f: [{ k: "one_thing", l: ["Si KAI pudiera ayudarle con una sola cosa este año, ¿cuál sería?", "If KAI could help you with just one thing this year, what would it be?"], lp: ["Si KAI pudiera ayudarles con una sola cosa este año, ¿cuál sería?", "If KAI could help you with just one thing this year, what would it be?"], type: "area" }] },
-    { id: "b6", t: ["Su conversación de bienvenida", "Your welcome conversation"],
+    { id: "b6", off: 1, t: ["Su conversación de bienvenida", "Your welcome conversation"],
       hp: ["El último paso es una conversación de bienvenida con el Presidente de KAI y un miembro de la Junta, para conocerles a ustedes y a su ministerio. Elijan el día y la hora que les funcionen; nosotros les confirmaremos.", "The last step is a welcome conversation with the KAI President and a Board member, so we can get to know you both and your ministry. Choose a day and time that work for you, and we'll confirm."],
       h: ["El último paso es una conversación de bienvenida con el Presidente de KAI y un miembro de la Junta, para conocerle a usted y a su ministerio. Elija el día y la hora que le funcionen; nosotros le confirmaremos.", "The last step is a welcome conversation with the KAI President and a Board member, so we can get to know you and your ministry. Choose a day and time that work for you, and we'll confirm."],
       f: [
@@ -258,5 +258,9 @@ window.KAIAPP_SCHEMA = (function () {
       ] }
   };
 
+  // La conversación de bienvenida (antes al final de la Parte B) ahora cierra la Parte A.
+  // Las secciones con off: 1 ya no se piden en el formulario; se preguntan en la entrevista y el panel las sigue mostrando en aplicaciones anteriores.
+  var IV = B.filter(function (s) { return s.id === "b6"; })[0];
+  if (IV) { IV = JSON.parse(JSON.stringify(IV)); IV.id = "a8"; delete IV.off; A.push(IV); }
   return { A: A, B: B, C: C, NEEDS: NEEDS, BENEFITS: BENEFITS, TITLES: TITLES, DOCS: DOCS };
 })();
