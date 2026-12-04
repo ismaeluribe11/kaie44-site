@@ -534,9 +534,17 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .ap-svc .svc2{display:none}.ap-svc.has2 .svc2{display:flex}.ap-svc.has2 .svc-add{display:none}
 .svc-add{border:0;background:none;color:var(--navy);font:500 13px var(--sans);cursor:pointer;padding:2px 0;text-decoration:underline}
 .svc-x{border:0;background:none;color:var(--mut,#5b6577);font-size:20px;line-height:1;cursor:pointer;padding:0 6px}
-.ap-pcol .ap-g6{align-items:end}.ap-pcol .ap-g6>.w2{grid-column:span 3}
+.ap-pcol .ap-g6{align-items:end}@media(min-width:701px){.ap-pcol .ap-g6>.w2{grid-column:span 3}}
 /* Idioma preferido: selector compacto de dos opciones, al lado del correo */
 .fld[data-k$="lang_pref"] .ap-opts{display:flex;flex-wrap:nowrap;gap:0;padding:4px;border:1px solid #d9e0ec;border-radius:12px;background:#fbfcfe;width:100%;box-sizing:border-box}
 .fld[data-k$="lang_pref"] .ap-opts label{flex:1;justify-content:center;border:0;background:none;padding:12px 6px;border-radius:9px;font-size:14px;white-space:nowrap}
 .fld[data-k$="lang_pref"] .ap-opts label:has(input:checked){background:var(--navy);color:#fff}
 .fld[data-k$="lang_pref"] .ap-opts label:has(input:checked)::before{content:none}
+/* Matrimonio: cada persona en su propia tarjeta, con encabezado de color suave (azul para usted, dorado para su cónyuge) */
+.pairmode .ap-pcol{background:#f4f7fb;border:1px solid #d6deeb;border-top:4px solid var(--navy);border-radius:12px;padding:0 18px 8px;overflow:hidden}
+.pairmode .ap-pcol.ap-cond{border-top-color:var(--gold)}
+.pairmode .ap-pcol>.ap-pt{display:flex;align-items:center;gap:10px;margin:0 -18px 18px;padding:13px 18px;background:#e7edf7;color:var(--navy);font-size:12.5px}
+.pairmode .ap-pcol.ap-cond>.ap-pt{background:#faf2dd;color:#7a5a12}
+.pairmode .ap-pcol>.ap-pt::before{content:"1";flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font:700 12px var(--sans);letter-spacing:0}
+.pairmode .ap-pcol.ap-cond>.ap-pt::before{content:"2";background:var(--gold);color:var(--navy)}
+.pairmode .ap-pcol .fld input,.pairmode .ap-pcol .fld select,.pairmode .ap-pcol .fld textarea,.pairmode .ap-pcol .fld[data-k$="lang_pref"] .ap-opts{background:#fff}
