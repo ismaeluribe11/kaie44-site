@@ -154,6 +154,8 @@
   var TIMES = (function () { var a = []; for (var h = 6; h <= 22; h++) { ["00", "30"].forEach(function (m) { if (h === 22 && m === "30") return; a.push((h > 12 ? h - 12 : h) + ":" + m + (h >= 12 ? " PM" : " AM")); }); } return a; })();
   var CC = "AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(" ");
   function countryName(c) { try { return new Intl.DisplayNames([lang()], { type: "region" }).of(c) || c; } catch (e) { return c; } }
+  var US_STATES = [["AL","Alabama"],["AK","Alaska"],["AZ","Arizona"],["AR","Arkansas"],["CA","California"],["CO","Colorado"],["CT","Connecticut"],["DE","Delaware"],["DC","District of Columbia"],["FL","Florida"],["GA","Georgia"],["HI","Hawaii"],["ID","Idaho"],["IL","Illinois"],["IN","Indiana"],["IA","Iowa"],["KS","Kansas"],["KY","Kentucky"],["LA","Louisiana"],["ME","Maine"],["MD","Maryland"],["MA","Massachusetts"],["MI","Michigan"],["MN","Minnesota"],["MS","Mississippi"],["MO","Missouri"],["MT","Montana"],["NE","Nebraska"],["NV","Nevada"],["NH","New Hampshire"],["NJ","New Jersey"],["NM","New Mexico"],["NY","New York"],["NC","North Carolina"],["ND","North Dakota"],["OH","Ohio"],["OK","Oklahoma"],["OR","Oregon"],["PA","Pennsylvania"],["PR","Puerto Rico"],["RI","Rhode Island"],["SC","South Carolina"],["SD","South Dakota"],["TN","Tennessee"],["TX","Texas"],["UT","Utah"],["VT","Vermont"],["VA","Virginia"],["WA","Washington"],["WV","West Virginia"],["WI","Wisconsin"],["WY","Wyoming"]];
+  function stateName(v, f) { if (v === "other") return S[f.k + "_other"] || ""; var r = US_STATES.filter(function (x) { return x[0] === v; })[0]; return r ? r[1] : (v || ""); }
   function countryOpts() {
     var top = ["US", "MX"], rest = CC.map(function (c) { return [c, countryName(c)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], lang()); });
     return top.map(function (c) { return '<option value="' + c + '">' + esc(countryName(c)) + "</option>"; }).join("") + '<option disabled>──────────</option>' + rest.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + "</option>"; }).join("");
@@ -183,6 +185,9 @@
         '<div class="fld" data-k="' + pre + 'title"><label>' + xx("Título en la credencial", "Title on credential") + '</label><select name="' + pre + 'title"><option value="">' + xx("Elija el título…", "Choose the title…") + "</option>" + titlesSorted().map(function (o) { return '<option value="' + o[0] + '">' + (lang() === "es" ? o[1] : o[2]) + "</option>"; }).join("") + "</select></div>" +
         '<div class="fld" data-k="' + pre + 'cred_name"><label>' + xx("Nombre en la credencial", "Name on credential") + '</label><input name="' + pre + 'cred_name" placeholder="' + (f.sp ? "María Elena Pérez" : "Juan Carlos Pérez") + '"><small>' + xx("Como desea que aparezca, sin el título", "As it should appear, without the title") + "</small></div>" +
         '<div class="ap-upl"><label class="ap-up">' + xx("Subir o tomar foto", "Upload or take photo") + '<input type="file" accept="image/*" data-file="' + pk + '"></label><small>' + xx("Opcional. De frente, con fondo claro, sin lentes oscuros ni gorra. Si ahora no tiene una buena foto, puede continuar y enviárnosla después a info@kaie44.org.", "Optional. Facing forward, light background, no sunglasses or hat. If you don't have a good photo now, you can continue and send it to us later at info@kaie44.org.") + '</small></div><div class="ap-errm" data-errfor="' + pk + '"></div></div></div></div>';
+    }
+    if (t === "usstate") {   // California por defecto; "Otro" abre un campo para estados o provincias fuera de EE.UU.
+      return '<div ' + wrapAttr(f) + ">" + lab(f) + '<select name="' + k + '">' + US_STATES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === "CA" ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + '<option disabled>──────────</option><option value="other">' + xx("Otro (fuera de EE.UU.)", "Other (outside the US)") + "</option></select></div>";
     }
     if (t === "country") {
       return '<div ' + wrapAttr(f) + ">" + lab(f) + '<select name="' + k + '" autocomplete="country">' + countryOpts() + "</select></div>";
@@ -294,6 +299,7 @@
     if (t === "checks") return esc((v || []).filter(function (z) { return z !== "other"; }).map(function (z) { return optLabel(f, z); }).concat((v || []).indexOf("other") >= 0 && S[f.k + "_other"] ? [S[f.k + "_other"]] : []).join(", "));
     if (t === "scale") { var d = ""; for (var i = 1; i <= 5; i++) d += '<i class="' + (i <= v ? "on" : "") + '"></i>'; return '<span class="rv-dots">' + d + "</span> <small>" + v + " / 5</small>"; }
     if (t === "country") return esc(countryName(v));
+    if (t === "usstate") return esc(stateName(v, f));
     if (t === "svc") return esc([v, S[f.k + "_2"]].filter(Boolean).join(" · "));
     if (t === "who") return v === "pair" ? xx("Matrimonio · dos credenciales", "Couple · two credentials") : xx("Individual", "Individual");
     if (t === "tier") return v === "ministro" ? xx("Ministro", "Minister") + " · $75 / " + xx("año", "year") : "Pastor · $100 / " + xx("año", "year");
@@ -379,6 +385,8 @@
 
   /* ---------- binding ---------- */
   function restore(root) {
+    if (!S.lang_pref) S.lang_pref = lang();          // idioma preferido: por defecto el de la página; cada cónyuge puede cambiar el suyo
+    if (!S.sp_lang_pref) S.sp_lang_pref = lang();
     $$("input[name],select[name],textarea[name]", root).forEach(function (el) {
       var k = el.name, v = S[k];
       if (k.indexOf("agree_") === 0) { el.checked = !!S.agree[k.slice(6)]; return; }
@@ -679,6 +687,7 @@
     if (t === "checks") return (v || []).filter(function (z) { return z !== "other"; }).map(function (z) { return optLabel(f, z); }).concat((v || []).indexOf("other") >= 0 && S[f.k + "_other"] ? [S[f.k + "_other"]] : []).join(", ");
     if (t === "scale") return v + " / 5  (" + x(f.sc[0]) + " a " + x(f.sc[1]) + ")";
     if (t === "country") return countryName(v);
+    if (t === "usstate") return stateName(v, f);
     if (t === "svc") return [v, S[f.k + "_2"]].filter(Boolean).join(" · ");
     if (t === "who") return v === "pair" ? xx("Matrimonio · dos credenciales", "Couple · two credentials") : xx("Individual", "Individual");
     if (t === "tier") return v === "ministro" ? xx("Ministro", "Minister") + " · $75 / " + xx("año", "year") : "Pastor · $100 / " + xx("año", "year");
@@ -860,21 +869,22 @@
     Promise.all(uploads).then(function (rs) {
       var err = rs.filter(function (r) { return r && r.error; })[0]; if (err) throw err.error;
       var a = partData("a"); a.title = S.title || "Pastor"; a.cred_name = S.cred_name;
+      ["state", "church_state"].forEach(function (k) { if (a[k] === "other") a[k] = (S[k + "_other"] || "").trim(); });
       var b = partData("b"); b.priorities = S.priorities || [];
       var c = {};   // la Parte C (cuidado pastoral) ahora se pregunta en la entrevista
       var agr = { fe: true, pacto: true, etica: true, datos: true, privacy_notice_read: (S.agree && S.agree.priv_read) || null, signature_notice_read: (S.agree && S.agree.sign_read) || null, at: new Date().toISOString() };
-      var meta = { lang: lang(), signed_name: S.signed_name, files: files, ua: navigator.userAgent, agreements: agr };
+      var meta = { lang: S.lang_pref || lang(), signed_name: S.signed_name, files: files, ua: navigator.userAgent, agreements: agr };
       var args = { p_id: id, p_a: a, p_b: b, p_c: c, p_meta: meta };
       if (P) {
         // Solicitud del cónyuge: los datos compartidos (iglesia, dirección, necesidades...) se copian; lo personal viene de sus propios campos.
         var a2 = JSON.parse(JSON.stringify(a));
-        ["first_name", "last_name", "birth", "phone", "email", "title", "cred_name", "tier", "faith_ok", "ordained_by", "ordained_year"].forEach(function (k) { delete a2[k]; if (S["sp_" + k] != null && S["sp_" + k] !== "") a2[k] = S["sp_" + k]; });
+        ["first_name", "middle_name", "last_name", "birth", "phone", "email", "lang_pref", "title", "cred_name", "tier", "faith_ok", "ordained_by", "ordained_year"].forEach(function (k) { delete a2[k]; if (S["sp_" + k] != null && S["sp_" + k] !== "") a2[k] = S["sp_" + k]; });
         a2.title = S.sp_title || "Pastor";
         a.marital = a2.marital = "c"; a.couple = a2.couple = true;
         a.spouse_name = ((S.sp_first_name || "") + " " + (S.sp_last_name || "")).trim(); a.spouse_email = (S.sp_email || "").trim();
         a2.spouse_name = ((S.first_name || "") + " " + (S.last_name || "")).trim(); a2.spouse_email = (S.email || "").trim();
         ["spouse_serves", "ordained_by_primary"].forEach(function (k) { delete a[k]; delete a2[k]; });
-        args.p_sp_id = id2; args.p_sp_a = a2; args.p_sp_meta = { lang: lang(), signed_name: S.sp_signed_name, files: files2, ua: navigator.userAgent, agreements: agr };
+        args.p_sp_id = id2; args.p_sp_a = a2; args.p_sp_meta = { lang: S.sp_lang_pref || S.lang_pref || lang(), signed_name: S.sp_signed_name, files: files2, ua: navigator.userAgent, agreements: agr };
       }
       return cl.rpc("submit_application", args);
     }).then(function (r) {

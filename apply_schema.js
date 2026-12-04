@@ -10,11 +10,13 @@ window.KAIAPP_SCHEMA = (function () {
   function PERSON(sp) {
     var L = [
       { pp: 1, type: "cred" },
-      { pp: 1, k: "first_name", l: ["Nombre(s)", "First name(s)"], w: 3, req: 1 },
-      { pp: 1, k: "last_name", l: ["Apellidos", "Last name(s)"], w: 3, req: 1 },
-      { pp: 1, k: "birth", l: ["Fecha de nacimiento", "Date of birth"], w: 3, in: "date" },
+      { pp: 1, k: "first_name", l: ["Nombre", "First name"], w: 2, req: 1 },
+      { pp: 1, k: "middle_name", l: ["Segundo nombre", "Middle name"], w: 2 },
+      { pp: 1, k: "last_name", l: ["Apellidos", "Last name(s)"], w: 2, req: 1 },
+      { pp: 1, k: "birth", l: ["Fecha de nacimiento", "Date of birth"], w: 3, in: "date", req: 1 },
       { pp: 1, k: "phone", l: ["Teléfono", "Phone"], w: 3, in: "tel", req: 1 },
-      { pp: 1, k: "email", l: ["Correo electrónico", "Email"], w: 6, in: "email", req: 1 }
+      { pp: 1, k: "email", l: ["Correo electrónico", "Email"], w: 3, in: "email", req: 1 },
+      { pp: 1, k: "lang_pref", l: ["Idioma preferido", "Preferred language"], w: 3, type: "radio", req: 1, o: [["es", "Español", "Español"], ["en", "English", "English"]] }
     ];
     if (!sp) return L;
     return L.map(function (f) { var c = JSON.parse(JSON.stringify(f)); c.sp = 1; c.when = "who=pair"; if (c.k) c.k = "sp_" + c.k; return c; });
@@ -25,10 +27,10 @@ window.KAIAPP_SCHEMA = (function () {
       f: [{ k: "who", type: "who", req: 1 }, { k: "tier", type: "tier", req: 1 }, { k: "sp_tier", type: "tier", req: 1, sp: 1, when: "who=pair" }] },
     { id: "a2", t: ["Datos personales", "Personal information"], h: ["Su título y su nombre aparecerán en su credencial tal como los escriba aquí.", "Your title and name will appear on your credential exactly as you write them here."], hp: ["El título y el nombre de cada uno aparecerán en su credencial tal como los escriban aquí.", "Each person's title and name will appear on their credential exactly as written here."],
       f: [].concat(PERSON(false), PERSON(true), [
-        { k: "lang_pref", l: ["Idioma preferido", "Preferred language"], lp: ["Idioma preferido de ambos", "Preferred language for both"], w: 3, type: "radio", o: [["es", "Español", "Español"], ["en", "English", "English"]] },
         { k: "address", l: ["Dirección postal · para enviarle su credencial impresa", "Mailing address · to send your printed credential"], lp: ["Dirección postal · para enviarles sus credenciales impresas", "Mailing address · to send your printed credentials"], w: 6, req: 1 },
         { k: "city", l: ["Ciudad", "City"], w: 2, req: 1 },
-        { k: "state", l: ["Estado / Provincia", "State / Province"], w: 2, req: 1 },
+        { k: "state", type: "usstate", l: ["Estado", "State"], w: 2, req: 1 },
+        { k: "state_other", when: "state=other", l: ["Estado / Provincia", "State / Province"], w: 2, req: 1 },
         { k: "zip", l: ["Código postal", "Postal / ZIP code"], w: 2, req: 1 },
         { k: "country", type: "country", l: ["País", "Country"], w: 3, req: 1 }
       ]) },
@@ -57,7 +59,8 @@ window.KAIAPP_SCHEMA = (function () {
         { k: "role_other", l: ["Especifique su rol", "Please specify your role"], w: 6, req: 1, when: "role=other" },
         { k: "church_addr", when: "leads=y", l: ["Dirección de la iglesia", "Church address"], ml: ["Dirección de la iglesia", "Church address"], req: 1 },
         { k: "church_city", when: "leads=y", l: ["Ciudad", "City"], ml: ["Ciudad de la iglesia", "Church city"], w: 2, req: 1 },
-        { k: "church_state", when: "leads=y", l: ["Estado / Provincia", "State / Province"], ml: ["Estado de la iglesia", "Church state"], w: 2, req: 1 },
+        { k: "church_state", type: "usstate", when: "leads=y", l: ["Estado", "State"], ml: ["Estado de la iglesia", "Church state"], w: 2, req: 1 },
+        { k: "church_state_other", when: "church_state=other", l: ["Estado / Provincia", "State / Province"], ml: ["Estado o provincia de la iglesia", "Church state or province"], w: 2, req: 1 },
         { k: "church_zip", when: "leads=y", l: ["Código postal", "Postal / ZIP code"], ml: ["Código postal de la iglesia", "Church ZIP code"], w: 2, req: 1 },
         { k: "church_country", type: "country", when: "leads=y", l: ["País", "Country"], ml: ["País de la iglesia", "Church country"], w: 3, req: 1 },
         { k: "church_same", type: "samead", when: "leads=y", nr: 1, l: ["Es la misma que mi dirección postal", "Same as my mailing address"] },
