@@ -260,9 +260,16 @@
   }
   function interviewPage(id) {
     loading("apps", xx("Entrevista", "Interview"));
-    return rpc("staff_interview_get", { p_id: id }).then(function (x) {
+    return Promise.all([rpc("staff_interview_get", { p_id: id }), rpc("staff_interview_extra_get", { p_id: id }).catch(function () { return null; })]).then(function (rr) {
+      var x = rr[0], ex = rr[1] || {}; x.adata = ex.adata; x.needs = ex.needs; var hasEx = !!rr[1];
       var M = JSON.parse(JSON.stringify(x.interview || {})), R = JSON.parse(JSON.stringify(x.refs || {})), C = JSON.parse(JSON.stringify(x.care || {}));
       var careEdit = !!(x.care_role || !x.care_saved);
+      // Preguntas que salieron de la aplicación (secciones 6 y 7 de la Parte A y toda la Parte B): ahora se hacen aquí.
+      var AD = x.adata || {}, IVA = SC.A.filter(function (s) { return s.off; }), IVB = SC.B.filter(function (s) { return s.off && s.id !== "b6"; });
+      var XA = {}, XB = JSON.parse(JSON.stringify((x.needs && x.needs.data) || {}));
+      IVA.forEach(function (s) { s.f.forEach(function (f) { if (f.k && AD[f.k] != null) XA[f.k] = JSON.parse(JSON.stringify(AD[f.k])); }); });
+      if (x.needs && x.needs.priorities && !XB.priorities) XB.priorities = x.needs.priorities.slice();
+      function lk(k) { return k in C ? C[k] : k in XA ? XA[k] : k in XB ? XB[k] : AD[k]; }
       if (!M.date) M.date = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
       M.who = M.who || (ST.me && ST.me.name ? [ST.me.name] : []);
       function v(o, k) { return o[k] == null ? "" : o[k]; }
@@ -280,6 +287,19 @@
         if (t === "area") return q(L, area("C", f.k), f.when);
         return q(L, inp("C", f.k), f.when);
       }
+      function xBtns(src, k, o, multi, max, num) { var cur = (src === "XA" ? XA : XB)[k]; return '<div class="iv-bt" data-src="' + src + '" data-k="' + k + '"' + (multi ? ' data-multi="1"' : "") + (max ? ' data-max="' + max + '"' : "") + (num ? ' data-num="1"' : "") + ">" + o.map(function (q) { var on = multi ? (cur || []).indexOf(q[0]) >= 0 : String(cur) === String(q[0]); return '<button type="button" data-v="' + esc(q[0]) + '"' + (on ? ' class="on"' : "") + ">" + esc(lang() === "en" ? (q[2] || q[1]) : q[1]) + "</button>"; }).join("") + "</div>"; }
+      function xInp(src, k, isArea) { var o = src === "XA" ? XA : XB, val = o[k] == null ? "" : o[k]; return isArea ? '<textarea class="st-in" data-src="' + src + '" data-k="' + k + '" rows="3">' + esc(val) + "</textarea>" : '<input class="st-in" data-src="' + src + '" data-k="' + k + '" type="text" value="' + esc(val) + '">'; }
+      function xField(src, f) {
+        var t = f.type || "text"; if (!f.k || t === "sub" || t === "note") return "";
+        var L = f.l ? esc(lang() === "en" ? f.l[1] : f.l[0]) : (t === "morphe" ? "Instituto Morphe" : "");
+        if (t === "scale") return q(L, xBtns(src, f.k, [1, 2, 3, 4, 5].map(function (n) { return [String(n), String(n)]; }), false, 0, 1), f.when, f.sc ? esc((lang() === "en" ? f.sc[0][1] : f.sc[0][0]) + " → " + (lang() === "en" ? f.sc[1][1] : f.sc[1][0])) : "");
+        if (t === "radio" || t === "select" || t === "morphe") return q(L, xBtns(src, f.k, f.o || []), f.when);
+        if (t === "checks") return q(L, xBtns(src, f.k, f.o.concat(f.other ? [["other", "Otro", "Other"]] : []), true) + (f.other ? '<div class="iv-sub" data-when="' + f.k + '=other">' + xInp(src, f.k + "_other") + "</div>" : ""), f.when);
+        if (t === "pick") return q(L, xBtns(src, f.k, SC.NEEDS.map(function (b) { return [b[0], b[1], b[2]]; }), true, 3), f.when, xx("Hasta 3, en orden de importancia (el orden en que los toque).", "Up to 3, in order of importance (the order you tap them)."));
+        if (t === "area") return q(L, xInp(src, f.k, true), f.when);
+        return q(L, xInp(src, f.k), f.when);
+      }
+      function xGroups(src, list) { return list.map(function (s) { return '<div class="iv-grp"><h4>' + esc(lang() === "en" ? s.t[1] : s.t[0]) + "</h4>" + s.f.map(function (f) { return xField(src, f); }).join("") + "</div>"; }).join(""); }
       var team = (ST.team || []).map(function (t) { return [t.name || t.email, t.name || t.email]; });
       var info = [[xx("Teléfono", "Phone"), KPH(x.phone)], [xx("Correo", "Email"), x.email], [xx("Iglesia", "Church"), [x.church, [x.city, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")],
         [xx("Cónyuge", "Spouse"), x.spouse_name], [xx("Ordenación (según su aplicación)", "Ordination (per application)"), [x.ordained_by, x.ordained_year].filter(Boolean).join(" · ")]].filter(function (r) { return r[1]; });
@@ -295,27 +315,29 @@
         '<div class="st-card"><h3>' + xx("2 · Referencias pastorales", "2 · Pastoral references") + '</h3><div class="st-cb">' + ["ref1", "ref2"].map(function (r, i) {
           return '<div class="iv-ref"><h4>' + xx("Referencia ", "Reference ") + (i + 1) + '</h4><div class="iv-g2">' + inp("R", r + "_name", xx("Nombre", "Name")) + inp("R", r + "_rel", xx("Iglesia o relación", "Church or relationship")) + inp("R", r + "_phone", xx("Teléfono", "Phone"), "tel") + inp("R", r + "_email", xx("Correo", "Email"), "email") + "</div></div>";
         }).join("") + "</div></div>" +
-        '<div class="st-card iv-care"><h3>' + xx("3 · Cuidado pastoral <small>Confidencial</small>", "3 · Pastoral care <small>Confidential</small>") + '</h3><div class="st-cb"><p class="iv-note">' + xx("Solo el equipo de Cuidado pastoral podrá ver estas respuestas después de guardarlas. Pregunte con tacto; el pastor puede no contestar.", "Only the Pastoral care team will be able to see these answers after saving. Ask gently; the pastor may choose not to answer.") + "</p>" + careH + "</div></div>" +
-        '<div class="st-card"><h3>' + xx("4 · Notas de la entrevista", "4 · Interview notes") + '</h3><div class="st-cb">' + area("M", "notes", xx("Impresiones generales, próximos pasos… (las ve el equipo de membresía)", "General impressions, next steps… (seen by the membership team)")) + "</div></div>" +
+        '<div class="st-card"><h3>' + xx("3 · Ministerio y formación", "3 · Ministry and training") + '</h3><div class="st-cb"><p class="iv-note">' + xx("Antes estaba en la aplicación (Trabajo y sostenimiento · Historial y formación). Queda guardado en su aplicación.", "This used to be in the application (Work and support · Background and training). It is saved to their application.") + "</p>" + xGroups("XA", IVA) + "</div></div>" +
+        '<div class="st-card"><h3>' + xx("4 · ¿En qué podemos servirle?", "4 · How can we serve you?") + '</h3><div class="st-cb"><p class="iv-note">' + xx("Antes era la Parte B. Alimenta la pestaña Necesidades del panel.", "This used to be Part B. It feeds the panel's Needs tab.") + "</p>" + xGroups("XB", IVB) + "</div></div>" +
+        '<div class="st-card iv-care"><h3>' + xx("5 · Cuidado pastoral <small>Confidencial</small>", "5 · Pastoral care <small>Confidential</small>") + '</h3><div class="st-cb"><p class="iv-note">' + xx("Solo el equipo de Cuidado pastoral podrá ver estas respuestas después de guardarlas. Pregunte con tacto; el pastor puede no contestar.", "Only the Pastoral care team will be able to see these answers after saving. Ask gently; the pastor may choose not to answer.") + "</p>" + careH + "</div></div>" +
+        '<div class="st-card"><h3>' + xx("6 · Notas de la entrevista", "6 · Interview notes") + '</h3><div class="st-cb">' + area("M", "notes", xx("Impresiones generales, próximos pasos… (las ve el equipo de membresía)", "General impressions, next steps… (seen by the membership team)")) + "</div></div>" +
         '<div class="iv-save"><a class="btn navy" href="#/staff/app/' + x.id + '">' + xx("Cancelar", "Cancel") + '</a><p class="st-msg" id="iv-m"></p><button class="btn gold" id="iv-go">' + xx("Guardar entrevista", "Save interview") + "</button></div>";
       put(hero("apps", xx("Entrevista de membresía", "Membership interview"), x.name, null, ["#/staff/app/" + x.id, xx("Aplicación", "Application")]) + body('<div class="iv-wrap">' + html + "</div>"));
       var W = $(".iv-wrap", ROOT);
-      function obj(src) { return src === "R" ? R : src === "M" ? M : C; }
-      function when() { $$("[data-when]", W).forEach(function (el) { var p = el.dataset.when.split("="), cur = C[p[0]], vals = p[1].split(","); var ok = Array.isArray(cur) ? cur.some(function (z) { return vals.indexOf(z) >= 0; }) : vals.indexOf(String(cur)) >= 0; el.hidden = !ok; }); }
+      function obj(src) { return src === "R" ? R : src === "M" ? M : src === "XA" ? XA : src === "XB" ? XB : C; }
+      function when() { $$("[data-when]", W).forEach(function (el) { var p = el.dataset.when.split("="), cur = lk(p[0]), vals = p[1].split(","); var ok = Array.isArray(cur) ? cur.some(function (z) { return vals.indexOf(z) >= 0; }) : vals.indexOf(String(cur)) >= 0; el.hidden = !ok; }); }
       W.addEventListener("input", function (e) { var t = e.target; if (!t.dataset.k) return; obj(t.dataset.src)[t.dataset.k] = t.type === "checkbox" ? t.checked : t.value; });
       W.addEventListener("change", function (e) { var t = e.target; if (t.type === "checkbox" && t.dataset.k) obj(t.dataset.src)[t.dataset.k] = t.checked; });
       W.addEventListener("click", function (e) {
         var b = e.target.closest(".iv-bt button"); if (!b) return;
         var g = b.parentNode, o = obj(g.dataset.src), k = g.dataset.k, val = b.dataset.v;
-        if (g.dataset.multi) { var arr = Array.isArray(o[k]) ? o[k] : (o[k] = []), i = arr.indexOf(val); if (i >= 0) arr.splice(i, 1); else arr.push(val); b.classList.toggle("on", i < 0); }
-        else { if (String(o[k]) === val) { delete o[k]; b.classList.remove("on"); } else { o[k] = /^\d$/.test(val) && g.dataset.src === "C" ? +val : val; $$("button", g).forEach(function (z) { z.classList.toggle("on", z === b); }); } }
+        if (g.dataset.multi) { var arr = Array.isArray(o[k]) ? o[k] : (o[k] = []), i = arr.indexOf(val); if (i < 0 && g.dataset.max && arr.length >= +g.dataset.max) return; if (i >= 0) arr.splice(i, 1); else arr.push(val); b.classList.toggle("on", i < 0); }
+        else { if (String(o[k]) === val) { delete o[k]; b.classList.remove("on"); } else { o[k] = /^\d$/.test(val) && (g.dataset.src === "C" || g.dataset.num) ? +val : val; $$("button", g).forEach(function (z) { z.classList.toggle("on", z === b); }); } }
         when();
       });
       when();
       $("#iv-go", W).onclick = function () {
         var btn = this, m = $("#iv-m", W); btn.disabled = true; m.textContent = xx("Guardando…", "Saving…");
         var p = { meta: M, refs: R }; if (careEdit) p.care = C;
-        rpc("staff_interview_save", { p_id: x.id, p: p }).then(function () { toast(xx("Entrevista guardada.", "Interview saved.")); KGO("/staff/app/" + x.id); })
+        rpc("staff_interview_save", { p_id: x.id, p: p }).then(function () { return hasEx ? rpc("staff_interview_extra_save", { p_id: x.id, p_a: XA, p_b: XB }) : null; }).then(function () { toast(xx("Entrevista guardada.", "Interview saved.")); KGO("/staff/app/" + x.id); })
           .catch(function (er) { btn.disabled = false; m.textContent = errMsg(er); });
       };
     }).catch(function (e) { put(hero0(xx("No pudimos cargar la entrevista", "We couldn't load the interview"), esc(errMsg(e)))); });
