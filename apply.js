@@ -888,7 +888,8 @@
         var ups = [cl.storage.from(BUCKET).upload(id + "/application.pdf", pd[1], { contentType: "application/pdf", upsert: false })];
         if (P) ups.push(cl.storage.from(BUCKET).upload(id2 + "/application.pdf", pd[1], { contentType: "application/pdf", upsert: false }));   // misma copia firmada en la carpeta de cada solicitud
         return Promise.all(ups);
-      }).catch(function (e) { if (window.console) console.warn("KAI apply pdf:", e); });
+      }).catch(function (e) { if (window.console) console.warn("KAI apply pdf:", e); })
+        .then(function () { try { cl.functions.invoke("kai-mail?kick=1", { body: {} }); } catch (x) {} });   // correo "Recibimos su aplicación" de inmediato
       return Promise.race([pdfP, new Promise(function (res) { setTimeout(res, 25000); })]);
     }).then(function () {
       try { localStorage.removeItem(DRAFT); } catch (e) {}
