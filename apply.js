@@ -915,7 +915,10 @@
       return Promise.race([pdfP, new Promise(function (res) { setTimeout(res, 25000); })]);
     }).then(function () {
       try { localStorage.removeItem(DRAFT); } catch (e) {}
+      var pref = S.lang_pref;
       S = { agree: {} }; FILES = {}; PREV = {}; resetOrig(); BUSY = false; fclear();
+      // La pantalla de "Aplicación enviada" sale en el idioma preferido de quien llenó la aplicación
+      if ((pref === "es" || pref === "en") && pref !== lang()) { try { window.L = pref; localStorage.setItem("kai-lang", pref); } catch (e) {} }
       KGO("/apply/done");
     }).catch(function (e) {
       BUSY = false; btn.disabled = false; btn.textContent = xx("Enviar aplicación", "Submit application");
