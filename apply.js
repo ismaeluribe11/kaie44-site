@@ -334,7 +334,7 @@
     var isCred = sec.f.some(function (f) { return f.type === "cred"; });
     if (isCred && S.who === "pair") {
       // Matrimonio: una tarjeta para cada persona y luego lo que comparten (dirección)
-      var cell = function (f) { return "<div><dt>" + (f.tag ? x(f.tag) : x(f.l)) + "</dt><dd>" + fmt(f) + "</dd></div>"; };
+      var cell = function (f) { return "<div" + (f.in === "email" ? ' class="w"' : "") + "><dt>" + (f.tag ? x(f.tag) : x(f.l)) + "</dt><dd>" + fmt(f) + "</dd></div>"; };
       var who = function (pre) { var c = ["<div><dt>" + xx("Título en credencial", "Title on credential") + "</dt><dd>" + esc(titleLabel(pre)) + "</dd></div>", "<div><dt>" + xx("Nombre en credencial", "Name on credential") + "</dt><dd>" + esc(S[pre + "cred_name"] || "—") + "</dd></div>"];
         sec.f.forEach(function (f) { if (f.k && f.pp && !!f.sp === !!pre && active(f) && filled(f)) c.push(cell(f)); }); return c.join(""); };
       var nm = function (pre) { return esc([S[pre + "first_name"], S[pre + "last_name"]].filter(Boolean).join(" ")); };

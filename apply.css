@@ -564,3 +564,15 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .rv-pp.p2 h6 i{background:var(--gold);color:var(--navy)}
 .rv-pp .rv-dl{border:0;border-radius:0;background:#fff}
 @media(max-width:700px){.rv-pair{grid-template-columns:1fr}}
+/* Revisión con más contraste (sin exagerar) */
+.rv-grp h5{background:var(--navy);color:#fff;border-left:4px solid var(--gold);border-radius:6px;padding:11px 16px;letter-spacing:.14em}
+.rv-dl{background:#fff;border-color:#dfe5ef}
+.rv-dl div{border-color:#e6ebf3!important}
+.rv-dl dt{color:#8a6418}
+.rv-dl dd{font-weight:600;font-size:15.5px;color:#0b1f4b}
+.rv-pp{background:#fff;border-color:#cfd8e6}
+.rv-pp.p1 h6{background:var(--navy);color:#fff}
+.rv-pp.p1 h6 i{background:var(--gold);color:var(--navy)}
+.rv-pp.p2 h6{background:#e9cf8f;color:#0b1f4b}
+.rv-pp.p2 h6 i{background:var(--navy);color:#fff}
+.rv-pp.p0 h6{background:#dfe6f2;color:#0b1f4b}
