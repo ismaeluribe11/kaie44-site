@@ -535,3 +535,8 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .svc-add{border:0;background:none;color:var(--navy);font:500 13px var(--sans);cursor:pointer;padding:2px 0;text-decoration:underline}
 .svc-x{border:0;background:none;color:var(--mut,#5b6577);font-size:20px;line-height:1;cursor:pointer;padding:0 6px}
 .ap-pcol .ap-g6{align-items:end}.ap-pcol .ap-g6>.w2{grid-column:span 3}
+/* Idioma preferido: selector compacto de dos opciones, al lado del correo */
+.fld[data-k$="lang_pref"] .ap-opts{display:flex;flex-wrap:nowrap;gap:0;padding:4px;border:1px solid #d9e0ec;border-radius:12px;background:#fbfcfe;width:100%;box-sizing:border-box}
+.fld[data-k$="lang_pref"] .ap-opts label{flex:1;justify-content:center;border:0;background:none;padding:12px 6px;border-radius:9px;font-size:14px;white-space:nowrap}
+.fld[data-k$="lang_pref"] .ap-opts label:has(input:checked){background:var(--navy);color:#fff}
+.fld[data-k$="lang_pref"] .ap-opts label:has(input:checked)::before{content:none}

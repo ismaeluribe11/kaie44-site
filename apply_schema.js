@@ -15,8 +15,8 @@ window.KAIAPP_SCHEMA = (function () {
       { pp: 1, k: "last_name", l: ["Apellidos", "Last name(s)"], w: 2, req: 1 },
       { pp: 1, k: "birth", l: ["Fecha de nacimiento", "Date of birth"], w: 3, in: "date", req: 1 },
       { pp: 1, k: "phone", l: ["Teléfono", "Phone"], w: 3, in: "tel", req: 1 },
-      { pp: 1, k: "email", l: ["Correo electrónico", "Email"], w: 3, in: "email", req: 1 },
-      { pp: 1, k: "lang_pref", l: ["Idioma preferido", "Preferred language"], w: 3, type: "radio", req: 1, o: [["es", "Español", "Español"], ["en", "English", "English"]] }
+      { pp: 1, k: "lang_pref", l: ["Idioma preferido", "Preferred language"], w: 3, type: "radio", req: 1, o: [["es", "Español", "Español"], ["en", "English", "English"]] },
+      { pp: 1, k: "email", l: ["Correo electrónico", "Email"], w: 6, in: "email", req: 1 }
     ];
     if (!sp) return L;
     return L.map(function (f) { var c = JSON.parse(JSON.stringify(f)); c.sp = 1; c.when = "who=pair"; if (c.k) c.k = "sp_" + c.k; return c; });
