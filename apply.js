@@ -331,7 +331,19 @@
       var pr = (S.priorities || []).map(function (c, i) { var b = needDef(c); return "<div><em>" + (i + 1) + "</em>" + (b ? (lang() === "es" ? b[1] : b[2]) : c) + "</div>"; }).join("");
       body += pr ? '<div class="rv-rank">' + pr + "</div>" : "";
     }
-    if (cells.length || quotes.length) body += '<dl class="rv-dl">' + cells.join("") + quotes.join("") + "</dl>";
+    var isCred = sec.f.some(function (f) { return f.type === "cred"; });
+    if (isCred && S.who === "pair") {
+      // Matrimonio: una tarjeta para cada persona y luego lo que comparten (dirección)
+      var cell = function (f) { return "<div><dt>" + (f.tag ? x(f.tag) : x(f.l)) + "</dt><dd>" + fmt(f) + "</dd></div>"; };
+      var who = function (pre) { var c = ["<div><dt>" + xx("Título en credencial", "Title on credential") + "</dt><dd>" + esc(titleLabel(pre)) + "</dd></div>", "<div><dt>" + xx("Nombre en credencial", "Name on credential") + "</dt><dd>" + esc(S[pre + "cred_name"] || "—") + "</dd></div>"];
+        sec.f.forEach(function (f) { if (f.k && f.pp && !!f.sp === !!pre && active(f) && filled(f)) c.push(cell(f)); }); return c.join(""); };
+      var nm = function (pre) { return esc([S[pre + "first_name"], S[pre + "last_name"]].filter(Boolean).join(" ")); };
+      var shared = []; sec.f.forEach(function (f) { if (f.k && !f.pp && active(f) && filled(f)) shared.push(cell(f)); });
+      body += '<div class="rv-pair"><div class="rv-pp p1"><h6><i>1</i>' + xx("Usted", "You") + (nm("") ? " · " + nm("") : "") + '</h6><dl class="rv-dl two">' + who("") + '</dl></div>' +
+        '<div class="rv-pp p2"><h6><i>2</i>' + xx("Su cónyuge", "Your spouse") + (nm("sp_") ? " · " + nm("sp_") : "") + '</h6><dl class="rv-dl two">' + who("sp_") + "</dl></div></div>";
+      if (shared.length) body += '<div class="rv-pp p0"><h6>' + xx("Dirección postal de ambos", "Mailing address for both") + '</h6><dl class="rv-dl">' + shared.join("") + "</dl></div>";
+    }
+    else if (cells.length || quotes.length) body += '<dl class="rv-dl">' + cells.join("") + quotes.join("") + "</dl>";
     if (files.length) body += '<div class="rv-files">' + files.join("") + "</div>";
     if (!body) body = '<p class="rv-empty">' + xx("Sin respuestas", "No answers") + "</p>";
     return '<div class="rv-grp"><h5>' + x(sec.t) + "</h5>" + body + "</div>";
@@ -924,8 +936,8 @@
   function render() {
     var root = $("#apx"); if (!root) return;
     var scr = screenFromHash() || "intro";
-    if (scr === "c") { KGO("/apply/r", true); return; }   // la Parte C ahora se pregunta en la entrevista
-    if (scr === "b" && !PARTS.b.length) { KGO("/apply/r", true); return; }   // la Parte B también
+    if (scr === "c") { KGO("/apply/review", true); return; }   // la Parte C ahora se pregunta en la entrevista
+    if (scr === "b" && !PARTS.b.length) { KGO("/apply/review", true); return; }   // la Parte B también
     if (scr === "done" && !DONE) scr = "intro";
     var key = scr + "|" + lang();
     if (CUR && CUR.getAttribute("data-key") === key) return;

@@ -548,3 +548,19 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .pairmode .ap-pcol>.ap-pt::before{content:"1";flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font:700 12px var(--sans);letter-spacing:0}
 .pairmode .ap-pcol.ap-cond>.ap-pt::before{content:"2";background:var(--gold);color:var(--navy)}
 .pairmode .ap-pcol .fld input,.pairmode .ap-pcol .fld select,.pairmode .ap-pcol .fld textarea,.pairmode .ap-pcol .fld[data-k$="lang_pref"] .ap-opts{background:#fff}
+/* Revisión: cada sección con una franja de color y datos sobre fondo suave */
+.rv-grp h5{background:#eef2f8;border-left:4px solid var(--gold);padding:11px 14px;border-radius:0 8px 8px 0;margin:0 0 14px}
+.rv-grp h5::before{content:none}
+.rv-dl{background:#fbfcfe}
+.rv-dl dd{color:#0b1f4b}
+/* Revisión en matrimonio: una tarjeta por persona */
+.rv-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.rv-pp{border:1px solid #d6deeb;border-radius:12px;overflow:hidden;background:#f4f7fb}
+.rv-pp.p1{border-top:4px solid var(--navy)}.rv-pp.p2{border-top:4px solid var(--gold)}
+.rv-pp h6{display:flex;align-items:center;gap:10px;margin:0;padding:12px 16px;background:#e7edf7;font:700 13px var(--sans);letter-spacing:.04em;color:var(--navy)}
+.rv-pp.p2 h6{background:#faf2dd;color:#7a5a12}
+.rv-pp.p0 h6{background:#eef2f8;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.rv-pp h6 i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:12px}
+.rv-pp.p2 h6 i{background:var(--gold);color:var(--navy)}
+.rv-pp .rv-dl{border:0;border-radius:0;background:#fff}
+@media(max-width:700px){.rv-pair{grid-template-columns:1fr}}
