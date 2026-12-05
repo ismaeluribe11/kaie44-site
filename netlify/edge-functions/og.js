@@ -53,7 +53,7 @@ function when(e, L) {
   return (L === "es" ? (day.charAt(0).toUpperCase() + day.slice(1)).replace(",", "") : day) + " · " + h;
 }
 
-async function eventMeta(key, L) {
+async function eventMeta(key, L, checkin) {
   const list = await rpc("ev_public_list");
   let e = null;
   if (ALIAS[key]) {
@@ -65,6 +65,14 @@ async function eventMeta(key, L) {
   const city = (e.address || "").split(",").slice(-2, -1)[0]?.trim();
   const free = Number(e.price_adult || 0) === 0;
   const dinner = /cena|dinner/i.test(`${e.title} ${e.title_en}`);
+  const img0 = e.photo_url ? (/^https?:/.test(e.photo_url) ? e.photo_url : `${SITE}/${e.photo_url.replace(/^\//, "")}`) : `${SITE}/images/og/events-${L}.jpg`;
+  if (checkin) {   // enlace del check-in para voluntarios: foto del evento y título propio
+    return {
+      title: (L === "es" ? "Check-in de voluntarios · " : "Volunteer check-in · ") + title,
+      desc: [when(e, L), [e.venue, city].filter(Boolean).join(", "), L === "es" ? "Sistema de check-in de KAI. Abra el enlace e ingrese el PIN que le dieron." : "KAI check-in system. Open the link and enter the PIN you were given."].filter(Boolean).join(" · "),
+      img: img0, dims: !e.photo_url,
+    };
+  }
   const bits = [when(e, L), [e.venue, city].filter(Boolean).join(", ")];
   if (free) bits.push(dinner ? (L === "es" ? "¡La cena va por nuestra cuenta!" : "Dinner is on us!") : (L === "es" ? "Gratis" : "Free"));
   bits.push(L === "es" ? "Regístrese aquí." : "Register here.");
@@ -85,8 +93,10 @@ export default async (request, context) => {
   let meta = null;
   try {
     if ((parts[0] === "events" || parts[0] === "ev") && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L);
+    if (parts[0] === "checkin" && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L, true);
   } catch (_) { /* si Supabase no responde, se usa la tarjeta de Eventos */ }
   if (!meta) {
+    if (parts[0] === "checkin") return res;
     const k = parts[0] === "ev" ? "events" : (PAGES[parts[0]] ? parts[0] : (parts[0] ? null : "home"));
     if (!k) return res;
     const [t, d] = PAGES[k][L];
@@ -108,5 +118,5 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar"],
+  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/checkin/*"],
 };
