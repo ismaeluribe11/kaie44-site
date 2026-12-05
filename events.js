@@ -516,7 +516,9 @@
       } else if (ev.paid && p.board) pay = '<span class="ci-tag b">Board</span>';
       var tag = p.walkin ? '<span class="bdg w">' + T("Sin registro", "Walk-in") + "</span>" : p.board ? '<span class="bdg m">Board</span>' : p.member ? '<span class="bdg m">' + T("Miembro", "Member") + "</span>" : '<span class="bdg g">' + T("Invitado", "Guest") + "</span>";
       var sub = p.walkin ? T("Llegó sin registrarse", "Arrived without registering") : p.seq > 1 ? T("Invitado(a) de ", "Guest of ") + esc(p.by) + (p.minor ? " · " + T("menor", "minor") : "") : esc(p.church || p.reg_no);
-      var grp = !p.in && p.seq === 1 && (groups[p.group] || []).filter(function (x) { return !x.in; }).length > 1 ? '<button class="ci-all" data-all="' + esc(p.group) + '">' + T("Marcar a todo el grupo", "Check in whole group") + "</button>" : "";
+      // Grupo: quien registró ve "Marcar a todo el grupo"; sus acompañantes ven "Ver su grupo". Los dos abren la lista del grupo completo.
+      var G = groups[p.group] || [], gIn = G.filter(function (x) { return x.in; }).length, grp = "";
+      if (G.length > 1 && !p.walkin) grp = '<button class="ci-all" data-all="' + esc(p.group) + '">' + (p.seq === 1 && gIn < G.length ? T("Marcar a todo el grupo", "Check in whole group") : T("Ver su grupo", "See their group")) + " · " + gIn + "/" + G.length + "</button>";
       return hd + '<div class="ci-row' + (p.in ? " in" : "") + '"><button class="cb" data-id="' + esc(p.id) + '" aria-label="' + T("Marcar llegada", "Check in") + '"></button><div class="nm"><b>' + esc(p.name) + tag + "</b><span>" + sub + "</span>" + grp + '</div><div class="pay">' + pay + '</div><div class="ci-tm">' + (p.in ? esc(ftime(p.in)) : "") + "</div></div>";
     }).join("") || '<p class="ci-none">' + T("No hay personas con ese filtro.", "No one matches.") + "</p>";
     var pct = P.length ? Math.round(100 * here.length / P.length) : 0;
@@ -547,7 +549,7 @@
         ciMark(id, on).then(function () { if (on && p) ciToast("✓ " + p.name, false, function () { ciMark(id, false); }); });
       };
     });
-    $$("[data-all]").forEach(function (b) { b.onclick = function () { var ids = (CI.data.people || []).filter(function (x) { return x.group === b.dataset.all && !x.in; }).map(function (x) { return x.id; }); Promise.all(ids.map(function (i) { return ciMark(i, true); })).then(function () { ciToast("✓ " + ids.length + " " + T("personas", "people")); }); }; });
+    $$("[data-all]").forEach(function (b) { b.onclick = function () { ciGroup(b.dataset.all); }; });
     $$("[data-door]").forEach(function (b) { b.onclick = function () { ciDoor(b.dataset.door, b.dataset.amt, b.dataset.nm); }; });
     var s = $("#ci-scan"); if (s) s.onclick = ciScan;
     var w = $("#ci-walk"); if (w) w.onclick = ciWalk;
@@ -573,6 +575,25 @@
       this.disabled = true;
       rpc("ev_ci_walkin", { p_slug: CI.slug, p_pin: CI.pin || null, p_who: CI.who || null, p: { name: n, contact: $("#wk-c", ov).value.trim(), church: $("#wk-ch", ov).value.trim(), adults: +$("#wk-a", ov).value || 1, kids: +$("#wk-k", ov).value || 0 } })
         .then(function () { ov.close(); ciToast("✓ " + n); return ciLoad(); }).catch(function (er) { $("#wk-m", ov).textContent = errText(er); });
+    };
+  }
+  /* Lista del grupo completo: se ve a todos aunque su apellido esté en otra letra; se marca solo a los que llegaron. */
+  function ciGroup(g) {
+    var G = (CI.data.people || []).filter(function (x) { return x.group === g; }).sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+    if (!G.length) return;
+    var head = G[0];
+    var ov = modal("<h3>" + T("Grupo de ", "Group of ") + esc(head.name) + "</h3><p>" + T("Toque para quitar a quien todavía no llega. Los que ya llegaron aparecen en verde.", "Tap to remove anyone who hasn't arrived yet. Those already here show in green.") + '</p><div class="ci-gl">' +
+      G.map(function (x) { return x.in ? '<div class="ci-gi in"><span class="ck">✓</span><b>' + esc(x.name) + "</b><small>" + T("Llegó ", "Arrived ") + esc(ftime(x.in)) + "</small></div>"
+        : '<label class="ci-gi"><input type="checkbox" checked data-gid="' + esc(x.id) + '"><b>' + esc(x.name) + "</b><small>" + (x.seq === 1 ? T("Registró al grupo", "Registered the group") : T("Invitado(a)", "Guest")) + (x.minor ? " · " + T("menor", "minor") : "") + "</small></label>"; }).join("") +
+      '</div><div class="acts"><button class="bt w" data-close>' + T("Cerrar", "Close") + '</button><button class="bt g" id="gp-go"></button></div>');
+    var go = $("#gp-go", ov), boxes = $$("[data-gid]", ov);
+    function upd() { var n = boxes.filter(function (b) { return b.checked; }).length; go.textContent = n ? T("Marcar llegada", "Check in") + " (" + n + ")" : T("Nadie seleccionado", "No one selected"); go.disabled = !n; go.style.display = boxes.length ? "" : "none"; }
+    boxes.forEach(function (b) { b.onchange = upd; }); upd();
+    go.onclick = function () {
+      var pick = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.dataset.gid; });
+      var names = G.filter(function (x) { return pick.indexOf(x.id) >= 0; }).map(function (x) { return x.name; });
+      this.disabled = true; ov.close();
+      Promise.all(pick.map(function (i) { return ciMark(i, true); })).then(function () { ciToast("✓ " + names.join(", ")); });
     };
   }
   function ciDoor(group, amt, nm) {

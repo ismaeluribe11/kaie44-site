@@ -389,3 +389,14 @@ table.pe:not(.sm) td:nth-child(2){min-width:150px}
 .ci-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
 .ci-sort small{font:600 12px var(--sans);color:var(--mut)}
 @media(max-width:600px){.ci-sort{margin-left:0;width:100%}}
+.ci-gl{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.ci-gi{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.ci-gi input{width:22px;height:22px;accent-color:var(--navy);margin:0}
+.ci-gi b{font:700 15px var(--sans);color:var(--navy)}
+.ci-gi small{margin-left:auto;font:500 12px var(--sans);color:var(--mut)}
+.ci-gi.in{background:#eaf6ee;border-color:#bfe3cb;cursor:default}
+.ci-gi.in .ck{width:22px;height:22px;border-radius:50%;background:#2e8b57;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.ci-gi.in small{color:#2e7a4c}
+.evx-md label.ci-gi{display:flex;margin:0;letter-spacing:0;text-transform:none;font:inherit;color:inherit}
+.evx-md .ci-gi input{width:22px;padding:0;flex:none}
+.evx-md .ci-gi small{letter-spacing:0;text-transform:none}
