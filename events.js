@@ -492,19 +492,21 @@
     var d = CI.data, P = d.people || [], ev = d.event;
     var here = P.filter(function (p) { return p.in; }), regs = P.filter(function (p) { return !p.walkin; }), walk = P.filter(function (p) { return p.walkin; });
     var groups = {}; P.forEach(function (p) { (groups[p.group] = groups[p.group] || []).push(p); });
-    /* Orden alfabético por primer nombre: cada grupo se ordena por el nombre de quien registró; sus acompañantes quedan debajo. */
-    var head = {}; P.forEach(function (p) { if (!head[p.group] || p.seq < head[p.group].seq) head[p.group] = p; });
+    /* Lista alfabética de todas las personas (sin agrupar), por apellido o por nombre según el botón "Ordenar por". */
+    if (!CI.sort) CI.sort = ciStore("kai-ci-sort") || "last";
     var cmp = function (x, y) { return String(x || "").localeCompare(String(y || ""), "es", { sensitivity: "base" }); };
-    P = P.slice().sort(function (a, b) {
-      if (a.group !== b.group) return cmp(head[a.group].name, head[b.group].name) || cmp(a.group, b.group);
-      return (a.seq || 0) - (b.seq || 0);
-    });
+    var lastOf = function (p) { if (p.last_name) return p.last_name; var w = String(p.name || "").trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(" ") : w[0] || ""; };
+    var firstOf = function (p) { return p.first_name || String(p.name || "").trim().split(/\s+/)[0] || ""; };
+    var keyOf = function (p) { return CI.sort === "first" ? firstOf(p) + " " + lastOf(p) : lastOf(p) + " " + firstOf(p); };
+    P = P.slice().sort(function (a, b) { return cmp(keyOf(a), keyOf(b)); });
     var list = P.filter(function (p) {
       if (CI.filter === "in" && !p.in) return false; if (CI.filter === "out" && p.in) return false;
       if (CI.q) { var h = norm(p.name + " " + (p.by || "") + " " + (p.church || "") + " " + p.reg_no); return CI.q.split(/\s+/).every(function (w) { return h.indexOf(w) >= 0; }); }
       return true;
     });
+    var prevL = "";
     var rows = list.map(function (p) {
+      var L1 = (norm(keyOf(p)).charAt(0) || "#").toUpperCase(), hd = L1 !== prevL ? '<div class="ci-let">' + esc(L1) + "</div>" : ""; prevL = L1;
       var pay = "";
       if (ev.paid && p.seq === 1 && !p.walkin) {
         if (p.board) pay = '<span class="ci-tag b">Board · ' + T("sin costo", "free") + "</span>";
@@ -515,7 +517,7 @@
       var tag = p.walkin ? '<span class="bdg w">' + T("Sin registro", "Walk-in") + "</span>" : p.board ? '<span class="bdg m">Board</span>' : p.member ? '<span class="bdg m">' + T("Miembro", "Member") + "</span>" : '<span class="bdg g">' + T("Invitado", "Guest") + "</span>";
       var sub = p.walkin ? T("Llegó sin registrarse", "Arrived without registering") : p.seq > 1 ? T("Invitado(a) de ", "Guest of ") + esc(p.by) + (p.minor ? " · " + T("menor", "minor") : "") : esc(p.church || p.reg_no);
       var grp = !p.in && p.seq === 1 && (groups[p.group] || []).filter(function (x) { return !x.in; }).length > 1 ? '<button class="ci-all" data-all="' + esc(p.group) + '">' + T("Marcar a todo el grupo", "Check in whole group") + "</button>" : "";
-      return '<div class="ci-row' + (p.in ? " in" : "") + (p.seq > 1 ? " gs" : "") + '"><button class="cb" data-id="' + esc(p.id) + '" aria-label="' + T("Marcar llegada", "Check in") + '"></button><div class="nm"><b>' + esc(p.name) + tag + "</b><span>" + sub + "</span>" + grp + '</div><div class="pay">' + pay + '</div><div class="ci-tm">' + (p.in ? esc(ftime(p.in)) : "") + "</div></div>";
+      return hd + '<div class="ci-row' + (p.in ? " in" : "") + '"><button class="cb" data-id="' + esc(p.id) + '" aria-label="' + T("Marcar llegada", "Check in") + '"></button><div class="nm"><b>' + esc(p.name) + tag + "</b><span>" + sub + "</span>" + grp + '</div><div class="pay">' + pay + '</div><div class="ci-tm">' + (p.in ? esc(ftime(p.in)) : "") + "</div></div>";
     }).join("") || '<p class="ci-none">' + T("No hay personas con ese filtro.", "No one matches.") + "</p>";
     var pct = P.length ? Math.round(100 * here.length / P.length) : 0;
     var html = '<div class="ci-app"><div class="ci-top"><img src="images/logo.png" alt=""><div class="t"><b>Check-in · ' + esc(title(ev)) + "</b><span>" + esc(cap(fdate(ev.starts_at, { weekday: "long", day: "numeric", month: "long" }))) + " · " + esc(ftime(ev.starts_at)) + "</span></div><div class=\"who\">" + esc(CI.pin ? T("Voluntario: ", "Volunteer: ") + CI.who : T("Equipo KAI", "KAI team")) + "</div>" +
@@ -523,7 +525,8 @@
       '<div class="ci-wrap"><div class="ci-stats"><div class="st"><div class="l">' + T("Han llegado", "Arrived") + '</div><div class="n">' + here.length + " <small>" + T("de", "of") + " " + P.length + " " + T("personas", "people") + '</small></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
       '<div class="st"><div class="l">' + T("Registrados", "Registered") + '</div><div class="n">' + regs.filter(function (p) { return p.in; }).length + " <small>/ " + regs.length + '</small></div></div><div class="st"><div class="l">' + T("Sin registro", "Walk-ins") + '</div><div class="n">' + walk.length + "</div></div></div>" +
       '<div class="ci-tools"><label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="ci-q" placeholder="' + T("Buscar por nombre, iglesia o registro…", "Search name, church or registration…") + '" value="' + esc(CI.q) + '"></label><button class="bt q" id="ci-scan">' + T("Escanear QR", "Scan QR") + '</button><button class="bt w" id="ci-walk">+ ' + T("Llegó sin registro", "Walk-in") + "</button></div>" +
-      '<div class="ci-flt">' + [["all", T("Todos", "All") + " (" + P.length + ")"], ["out", T("Faltan", "Not here") + " (" + (P.length - here.length) + ")"], ["in", T("Ya llegaron", "Arrived") + " (" + here.length + ")"]].map(function (f) { return '<button data-f="' + f[0] + '"' + (CI.filter === f[0] ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="ci-flt">' + [["all", T("Todos", "All") + " (" + P.length + ")"], ["out", T("Faltan", "Not here") + " (" + (P.length - here.length) + ")"], ["in", T("Ya llegaron", "Arrived") + " (" + here.length + ")"]].map(function (f) { return '<button data-f="' + f[0] + '"' + (CI.filter === f[0] ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("") +
+        '<span class="ci-sort"><small>' + T("Ordenar por", "Sort by") + "</small>" + [["last", T("Apellido", "Last name")], ["first", T("Nombre", "First name")]].map(function (o) { return '<button data-sort="' + o[0] + '"' + (CI.sort === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span></div>" +
       '<div class="ci-list">' + rows + '</div><p class="ci-note">' + T("Toca la casilla para marcar la llegada. Se actualiza en todas las mesas.", "Tap the box to check in. Updates on every table.") + "</p></div></div>";
     var hadFocus = document.activeElement && document.activeElement.id === "ci-q", pos = hadFocus ? document.activeElement.selectionStart : 0;
     if (soft && $(".ci-app")) { var y = window.scrollY; put(html); window.scrollTo(0, y); } else put(html);
@@ -537,6 +540,7 @@
   function ciBind() {
     var q = $("#ci-q"); if (q) q.oninput = function () { CI.q = norm(q.value.trim()); ciRender(true); };
     $$(".ci-flt [data-f]").forEach(function (b) { b.onclick = function () { CI.filter = b.dataset.f; ciRender(true); }; });
+    $$(".ci-flt [data-sort]").forEach(function (b) { b.onclick = function () { CI.sort = b.dataset.sort; ciStore("kai-ci-sort", CI.sort); ciRender(true); }; });
     $$(".ci-row .cb").forEach(function (b) {
       b.onclick = function () {
         var id = b.dataset.id, p = (CI.data.people || []).filter(function (x) { return x.id === id; })[0], on = !(p && p.in);

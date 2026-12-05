@@ -383,3 +383,9 @@ table.pe:not(.sm) td:nth-child(2){min-width:150px}
 .pe-xl:hover{color:#0b1f4b;border-color:#0b1f4b}
 .pe-xl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.pe-cib.today{animation:none}}
+/* Check-in: lista alfabética con separadores de letra y botón "Ordenar por" */
+.ci-let{padding:6px 16px;background:#eef2f8;border-top:1px solid var(--line);font:800 12px var(--sans);letter-spacing:.12em;color:var(--navy)}
+.ci-list>.ci-let:first-child{border-top:0}
+.ci-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.ci-sort small{font:600 12px var(--sans);color:var(--mut)}
+@media(max-width:600px){.ci-sort{margin-left:0;width:100%}}
