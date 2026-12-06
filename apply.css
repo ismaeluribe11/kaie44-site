@@ -623,3 +623,22 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 @media(max-width:480px){.ap-tiers2{grid-template-columns:1fr 1fr;gap:10px}.ap-tiers2 b{font-size:2.1rem}}
 .ap-tl b,.ap-tl p{text-transform:none;letter-spacing:0}
 .ap-tl p{font:400 14px/1.5 var(--sans)}
+/* franja "Así funciona" en crema (6 dic): menos azul junto al cierre y el pie */
+.ap-road{background:linear-gradient(180deg,#fbf7ee 0%,#f6efdd 100%);color:var(--ink,#101828)}
+.ap-road .eyebrow{color:#a4741a}
+.ap-road h2{color:var(--navy)}
+.ap-tl::before{background:rgba(184,137,46,.45)}
+.ap-tl .d{background:var(--navy);color:#fff;box-shadow:0 0 0 6px #f9f4e6}
+.ap-tl li:nth-child(2) .d{background:var(--gold);color:var(--navy)}
+.ap-tl b{color:var(--navy)}
+.ap-tl p{color:#4a5468}
+.ap-have,.ap-cuota{background:#fff;border:1px solid #eadfc4;box-shadow:0 10px 30px rgba(11,31,75,.06)}
+.ap-road2 h3{color:#a4741a}
+.ap-have li{color:#1d2738;border-top-color:#f0e8d6}
+.ap-cuota p{color:#4a5468}
+.ap-tiers2>div{box-shadow:0 6px 16px rgba(184,137,46,.25)}
+/* cierre "¿Listo para empezar?" claro y compacto (para no juntar tanto azul con el pie) */
+.ap-go{background:#fff;text-align:center;padding:64px 0 72px;border-top:1px solid #eadfc4}
+.ap-go h2{color:var(--navy);margin:0}
+.ap-go p{color:#4a5468;margin:12px auto 26px;max-width:520px}
+.ap-go .btn.line{color:var(--navy);border-color:var(--navy)}
