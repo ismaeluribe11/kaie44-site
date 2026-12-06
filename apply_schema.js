@@ -23,7 +23,7 @@ window.KAIAPP_SCHEMA = (function () {
   }
 
   var A = [
-    { id: "a1", t: ["Tipo de membresía", "Membership type"], h: ["La cuota anual incluye su credencial ministerial y se paga una vez aprobada su aplicación.", "The annual fee includes your ministry credential and is paid once your application is approved."],
+    { id: "a1", t: ["Tipo de membresía", "Membership type"], h: ["La cuota anual incluye su credencial ministerial. Puede pagarla desde el día que aplica.", "The annual fee includes your ministry credential. You can pay it as soon as you apply."],
       f: [{ k: "who", type: "who", req: 1 }, { k: "tier", type: "tier", req: 1 }, { k: "sp_tier", type: "tier", req: 1, sp: 1, when: "who=pair" }] },
     { id: "a2", t: ["Datos personales", "Personal information"], h: ["Su título y su nombre aparecerán en su credencial tal como los escriba aquí.", "Your title and name will appear on your credential exactly as you write them here."], hp: ["El título y el nombre de cada uno aparecerán en su credencial tal como los escriban aquí.", "Each person's title and name will appear on their credential exactly as written here."],
       f: [].concat(PERSON(false), PERSON(true), [
