@@ -576,3 +576,13 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .rv-pp.p2 h6{background:#e9cf8f;color:#0b1f4b}
 .rv-pp.p2 h6 i{background:var(--navy);color:#fff}
 .rv-pp.p0 h6{background:#dfe6f2;color:#0b1f4b}
+.ap-start{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:30px 0 0}
+.btn.ap-big{font-size:17px;padding:18px 34px}
+.ap-gmini{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border:1px solid rgba(227,191,99,.45);border-radius:12px;background:rgba(255,255,255,.06)}
+.ap-gmini img{width:40px;height:72px;object-fit:cover;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.ap-gmini b{display:block;font:700 14px var(--sans);color:#fff}
+.ap-gmini span{display:block;font:500 12px var(--sans);color:rgba(255,255,255,.7);margin:2px 0 7px}
+.ap-gl{display:flex;gap:6px}
+.ap-gl a{font:700 12px var(--sans);letter-spacing:.08em;padding:5px 12px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);text-decoration:none}
+.ap-gl a:first-child{background:var(--gold);color:var(--navy)}
+@media(max-width:600px){.ap-start{gap:14px}.btn.ap-big{width:100%;text-align:center}.ap-gmini{width:100%}}
