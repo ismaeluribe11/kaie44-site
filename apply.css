@@ -642,3 +642,17 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .ap-go h2{color:var(--navy);margin:0}
 .ap-go p{color:#4a5468;margin:12px auto 26px;max-width:520px}
 .ap-go .btn.line{color:var(--navy);border-color:var(--navy)}
+/* prueba: franja "Así funciona" en dorado */
+.ap-road{background:linear-gradient(135deg,#e8c972 0%,#d4a947 55%,#c2913a 100%)}
+.ap-road .eyebrow{color:var(--navy)}
+.ap-road .eyebrow::before{background:var(--navy)!important}
+.ap-tl::before{background:rgba(11,31,75,.35)}
+.ap-tl .d{box-shadow:0 0 0 6px #ddb557}
+.ap-tl li:nth-child(2) .d{background:#fff;color:var(--navy)}
+.ap-tl p{color:#2a2f3a}
+.ap-have,.ap-cuota{border-color:rgba(11,31,75,.08);box-shadow:0 12px 30px rgba(60,40,0,.18)}
+.ap-tiers2>div{background:linear-gradient(135deg,#0b1f4b,#173a85);color:#fff;box-shadow:none}
+.ap-tiers2 small{color:var(--gold)}
+.ap-tiers2 b{color:#fff}
+.ap-tiers2 span{color:rgba(255,255,255,.8)}
+.ap-road .ap-tl .d{box-shadow:none}
