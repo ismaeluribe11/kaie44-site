@@ -75,6 +75,8 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;min-h
 nav{display:flex;gap:26px;align-items:center}
 nav a{font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:#1f3a73;padding:8px 0;border-bottom:2px solid transparent}
 nav a:hover,nav a.on{border-color:var(--gold)}
+@media(min-width:1121px){nav>a,nav .ddt{white-space:nowrap}nav a.join{white-space:nowrap}}
+@media(min-width:1121px) and (max-width:1380px){nav{gap:18px}nav>a,nav .ddt{letter-spacing:.06em}nav a.join{padding:12px 18px}}
 .btn{display:inline-block;font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:16px 30px;border:1.5px solid transparent;transition:.2s}
 .btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0b1f4b}.btn.gold:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(184,137,46,.35)}
 .btn.line{border-color:rgba(255,255,255,.55);color:#fff}.btn.line:hover{background:#fff;color:var(--navy)}
