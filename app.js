@@ -1411,14 +1411,14 @@
         instStep(2, "plus", T("Toque \"Agregar a pantalla de inicio\"", "Tap \"Add to Home Screen\""), T("Si no lo ve, deslice la lista hacia arriba.", "If you don't see it, scroll the list up."),
           '<span class="ki-demo ki-row">' + ki("plus") + T("Agregar a pantalla de inicio", "Add to Home Screen") + "</span>") +
         instStep(3, "tap", T("Toque \"Agregar\"", "Tap \"Add\""), T("Arriba a la derecha. El ícono de KAI aparece en su pantalla.", "Top right. The KAI icon appears on your screen.")) +
-        instStep(4, "key", T("Abra KAI desde el ícono y entre", "Open KAI from the icon and sign in"), T("Con el mismo correo y contraseña de su Área de Miembros.", "With the same email and password as your Members Area.")) +
+        instStep(4, "key", T("Abra KAI desde el ícono y entre", "Open KAI from the icon and sign in"), T("Con su correo y el código de 6 números que le llega.", "With your email and the 6-digit code we send you.")) +
         instStep(5, "bell", T("Active los avisos", "Turn on notices"), T("En Avisos toque \"Activar avisos\" y luego \"Permitir\".", "In Notices tap \"Turn on notices\", then \"Allow\".")) + "</ol>";
     } else if (p === "android") {
       if (A.deferred) h += '<button class="ki-btn wide" data-ki-install="1">' + T("Instalar la app de KAI", "Install the KAI app") + "</button><p class=\"ki-or\">" + T("o siga estos pasos", "or follow these steps") + "</p>";
       h += '<ol class="ki-steps">' +
         instStep(1, "dots", T("En Chrome, toque el menú ⋮", "In Chrome, tap the ⋮ menu"), T("Arriba a la derecha.", "Top right.")) +
         instStep(2, "plus", T("Toque \"Instalar app\"", "Tap \"Install app\""), T("En algunos teléfonos dice \"Agregar a la pantalla principal\".", "On some phones it says \"Add to Home screen\".")) +
-        instStep(3, "key", T("Abra KAI y entre", "Open KAI and sign in"), T("Con el mismo correo y contraseña de su Área de Miembros.", "With the same email and password as your Members Area.")) +
+        instStep(3, "key", T("Abra KAI y entre", "Open KAI and sign in"), T("Con su correo y el código de 6 números que le llega.", "With your email and the 6-digit code we send you.")) +
         instStep(4, "bell", T("Active los avisos", "Turn on notices"), T("En Avisos toque \"Activar avisos\" y luego \"Permitir\".", "In Notices tap \"Turn on notices\", then \"Allow\".")) + "</ol>";
     }
     h += "</div>";
