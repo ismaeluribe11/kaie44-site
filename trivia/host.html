@@ -298,7 +298,7 @@ function start(){
       ${[['es', 'Español'], ['en', 'English'], ['bi', 'Bilingüe']].map(([k, t]) => `<button data-lang="${k}" class="${LANG === k ? 'on' : ''}">${t}</button>`).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
-  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; b.dataset.go === 'biblia' ? levels() : rounds(b.dataset.go); };
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; b.dataset.go === 'biblia' ? levels() : newGame(b.dataset.go, 'r1'); };
   if (prev) $('mPrev').onclick = () => { H = prev; boot(); };
   $('view').querySelector('.langsel').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) return;
     LANG = b.dataset.lang; try { localStorage.setItem('trivia_lang', LANG); } catch (er) {} start(); };
@@ -309,7 +309,7 @@ function levels(){
   $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <h2 style="font-size:40px">Bible Trivia</h2><p class="mute" style="margin:-10px 0 0">${LT('Escoge el nivel', 'Choose a level')}</p>
     <div class="menu two">${lv.map((k, i) => { const t = window.TRIVIAS[k]; return card(k, { tag: t.tag, title: t.level, sub: t.sub, level: t.level }); }).join('')}</div>`;
-  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) rounds(b.dataset.go); };
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) newGame(b.dataset.go, 'r1'); };
   controls([{ t: '◀ Menú', ghost: true, f: start }]);
 }
 function rounds(trivia){
@@ -356,7 +356,7 @@ function lobby(){
   }
   if (!$('controls').dataset.lobby) {
     const fin = H.mode === 'final';
-    controls([{ t: fin ? 'Empezar Ronda Final ▶' : 'Empezar Ronda 1 ▶', f: async () => {
+    controls([{ t: fin ? 'Empezar Ronda Final ▶' : LT('Empezar ▶', 'Start ▶'), f: async () => {
       if (!players.length) return toast('Todavía no hay jugadores.');
       if (fin) { await act('final_all'); act('question', 2, 0); } else act('question', 1, 0);
     } }]);
@@ -375,7 +375,7 @@ function question(){
   if (rendered !== key) {
     rendered = key;
     $('view').innerHTML = `<div class="qstage reading" id="qs"><div class="qhead">
-        <span class="pill">${esc(LANG === 'en' && EN_T[game.trivia] ? EN_T[game.trivia][0] : TV().title)} · ${game.round === 2 ? LT('FINAL · puntos dobles', 'FINAL · double points') : LT('Ronda 1', 'Round 1')} · ${game.q_index + 1} de ${TV().rounds[game.round - 1].length}</span>
+        <span class="pill">${esc(LANG === 'en' && EN_T[game.trivia] ? EN_T[game.trivia][0] : TV().title)} · ${LT('Pregunta', 'Question')} ${game.q_index + 1} ${LT('de', 'of')} ${TV().rounds[game.round - 1].length}</span>
         <div class="ring" id="ring"><span id="secs"></span></div>
         <span class="pill" id="ans"></span></div>
       <div class="count" id="cd"></div>
@@ -412,7 +412,7 @@ function reveal(){
   rendered = 'reveal'; clearInterval(tick);
   const q = Q(), el = eligiblePlayers();
   const right = el.filter(p => p.last_correct).length;
-  $('view').innerHTML = `<span class="pill">${game.round === 2 ? 'FINAL' : 'Ronda 1'} · Pregunta ${game.q_index + 1}</span>
+  $('view').innerHTML = `<span class="pill">${LT('Pregunta', 'Question')} ${game.q_index + 1} ${LT('de', 'of')} ${TV().rounds[game.round - 1].length}</span>
     <h2 class="qtext">${QT(q)}</h2>
     <div class="tiles host">${tilesHtml(q, true)}</div>
     <p class="ref">${RT(q)}</p>
@@ -439,16 +439,17 @@ function leaderboard(){
   rendered = 'board'; clearInterval(tick);
   const list = eligiblePlayers();
   const last = game.q_index === TV().rounds[game.round - 1].length - 1;
-  const title = last ? (game.round === 1 ? L('Resultado de la Ronda 1', 'Round 1 results') : L('Resultado final', 'Final results')) : L('Posiciones', 'Leaderboard');
-  const finals = last && game.round === 1;
+  const title = last ? (game.round === 1 && TV().rounds.length > 1 ? L('Resultado de la Ronda 1', 'Round 1 results') : L('Resultado final', 'Final results')) : L('Posiciones', 'Leaderboard');
+  const single = TV().rounds.length === 1;
+  const finals = last && game.round === 1 && !single;
   $('view').innerHTML = `<h2 style="font-size:46px">${finals ? L('¡Estos son los 3 finalistas!', 'Here are the 3 finalists!') : title}</h2>
     ${finals ? `<p class="note">${L('Pasan a la Gran Final con puntos dobles.', 'They go on to the Grand Final with double points.')}</p>` : ''}
     ${chartHtml(list, 10, finals)}
     ${list.length > 10 ? `<p class="note">y ${list.length - 10} jugadores más</p>` : ''}`;
   if (finals) setTimeout(() => SFX.tada(), 900);
-  if (!last) controls([{ t: 'Siguiente pregunta ▶', f: () => act('question', game.round, game.q_index + 1) }]);
-  else if (game.round === 1) controls([{ t: 'Empezar la Final ▶', f: () => act('final') }]);
-  else controls([{ t: 'Ver al campeón 🏆', f: () => act('finish') }]);
+  if (!last) controls([{ t: LT('Siguiente pregunta ▶', 'Next question ▶'), f: () => act('question', game.round, game.q_index + 1) }]);
+  else if (game.round === 1 && !single) controls([{ t: 'Empezar la Final ▶', f: () => act('final') }]);
+  else controls([{ t: LT('Ver al campeón 🏆', 'See the champion 🏆'), f: () => act('finish') }]);
 }
 
 function finalIntro(){
@@ -465,7 +466,7 @@ function finished(){
   rendered = 'done'; clearInterval(tick);
   (window._podT || []).forEach(clearTimeout); window._podT = [];
   const l = eligiblePlayers();
-  const real = game.round === 2 && game.q_index === TV().rounds[1].length - 1;
+  const real = game.q_index === TV().rounds[TV().rounds.length - 1].length - 1 && game.round === TV().rounds.length;
   const T = `<svg viewBox="0 0 64 64"><path class="tc" d="M18 6h28v14a14 14 0 0 1-28 0z"/><path class="th" d="M18 10H9a10 10 0 0 0 11 13M46 10h9a10 10 0 0 1-11 13" fill="none" stroke-width="5" stroke-linecap="round"/><path class="tc" d="M28 33h8v10h-8z"/><path class="tc" d="M20 44h24l2 8H18z"/><path class="tl" d="M24 11v8" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`;
   const col = (p, n, cls) => p ? `<div class="pcol ${cls}" id="pc${n}">
       <div class="trophy">${T}</div><b class="pname">${esc(p.name)}</b><span class="pscore">${fmt(p.score)} pts</span>

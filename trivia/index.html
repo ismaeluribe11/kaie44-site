@@ -128,8 +128,8 @@ async function render(){
       <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}<span class="en">You’re in place ${rank} of ${total}</span></p></div>`);
   }
   if (ph === 'finished') {
-    const nq = (((window.TRIVIA_KINDS[game.trivia] || {})[1]) || []).length || 10;
-    if (!(game.round === 2 && game.q_index === nq - 1))
+    const R = window.TRIVIA_KINDS[game.trivia] || [[]], nq = (R[R.length - 1] || []).length || 8;
+    if (!(game.round === R.length && game.q_index === nq - 1))
       return message('<h2 style="font-size:32px">El juego terminó<span class="en">The game is over</span></h2><p class="mute">¡Gracias por jugar! Mira la pantalla.<span class="en">Thanks for playing! Watch the screen.</span></p>');
     const { rank, total } = await myRank();
     return message(eligible()
@@ -141,7 +141,7 @@ async function render(){
 function drawButtons(){
   show('playStage');
   const tf = game.kind === 'tf';
-  $('qLabel').textContent = (game.round === 2 ? 'Final · ' : 'Ronda 1 · ') + 'Pregunta ' + (game.q_index + 1);
+  $('qLabel').textContent = (game.round === 2 ? 'Final · ' : '') + 'Pregunta ' + (game.q_index + 1);
   const opts = tf ? [['V','Verdadero','tv'],['F','Falso','tf']] : [['A','A','ta'],['B','B','tb'],['C','C','tc'],['D','D','td']];
   $('buttons').className = 'tiles play' + (tf ? ' tf' : '');
   $('buttons').innerHTML = opts.map(([k, t, c]) => `<button class="tile ${c}" data-k="${k}">${t}</button>`).join('');
