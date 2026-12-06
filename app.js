@@ -564,31 +564,76 @@
     }).join("") + "</div></div>";
   }
 
+  /* Entrada al app: correo + código de 6 números (sin contraseña). "Entrar con contraseña" queda como opción. */
   function loginHTML() {
+    var pw = A.lpw, code = !pw && A.lcode;
     return '<div class="ka-login"><img class="lg" src="images/logo.png" alt="Kingdom Alliance International"><h1>' + T("Bienvenido a KAI", "Welcome to KAI") + '</h1><p class="sub">' +
-      T("Entre con el correo y la contraseña de su Área de Miembros.", "Sign in with your Members Area email and password.") + "</p>" +
-      '<form id="ka-lf" novalidate><div class="ka-fld"><label for="ka-e">' + T("Correo", "Email") + '</label><input id="ka-e" name="email" type="email" autocomplete="username" required></div>' +
-      '<div class="ka-fld"><label for="ka-p">' + T("Contraseña", "Password") + '</label><input id="ka-p" name="password" type="password" autocomplete="current-password" required></div>' +
-      '<button class="ka-btn gold wide" type="submit">' + T("Entrar", "Sign in") + '</button><p class="ka-msg" id="ka-lm" role="status" aria-live="polite"></p></form>' +
-      '<div class="ka-links"><a href="/membership">' + T("¿Olvidó su contraseña?", "Forgot your password?") + "</a><br><br>" +
+      (pw ? T("Entre con el correo y la contraseña de su Área de Miembros.", "Sign in with your Members Area email and password.")
+        : code ? T("Le enviamos un código de 6 números a ", "We sent a 6-digit code to ") + "<b>" + esc(A.lemail || "") + "</b>. " + T("Escríbalo aquí.", "Enter it here.")
+        : T("Escriba su correo y le enviaremos un código de 6 números para entrar.", "Enter your email and we'll send you a 6-digit code to sign in.")) + "</p>" +
+      '<form id="ka-lf" novalidate>' +
+      (code ? '<div class="ka-fld"><label for="ka-c">' + T("Código", "Code") + '</label><input id="ka-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" class="ka-code" required></div>'
+        : '<div class="ka-fld"><label for="ka-e">' + T("Correo", "Email") + '</label><input id="ka-e" name="email" type="email" autocomplete="username" value="' + esc(A.lemail || "") + '" required></div>') +
+      (pw ? '<div class="ka-fld"><label for="ka-p">' + T("Contraseña", "Password") + '</label><input id="ka-p" name="password" type="password" autocomplete="current-password" required></div>' : "") +
+      '<button class="ka-btn gold wide" type="submit">' + (pw ? T("Entrar", "Sign in") : code ? T("Entrar", "Sign in") : T("Enviarme el código", "Send me the code")) + '</button><p class="ka-msg" id="ka-lm" role="status" aria-live="polite"></p></form>' +
+      '<div class="ka-links">' +
+      (code ? '<a href="#" data-lg="resend">' + T("Reenviar el código", "Resend the code") + '</a> · <a href="#" data-lg="other">' + T("Usar otro correo", "Use another email") + "</a><br><br>" : "") +
+      (pw ? '<a href="#" data-lg="code">' + T("Entrar con un código por correo", "Sign in with an email code") + '</a> · <a href="/membership">' + T("¿Olvidó su contraseña?", "Forgot your password?") + "</a>"
+        : '<a href="#" data-lg="pw">' + T("Entrar con contraseña", "Sign in with password") + "</a>") + "<br><br>" +
       T("¿Aún no es miembro? ", "Not a member yet? ") + '<a href="/join">' + T("Únase a KAI", "Join KAI") + "</a></div></div>";
+  }
+  function otpErr(e) {
+    var c = ((e && e.code) || "") + " " + ((e && e.message) || "");
+    if (/signup|not allowed|user not found|otp_disabled/i.test(c)) return T("Este correo todavía no tiene acceso al app. Su acceso llega por correo cuando se registra el pago de su membresía.", "This email doesn't have app access yet. Your access arrives by email once your membership payment is recorded.");
+    if (/rate|seconds|too many/i.test(c)) return T("Espere un minuto antes de pedir otro código.", "Please wait a minute before requesting another code.");
+    if (/expired|invalid|token/i.test(c)) return T("El código no es correcto o ya venció. Revise el último correo o pida uno nuevo.", "The code is wrong or expired. Check the latest email or request a new one.");
+    return T("No se pudo entrar. Intente de nuevo.", "Couldn't sign in. Please try again.");
+  }
+  async function sendCode(em, msg) {
+    var r = await sb().auth.signInWithOtp({ email: em, options: { shouldCreateUser: false } });
+    if (r.error) { msg.textContent = otpErr(r.error); msg.className = "ka-msg err"; return false; }
+    return true;
   }
   function wireLogin() {
     var f = $("ka-lf"); if (!f) return;
+    document.querySelectorAll("[data-lg]").forEach(function (a) { a.onclick = async function (e) {
+      e.preventDefault(); var k = a.dataset.lg, msg = $("ka-lm");
+      if (k === "pw") { A.lpw = true; A.lcode = false; }
+      else if (k === "code") { A.lpw = false; A.lcode = false; }
+      else if (k === "other") { A.lcode = false; }
+      else if (k === "resend") { if (await sendCode(A.lemail, msg)) { msg.textContent = T("Le enviamos un código nuevo.", "We sent you a new code."); msg.className = "ka-msg ok"; } return; }
+      paint();
+    }; });
+    var ci = $("ka-c"); if (ci) { ci.focus(); ci.addEventListener("input", function () { var v = ci.value.replace(/\D/g, ""); if (v !== ci.value) ci.value = v; if (v.length === 6) f.requestSubmit(); }); }
     f.addEventListener("submit", async function (e) {
       e.preventDefault();
-      var em = f.elements.email.value.trim(), pw = f.elements.password.value, msg = $("ka-lm"), b = f.querySelector("[type=submit]");
+      var msg = $("ka-lm"), b = f.querySelector("[type=submit]");
       msg.className = "ka-msg";
-      if (!em || !pw) { msg.textContent = T("Escriba su correo y contraseña.", "Enter your email and password."); msg.className = "ka-msg err"; return; }
-      b.disabled = true; msg.textContent = T("Entrando…", "Signing in…");
       try {
-        var r = await sb().auth.signInWithPassword({ email: em, password: pw });
-        if (r.error) {
-          var code = (r.error.code || "") + " " + (r.error.message || "");
-          msg.textContent = /invalid/i.test(code) ? T("El correo o la contraseña no coinciden.", "Email or password doesn't match.") : /confirm/i.test(code) ? T("Primero confirme su correo con el enlace que le enviamos.", "Please confirm your email first using the link we sent.") : T("No se pudo entrar. Intente de nuevo.", "Couldn't sign in. Please try again.");
-          msg.className = "ka-msg err"; b.disabled = false; return;
+        if (A.lpw) {
+          var em = f.elements.email.value.trim(), pw = f.elements.password.value;
+          if (!em || !pw) { msg.textContent = T("Escriba su correo y contraseña.", "Enter your email and password."); msg.className = "ka-msg err"; return; }
+          b.disabled = true; msg.textContent = T("Entrando…", "Signing in…");
+          var r = await sb().auth.signInWithPassword({ email: em, password: pw });
+          if (r.error) {
+            var code = (r.error.code || "") + " " + (r.error.message || "");
+            msg.textContent = /invalid/i.test(code) ? T("El correo o la contraseña no coinciden.", "Email or password doesn't match.") : /confirm/i.test(code) ? T("Primero confirme su correo con el enlace que le enviamos.", "Please confirm your email first using the link we sent.") : T("No se pudo entrar. Intente de nuevo.", "Couldn't sign in. Please try again.");
+            msg.className = "ka-msg err"; b.disabled = false; return;
+          }
+        } else if (A.lcode) {
+          var tk = (f.elements.code.value || "").replace(/\D/g, "");
+          if (tk.length < 6) { msg.textContent = T("Escriba los 6 números del código.", "Enter the 6-digit code."); msg.className = "ka-msg err"; return; }
+          b.disabled = true; msg.textContent = T("Entrando…", "Signing in…");
+          var v = await sb().auth.verifyOtp({ email: A.lemail, token: tk, type: "email" });
+          if (v.error) { msg.textContent = otpErr(v.error); msg.className = "ka-msg err"; b.disabled = false; return; }
+        } else {
+          var em2 = f.elements.email.value.trim().toLowerCase();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em2)) { msg.textContent = T("Escriba un correo válido.", "Enter a valid email."); msg.className = "ka-msg err"; return; }
+          b.disabled = true; msg.textContent = T("Enviando…", "Sending…");
+          if (!(await sendCode(em2, msg))) { b.disabled = false; return; }
+          A.lemail = em2; A.lcode = true; paint(); return;
         }
-        A.st = "load"; paint(); load();
+        A.lcode = false; A.lpw = false; A.st = "load"; paint(); load();
       } catch (x) { msg.textContent = T("No se pudo entrar. Intente de nuevo.", "Couldn't sign in. Please try again."); msg.className = "ka-msg err"; b.disabled = false; }
     });
   }

@@ -153,6 +153,8 @@ body.is-app::before{background:#0b1f4b}
 .ka-fld input:focus{outline:2px solid var(--kg2);border-color:var(--kg);background:#fff}
 .ka-msg{min-height:20px;font-size:13.5px;margin:8px 0 0;text-align:center}
 .ka-msg.err{color:var(--tcd)}
+.ka-msg.ok{color:#0f7a3d}
+.ka-code{font:700 26px var(--sans,inherit)!important;letter-spacing:.45em;text-align:center}
 .ka-links{text-align:center;margin-top:20px;font-size:14px;color:#c9d4ec}
 .ka-links a{color:#f0cf7a;font-weight:700}
 .ka-load{padding:60px 0;text-align:center;color:var(--km)}
