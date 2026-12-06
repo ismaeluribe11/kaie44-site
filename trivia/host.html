@@ -205,14 +205,14 @@ const QT = q => LANG === 'en' ? esc(q.qe) : LANG === 'es' ? esc(q.q) : `${esc(q.
 const OT = (q, i) => LANG === 'en' ? esc(q.oe[i]) : LANG === 'es' ? esc(q.o[i]) : `<b>${esc(q.o[i])}</b><small>${esc(q.oe[i])}</small>`;
 const RT = q => LANG === 'en' ? esc(q.refe) : LANG === 'es' ? esc(q.ref) : `${esc(q.ref)}<span class="en">${esc(q.refe)}</span>`;
 const EN_T = {
-  biblia: ['Bible Trivia', 'Old and New Testament', '20 questions · 2 levels'],
-  'biblia-intermedio': ['Bible Trivia · Intermediate', 'For those who know the Bible well', '20 questions · 2 rounds', 'Intermediate'],
-  'biblia-avanzado': ['Bible Trivia · Advanced', 'For leaders and pastors', '20 questions · 2 rounds', 'Advanced'],
-  navidad: ['Christmas Trivia', 'The birth of Jesus', '20 questions · 2 rounds'],
-  'quien-lo-dijo': ['Who Said It?', 'Famous Bible quotes', '20 questions · 2 rounds'],
-  'quien-soy': ['Who Am I?', 'Bible characters', '20 questions · 2 rounds'],
-  milagros: ['Miracles & Parables', 'What Jesus did and taught', '20 questions · 2 rounds'],
-  mujeres: ['Women of the Bible', 'Faith, courage and character', '20 questions · 2 rounds']
+  biblia: ['Bible Trivia', 'Old and New Testament', '8 questions · 1 round'],
+  'biblia-intermedio': ['Bible Trivia · Intermediate', 'For those who know the Bible well', '8 questions · 1 round', 'Intermediate'],
+  'biblia-avanzado': ['Bible Trivia · Advanced', 'For leaders and pastors', '8 questions · 1 round', 'Advanced'],
+  navidad: ['Christmas Trivia', 'The birth of Jesus', '8 questions · 1 round'],
+  'quien-lo-dijo': ['Who Said It?', 'Famous Bible quotes', '8 questions · 1 round'],
+  'quien-soy': ['Who Am I?', 'Bible characters', '8 questions · 1 round'],
+  milagros: ['Miracles & Parables', 'What Jesus did and taught', '8 questions · 1 round'],
+  mujeres: ['Women of the Bible', 'Faith, courage and character', '8 questions · 1 round']
 };
 // Título/sub/tag de una trivia según el idioma (la pantalla en inglés usa los nombres en inglés)
 const TI = (id, t) => LANG === 'en' && EN_T[id] ? { ...t, title: (t.level && EN_T[id][3]) || EN_T[id][0], sub: EN_T[id][1], tag: EN_T[id][2] } : t;
@@ -222,7 +222,7 @@ let H = null, game = null, players = [], offset = 0, tick = null, autoRevealed =
 
 function save(){ try{ localStorage.setItem('trivia_host', JSON.stringify(H)); }catch(e){} }
 function loadH(){ try{ return JSON.parse(localStorage.getItem('trivia_host')); }catch(e){ return null; } }
-const TV = () => window.TRIVIAS[game?.trivia || H?.trivia] || window.TRIVIAS['biblia-intermedio'];
+const TV = () => window.TRIVIAS[game?.trivia || H?.trivia] || window.TRIVIAS['biblia'];
 const Q = () => TV().rounds[game.round - 1][game.q_index];
 const eligiblePlayers = () => game.round === 1 ? players : players.filter(p => (game.finalists || []).includes(p.id));
 const joinUrl = () => location.origin + '/trivia?c=' + game.code;
@@ -291,14 +291,13 @@ function start(){
   const others = window.TRIVIA_ORDER.filter(k => !window.TRIVIAS[k].group);
   $('view').innerHTML = `<h1 class="logo" style="font-size:clamp(48px,6vw,84px)"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <div class="menu grid3">
-      ${card('biblia', { tag: '20 preguntas · 2 niveles', title: 'Bible Trivia', sub: 'Antiguo y Nuevo Testamento' })}
       ${others.map(k => card(k, window.TRIVIAS[k])).join('')}
     </div>
     <div class="langsel" role="group" aria-label="Idioma de la pantalla">
       ${[['es', 'Español'], ['en', 'English'], ['bi', 'Bilingüe']].map(([k, t]) => `<button data-lang="${k}" class="${LANG === k ? 'on' : ''}">${t}</button>`).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
-  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; b.dataset.go === 'biblia' ? levels() : newGame(b.dataset.go, 'r1'); };
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; newGame(b.dataset.go, 'r1'); };
   if (prev) $('mPrev').onclick = () => { H = prev; boot(); };
   $('view').querySelector('.langsel').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) return;
     LANG = b.dataset.lang; try { localStorage.setItem('trivia_lang', LANG); } catch (er) {} start(); };

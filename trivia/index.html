@@ -172,7 +172,7 @@ async function refresh(){
   if (!g) { localStorage.removeItem('trivia_me'); me = null; show('join'); return; }
   if (g.q_started_at !== game?.q_started_at) await syncClock();
   game = g; myRow = p;
-  game.kind = ((window.TRIVIA_KINDS[g.trivia] || window.TRIVIA_KINDS['biblia-intermedio'])[g.round - 1] || [])[g.q_index] || 'mc';
+  game.kind = ((window.TRIVIA_KINDS[g.trivia] || window.TRIVIA_KINDS['biblia'])[g.round - 1] || [])[g.q_index] || 'mc';
   if (changed) render();
 }
 function connect(){

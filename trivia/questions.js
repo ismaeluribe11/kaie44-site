@@ -1,129 +1,71 @@
 // Generado por gen.py — preguntas de KAI-hoot! (texto, opciones, respuesta y cita)
-window.TRIVIA_ORDER = ["biblia-intermedio", "biblia-avanzado", "navidad", "quien-lo-dijo", "quien-soy", "milagros", "mujeres"];
+window.TRIVIA_ORDER = ["biblia", "navidad", "quien-lo-dijo", "quien-soy", "milagros", "mujeres"];
 window.TRIVIAS = {
- "biblia-intermedio": {
-  "title": "Bible Trivia · Intermedio",
-  "sub": "Para quienes conocen bien la Biblia",
+ "biblia": {
+  "title": "Bible Trivia",
+  "sub": "Antiguo y Nuevo Testamento",
   "tag": "8 preguntas · 1 ronda",
-  "group": "biblia",
-  "level": "Intermedio",
   "rounds": [
    [
     {
      "kind": "mc",
-     "q": "¿Qué rey levantó una estatua de oro y mandó que todos la adoraran?",
-     "o": [
-      "Belsasar",
-      "Darío",
-      "Ciro",
-      "Nabucodonosor"
-     ],
-     "a": "D",
-     "ref": "Daniel 3:1–5",
-     "qe": "Which king set up a golden image and ordered everyone to worship it?",
-     "oe": [
-      "Belshazzar",
-      "Darius",
-      "Cyrus",
-      "Nebuchadnezzar"
-     ],
-     "refe": "Daniel 3:1–5"
-    },
-    {
-     "kind": "mc",
-     "q": "¿Qué profeta vio en visión un valle lleno de huesos secos?",
-     "o": [
-      "Jeremías",
-      "Ezequiel",
-      "Isaías",
-      "Daniel"
-     ],
-     "a": "B",
-     "ref": "Ezequiel 37:1",
-     "qe": "Which prophet saw a vision of a valley full of dry bones?",
-     "oe": [
-      "Jeremiah",
-      "Ezekiel",
-      "Isaiah",
-      "Daniel"
-     ],
-     "refe": "Ezekiel 37:1"
-    },
-    {
-     "kind": "mc",
      "q": "¿Qué rey de Persia dejó volver a los judíos para reedificar el templo?",
      "o": [
+      "Ciro",
       "Asuero",
       "Artajerjes",
-      "Ciro",
       "Nabucodonosor"
      ],
-     "a": "C",
+     "a": "A",
      "ref": "Esdras 1:1–3",
      "qe": "Which king of Persia allowed the Jews to return and rebuild the temple?",
      "oe": [
+      "Cyrus",
       "Ahasuerus",
       "Artaxerxes",
-      "Cyrus",
       "Nebuchadnezzar"
      ],
      "refe": "Ezra 1:1–3"
     },
     {
      "kind": "mc",
-     "q": "¿Cuántos años reinó David sobre Israel en total?",
-     "o": [
-      "20",
-      "33",
-      "40",
-      "50"
-     ],
-     "a": "C",
-     "ref": "1 Reyes 2:11",
-     "qe": "How many years did David reign over Israel in all?",
-     "oe": [
-      "20",
-      "33",
-      "40",
-      "50"
-     ],
-     "refe": "1 Kings 2:11"
-    },
-    {
-     "kind": "tf",
-     "q": "La carta a los Hebreos empieza con el nombre de Pablo como autor.",
-     "o": [
-      "Verdadero",
-      "Falso"
-     ],
-     "a": "F",
-     "ref": "Hebreos 1:1 · La carta no dice quién la escribió",
-     "qe": "The letter to the Hebrews opens with Paul's name as its author.",
-     "oe": [
-      "True",
-      "False"
-     ],
-     "refe": "Hebrews 1:1 · The letter does not say who wrote it"
-    },
-    {
-     "kind": "mc",
      "q": "¿Qué rey de Judá fue herido de lepra por entrar a quemar incienso en el templo?",
      "o": [
-      "Uzías",
       "Acaz",
       "Joás",
+      "Uzías",
       "Manasés"
      ],
-     "a": "A",
+     "a": "C",
      "ref": "2 Crónicas 26:16–21",
      "qe": "Which king of Judah was struck with leprosy for burning incense in the temple?",
      "oe": [
-      "Uzziah",
       "Ahaz",
       "Joash",
+      "Uzziah",
       "Manasseh"
      ],
      "refe": "2 Chronicles 26:16–21"
+    },
+    {
+     "kind": "mc",
+     "q": "¿Qué nombre babilónico recibió Misael?",
+     "o": [
+      "Sadrac",
+      "Mesac",
+      "Abed-nego",
+      "Beltsasar"
+     ],
+     "a": "B",
+     "ref": "Daniel 1:7",
+     "qe": "What Babylonian name was given to Mishael?",
+     "oe": [
+      "Shadrach",
+      "Meshach",
+      "Abednego",
+      "Belteshazzar"
+     ],
+     "refe": "Daniel 1:7"
     },
     {
      "kind": "tf",
@@ -147,126 +89,39 @@ window.TRIVIAS = {
      "o": [
       "3 años",
       "10 años",
-      "7 años y 6 meses",
-      "33 años"
+      "33 años",
+      "7 años y 6 meses"
      ],
-     "a": "C",
+     "a": "D",
      "ref": "2 Samuel 5:5",
      "qe": "How long did David reign over Judah in Hebron?",
      "oe": [
       "3 years",
       "10 years",
-      "7 years and 6 months",
-      "33 years"
+      "33 years",
+      "7 years and 6 months"
      ],
      "refe": "2 Samuel 5:5"
-    }
-   ]
-  ]
- },
- "biblia-avanzado": {
-  "title": "Bible Trivia · Avanzado",
-  "sub": "Para líderes y pastores",
-  "tag": "8 preguntas · 1 ronda",
-  "group": "biblia",
-  "level": "Avanzado",
-  "rounds": [
-   [
-    {
-     "kind": "mc",
-     "q": "¿Qué nombre babilónico recibió Misael?",
-     "o": [
-      "Sadrac",
-      "Abed-nego",
-      "Mesac",
-      "Beltsasar"
-     ],
-     "a": "C",
-     "ref": "Daniel 1:7",
-     "qe": "What Babylonian name was given to Mishael?",
-     "oe": [
-      "Shadrach",
-      "Abednego",
-      "Meshach",
-      "Belteshazzar"
-     ],
-     "refe": "Daniel 1:7"
     },
     {
      "kind": "mc",
      "q": "¿Cómo se llamaba el centurión de la compañía Augusta que custodió a Pablo rumbo a Roma?",
      "o": [
-      "Julio",
       "Claudio Lisias",
+      "Julio",
       "Cornelio",
       "Félix"
      ],
-     "a": "A",
+     "a": "B",
      "ref": "Hechos 27:1",
      "qe": "What was the name of the centurion of the Augustan band who guarded Paul on the way to Rome?",
      "oe": [
-      "Julius",
       "Claudius Lysias",
+      "Julius",
       "Cornelius",
       "Felix"
      ],
      "refe": "Acts 27:1"
-    },
-    {
-     "kind": "tf",
-     "q": "Nabucodonosor sacó de la cárcel a Joaquín, rey de Judá, después de 37 años de cautiverio.",
-     "o": [
-      "Verdadero",
-      "Falso"
-     ],
-     "a": "F",
-     "ref": "2 Reyes 25:27 · Fue Evil-merodac",
-     "qe": "Nebuchadnezzar released Jehoiachin, king of Judah, from prison after 37 years of captivity.",
-     "oe": [
-      "True",
-      "False"
-     ],
-     "refe": "2 Kings 25:27 · It was Evil-Merodach"
-    },
-    {
-     "kind": "mc",
-     "q": "¿Qué rey de Israel reinó solo siete días?",
-     "o": [
-      "Tibni",
-      "Ela",
-      "Salum",
-      "Zimri"
-     ],
-     "a": "D",
-     "ref": "1 Reyes 16:15 · Salum reinó un mes (2 Reyes 15:13)",
-     "qe": "Which king of Israel reigned only seven days?",
-     "oe": [
-      "Tibni",
-      "Elah",
-      "Shallum",
-      "Zimri"
-     ],
-     "refe": "1 Kings 16:15 · Shallum reigned one month (2 Kings 15:13)"
-    },
-    {
-     "kind": "mc",
-     "q": "¿Cuáles son los dos nombres del mago de Pafos que Pablo dejó ciego?",
-     "o": [
-      "Simón y Barjesús",
-      "Barjesús y Elimas",
-      "Elimas y Esceva",
-      "Sergio y Elimas"
-     ],
-     "a": "B",
-     "ref": "Hechos 13:6–11",
-     "qe": "What are the two names of the sorcerer in Paphos whom Paul struck blind?",
-     "oe": [
-      "Simon and Bar-Jesus",
-      "Bar-Jesus and Elymas",
-      "Elymas and Sceva",
-      "Sergius and Elymas"
-     ],
-     "refe": "Acts 13:6–11"
     },
     {
      "kind": "tf",
@@ -286,43 +141,23 @@ window.TRIVIAS = {
     },
     {
      "kind": "mc",
-     "q": "En Éxodo 2, ¿cómo se llama el sacerdote de Madián, suegro de Moisés?",
+     "q": "¿Cuáles son los dos nombres del mago de Pafos que Pablo dejó ciego?",
      "o": [
-      "Jetro",
-      "Reuel",
-      "Hobab",
-      "Ceneo"
+      "Simón y Barjesús",
+      "Elimas y Esceva",
+      "Barjesús y Elimas",
+      "Sergio y Elimas"
      ],
-     "a": "B",
-     "ref": "Éxodo 2:18 · Hobab era hijo de Reuel (Números 10:29)",
-     "qe": "In Exodus 2, what is the name of the priest of Midian, Moses' father-in-law?",
+     "a": "C",
+     "ref": "Hechos 13:6–11",
+     "qe": "What are the two names of the sorcerer in Paphos whom Paul struck blind?",
      "oe": [
-      "Jethro",
-      "Reuel",
-      "Hobab",
-      "Keni"
+      "Simon and Bar-Jesus",
+      "Elymas and Sceva",
+      "Bar-Jesus and Elymas",
+      "Sergius and Elymas"
      ],
-     "refe": "Exodus 2:18 · Hobab was Reuel's son (Numbers 10:29)"
-    },
-    {
-     "kind": "mc",
-     "q": "¿A qué clase sacerdotal pertenecía Zacarías, padre de Juan el Bautista?",
-     "o": [
-      "Coré",
-      "Sadoc",
-      "Joiarib",
-      "Abías"
-     ],
-     "a": "D",
-     "ref": "Lucas 1:5",
-     "qe": "To which priestly division did Zechariah, father of John the Baptist, belong?",
-     "oe": [
-      "Korah",
-      "Zadok",
-      "Jehoiarib",
-      "Abijah"
-     ],
-     "refe": "Luke 1:5"
+     "refe": "Acts 13:6–11"
     }
    ]
   ]
