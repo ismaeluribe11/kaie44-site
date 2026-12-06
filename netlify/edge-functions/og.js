@@ -100,7 +100,7 @@ export default async (request, context) => {
     const k = parts[0] === "ev" ? "events" : (PAGES[parts[0]] ? parts[0] : (parts[0] ? null : "home"));
     if (!k) return res;
     const [t, d] = PAGES[k][L];
-    meta = { title: t, desc: d, img: `${SITE}/images/og/${k}-${L}.jpg${k === "leadership" ? "?v=2" : ""}`, dims: true };
+    meta = { title: t, desc: d, img: `${SITE}/images/og/${k}-${L}.jpg${k === "leadership" ? "?v=3" : ""}`, dims: true };
   }
   const canon = SITE + url.pathname + (L === "en" ? "?lang=en" : "");
   let html = await res.text();
