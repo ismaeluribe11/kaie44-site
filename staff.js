@@ -394,7 +394,8 @@
   }
   function appDetail(id) {
     loading("apps", xx("Aplicación", "Application"));
-    return rpc("staff_app", { p_id: id }).then(function (a) {
+    return Promise.all([rpc("staff_app", { p_id: id }), rpc("staff_prepay_get", { p_app: id }).catch(function () { return null; })]).then(function (res) {
+      var a = res[0]; a.prepay = res[1] || null;
       var d = a.data || {}, name = a.cred_name || ((a.first_name || "") + " " + (a.last_name || "")), files = a.files || {};
       var flow = [[xx("Recibida", "Received"), fd(a.created_at)], [xx("En revisión", "In review"), a.reviewer ? a.reviewer : xx("Sin asignar", "Unassigned")], [xx("Recomendación del equipo", "Team recommendation"), a.rec ? (a.rec === "approve" ? xx("Aprobar", "Approve") : xx("No aprobar", "Do not approve")) + " · " + (a.rec_by || "") : xx("Aprobar o no aprobar", "Approve or not approve")], [xx("Decisión del presidente", "President's decision"), a.status === "approved" ? xx("Aprobada", "Approved") : a.status === "declined" ? xx("No aprobada", "Not approved") : xx("Cierra el proceso", "Closes the process")]];
       var cur = { "new": 0, in_review: 1, recommended: 3, approved: 4, declined: 4, withdrawn: 4 }[a.status];
@@ -418,7 +419,7 @@
       }).join("");
       var nref = ["ref1", "ref2"].filter(function (r) { return d[r + "_name"]; }).length;
       var refsH = xx("<div class=\"st-card\"><h3>Referencias <small>", "<div class=\"st-card\"><h3>References <small>") + Object.keys(a.refs || {}).length + xx(" de ", " of ") + nref + xx(" contactadas</small></h3>", " contacted</small></h3>") + (refs || xx("<div class=\"st-cb\">No dio referencias.</div>", "<div class=\"st-cb\">No references given.</div>")) + "</div>";
-      var side = actionBox(a, name);
+      var side = prepayBox(a) + actionBox(a, name);
       var log = xx("<div class=\"st-card\"><h3>Historial y notas <small>Registro interno</small></h3><ul class=\"st-log\">", "<div class=\"st-card\"><h3>History and notes <small>Internal record</small></h3><ul class=\"st-log\">") + (a.events || []).map(function (e) { return evLine(e, name); }).join("") + xx("</ul><div class=\"st-add\"><textarea id=\"st-note\" placeholder=\"Agregar una nota interna…\"></textarea><div><span>Las notas no se pueden editar ni borrar.</span><button class=\"st-mini\" data-act=\"note\">Agregar nota</button></div></div></div>", "</ul><div class=\"st-add\"><textarea id=\"st-note\" placeholder=\"Add an internal note…\"></textarea><div><span>Notes cannot be edited or deleted.</span><button class=\"st-mini\" data-act=\"note\">Add note</button></div></div></div>");
       put('<div class="hero sm st-hero"><div class="wrap"><a class="st-back" href="#/staff/' + (has("president") && a.status === "recommended" ? "inbox" : "apps") + '">‹ ' + (has("president") && a.status === "recommended" ? xx("Para su aprobación", "For your approval") : xx("Aplicaciones", "Applications")) + xx("</a><div class=\"st-dhead\"><div><div class=\"eyebrow\">Aplicación ", "</a><div class=\"st-dhead\"><div><div class=\"eyebrow\">Application ") + esc(a.app_no) + "</div><h1>" + esc(name) + '</h1><div class="st-who"><span>' + esc([a.title, a.church, [a.city, a.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")) + '</span></div></div><div class="st-dmeta">' + pill(a.status, a.president_app) + (a.reviewer ? xx("<span class=\"st-taken\">Revisa: <b>", "<span class=\"st-taken\">Reviewer: <b>") + esc(a.reviewer) + "</b></span>" : "") + "</div></div></div></div>" +
         body(flowH + '<div class="st-dgrid"><div>' + idcard + (a.limited ? "" : '<div id="st-ivw"></div>' + tabsH + refsH) + "</div><div>" + side + log + "</div></div>"));
@@ -428,6 +429,47 @@
     });
   }
   function kv(l, v) { return v ? "<div><small>" + esc(l) + "</small><p>" + esc(v) + "</p></div>" : ""; }
+  /* Pago antes de la entrevista: abre el acceso al app; la credencial se activa al aprobar. */
+  function prepayBox(a) {
+    if (["new", "in_review", "recommended"].indexOf(a.status) < 0 || a.member_kid) return "";
+    var p = a.prepay;
+    if (p) return '<div class="st-card st-prepaid"><h3>' + xx("✓ Ya pagó su membresía", "✓ Membership paid") + '</h3><div class="st-cb"><p class="lead2"><b>$' + esc(String(p.amount)) + "</b> · " + fd(p.paid_on) + (p.ref ? " · " + esc(p.ref) : "") + "<br>" +
+      xx("Ya tiene acceso al app de KAI. Su credencial con QR se activa cuando se apruebe la aplicación después de la entrevista.", "They already have access to the KAI app. Their credential with QR is activated once the application is approved after the interview.") + "</p></div></div>";
+    if (!has("admin", "treasury")) return "";
+    return '<div class="st-card st-prepay"><h3>' + xx("Pago de membresía", "Membership payment") + '</h3><div class="st-cb"><p class="lead2">' +
+      xx("¿Ya pagó? Regístrelo aunque todavía no tenga la entrevista: le llega el correo de <b>Pago recibido</b> y su acceso al app. La credencial se activa al aprobar.", "Already paid? Record it even before the interview: they get the <b>Payment received</b> email and access to the app. The credential is activated on approval.") +
+      '</p><button class="btn gold" data-act="prepay" style="width:100%">' + xx("Registrar pago", "Record payment") + "</button></div></div>";
+  }
+  function prepayModal(a, name) {
+    var ov = modal(xx("<h3>Registrar pago · antes de la entrevista</h3>", "<h3>Record payment · before the interview</h3>") + '<div class="bd"><p style="margin:0 0 14px"><b>' + esc(name) + xx("</b> · aplicación ", "</b> · application ") + esc(a.app_no) + " · " + esc(a.email || "") + "</p>" +
+      '<div class="st-row3"><div class="st-f"><small>' + xx("Monto", "Amount") + '</small><input class="st-in" id="pp-amt" type="number" min="0" step="1" value="' + esc(a.fee || "") + '"></div><div class="st-f"><small>' + xx("Fecha en que pagó", "Date paid") + '</small><input class="st-in" id="pp-date" type="date" value="' + today() + '"></div></div>' +
+      '<div class="st-f" style="margin-top:12px"><small>' + xx("Forma de pago o número de Zelle (opcional)", "Payment method or Zelle number (optional)") + '</small><input class="st-in" id="pp-ref" placeholder="' + xx("Zelle, efectivo, cheque…", "Zelle, cash, check…") + '"></div>' +
+      '<div class="st-f" style="margin-top:12px"><small>' + xx("Nota (opcional)", "Note (optional)") + '</small><input class="st-in" id="pp-note"></div>' +
+      (a.data && a.data.who === "pair" ? '<p style="margin:12px 0 0;font-size:13.5px">' + xx("Matrimonio: cada esposo(a) tiene su propia aplicación. Registre el pago en las dos; si pagaron juntos, en la segunda ponga 0.", "Couple: each spouse has their own application. Record the payment on both; if they paid together, enter 0 on the second.") + "</p>" : "") +
+      '<ul style="margin:16px 0">' + xx("<li>Le llega el correo <b>Pago recibido</b> con la fecha de entrevista que escogió.</li><li>Puede entrar al app de KAI con su correo y un código de 6 números.</li><li>La credencial con QR se activa después de la entrevista, al aprobar.</li>", "<li>They get the <b>Payment received</b> email with the interview date they chose.</li><li>They can sign in to the KAI app with their email and a 6-digit code.</li><li>The credential with QR is activated after the interview, on approval.</li>") + "</ul>" +
+      '<p class="st-msg" id="pp-msg"></p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="pp-go">' + xx("Confirmar pago", "Confirm payment") + "</button></div></div>");
+    var go = $("#pp-go", ov), msg = $("#pp-msg", ov), armed = false;
+    go.onclick = function () {
+      var amt = $("#pp-amt", ov).value === "" ? NaN : +$("#pp-amt", ov).value, date = $("#pp-date", ov).value;
+      if (isNaN(amt) || amt < 0 || !date) return (msg.textContent = xx("Revise el monto y la fecha.", "Check the amount and the date."));
+      if (!armed) { armed = true; go.textContent = xx("Sí, confirmar: recibimos $", "Yes, confirm: we received $") + amt; msg.textContent = xx("Confirme que el pago ya se recibió.", "Confirm the payment was received."); return; }
+      go.disabled = true; msg.textContent = xx("Guardando…", "Saving…");
+      var c = sb();
+      rpc("staff_prepay", { p_app: a.id, p_amount: amt, p_paid_on: date, p_ref: $("#pp-ref", ov).value.trim() || null, p_note: $("#pp-note", ov).value.trim() || null })
+        .then(function (r) {
+          var steps = [xx("✓ Pago guardado", "✓ Payment saved")];
+          return c.functions.invoke("kai-invite", { body: { email: r.email } }).then(function (x) { if (x.error) throw x.error; steps.push(xx("✓ Acceso al app abierto para ", "✓ App access opened for ") + r.email); })
+            .catch(function () { steps.push(xx("✗ No se pudo abrir el acceso al app. Avísele a Ismael.", "✗ Could not open app access. Let Ismael know.")); })
+            .then(function () { return c.functions.invoke("kai-mail?kick=1").catch(function () {}); })
+            .then(function () {
+              steps.push(xx("✓ Correo de Pago recibido en camino", "✓ Payment received email on its way"));
+              $(".bd", ov).innerHTML = '<ul style="margin:4px 0 18px;list-style:none;padding:0">' + steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + '</ul><div class="ft"><button class="btn gold" data-close>' + xx("Listo", "Done") + "</button></div>";
+              $$("[data-close]", ov).forEach(function (b) { b.addEventListener("click", function () { setTimeout(route, 0); }); });
+            });
+        })
+        .catch(function (e) { go.disabled = false; armed = false; go.textContent = xx("Confirmar pago", "Confirm payment"); msg.textContent = /already_paid/.test(String(e && e.message)) ? xx("Ya se había registrado el pago.", "The payment was already recorded.") : errMsg(e); });
+    };
+  }
   function actionBox(a, name) {
     if (["new", "in_review"].indexOf(a.status) >= 0 && has("admin", "membership") && a.mine) {
       return xx("<div class=\"st-card\"><h3>Su propia aplicación</h3><div class=\"st-cb\"><p class=\"st-subline\" style=\"margin:0\">Otra persona de Membresía la revisa y la recomienda. Nadie puede revisar ni decidir su propia aplicación.</p></div></div>", "<div class=\"st-card\"><h3>Your own application</h3><div class=\"st-cb\"><p class=\"st-subline\" style=\"margin:0\">Another Membership team member reviews and recommends it. No one can review or decide their own application.</p></div></div>");
@@ -449,7 +491,7 @@
       var paid = !!a.member_kid;
       return '<div class="st-card st-rec"><h3>' + (paid ? xx("Miembro activo", "Active member") : xx("Aprobada · pendiente de pago", "Approved · payment pending")) + "</h3><div class=\"st-cb\">" +
         (paid ? xx("<p class=\"lead2\">El pago se confirmó y su credencial está activa.</p><a class=\"btn gold\" href=\"#/staff/member/", "<p class=\"lead2\">The payment was confirmed and the credential is active.</p><a class=\"btn gold\" href=\"#/staff/member/") + a.member_kid + xx("\">Ver perfil del miembro</a>", "\">View member profile</a>") :
-          '<p class="lead2">' + (a.pay_claimed_at ? xx("<b>Indicó que ya envió su pago por Zelle</b> (", "<b>Said they already sent the payment by Zelle</b> (") + fd(a.pay_claimed_at) + xx("). Verifique en el banco y registre el pago.", "). Check the bank and record the payment.") : xx("Envíele la bienvenida con las instrucciones de pago. Cuando llegue el Zelle, Tesorería registra el pago.", "Send the welcome email with the payment instructions. When the Zelle arrives, Treasury records the payment.")) + "</p>" +
+          '<p class="lead2">' + (a.prepay ? xx("<b>Ya pagó antes de la entrevista</b>: $", "<b>Already paid before the interview</b>: $") + esc(String(a.prepay.amount)) + " · " + fd(a.prepay.paid_on) + xx(". Toque Registrar pago para activar su credencial.", ". Tap Record payment to activate the credential.") : a.pay_claimed_at ? xx("<b>Indicó que ya envió su pago por Zelle</b> (", "<b>Said they already sent the payment by Zelle</b> (") + fd(a.pay_claimed_at) + xx("). Verifique en el banco y registre el pago.", "). Check the bank and record the payment.") : xx("Envíele la bienvenida con las instrucciones de pago. Cuando llegue el Zelle, Tesorería registra el pago.", "Send the welcome email with the payment instructions. When the Zelle arrives, Treasury records the payment.")) + "</p>" +
           xx("<a class=\"btn gold\" href=\"#\" data-act=\"mail-welcome\" style=\"margin-bottom:8px\">Correo de bienvenida</a>", "<a class=\"btn gold\" href=\"#\" data-act=\"mail-welcome\" style=\"margin-bottom:8px\">Welcome email</a>") + (a.pay_token ? xx("<button class=\"btn line-w\" data-act=\"copy-link\" style=\"margin-bottom:8px\">Copiar enlace de pago</button>", "<button class=\"btn line-w\" data-act=\"copy-link\" style=\"margin-bottom:8px\">Copy payment link</button>") : "") +
           (has("admin", "treasury") ? xx("<button class=\"btn line-w\" data-act=\"pay\" style=\"width:100%\">Registrar pago</button>", "<button class=\"btn line-w\" data-act=\"pay\" style=\"width:100%\">Record payment</button>") : "")) +
         "</div></div>";
@@ -498,6 +540,7 @@
       act({ p_id: a.id, p_act: "decide", p_note: n, p_arg: v }, b, m);
     });
     on("pay", function () { payModal({ app: a, name: name }); });
+    on("prepay", function () { prepayModal(a, name); });
     on("mail-welcome", function () { mailWelcome(a, name); });
     on("copy-link", function (b) { try { navigator.clipboard.writeText(SITE + "/pago/" + a.pay_token); b.textContent = xx("Enlace copiado", "Link copied"); } catch (e) { prompt(xx("Enlace de pago:", "Payment link:"), SITE + "/pago/" + a.pay_token); } });
     on("mail-decline", function () { mailDecline(a, name); });
@@ -776,12 +819,12 @@
     };
   }
   function payModal(o) {
-    var isNew = !!o.app, a = o.app || {}, m = o.member || {}, fee = isNew ? a.fee : (m.tier === "ministro" ? 75 : 100);
+    var isNew = !!o.app, a = o.app || {}, m = o.member || {}, fee = isNew ? (a.prepay ? a.prepay.amount : a.fee) : (m.tier === "ministro" ? 75 : 100), pre = isNew && a.prepay;
     var d = a.data || {}, addr = isNew ? [d.address, a.city, [a.state, d.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") : (m.mail_address || "");
     var ov = modal(xx("<h3>Registrar pago · ", "<h3>Record payment · ") + (isNew ? xx("nuevo miembro", "new member") : xx("renovación", "renewal")) + '</h3><div class="bd"><p style="margin:0 0 14px"><b>' + esc(o.name) + xx("</b> · cuenta ", "</b> · account ") + esc(isNew ? a.app_no : m.account_no || "—") + "</p>" +
-      xx("<div class=\"st-row3\"><div class=\"st-f\"><small>Monto</small><input class=\"st-in\" id=\"py-amt\" type=\"number\" min=\"1\" step=\"1\" value=\"", "<div class=\"st-row3\"><div class=\"st-f\"><small>Amount</small><input class=\"st-in\" id=\"py-amt\" type=\"number\" min=\"1\" step=\"1\" value=\"") + fee + xx("\"></div><div class=\"st-f\"><small>Fecha en que llegó</small><input class=\"st-in\" id=\"py-date\" type=\"date\" value=\"", "\"></div><div class=\"st-f\"><small>Date received</small><input class=\"st-in\" id=\"py-date\" type=\"date\" value=\"") + today() + '" max="' + today() + xx("\"></div><div class=\"st-f\"><small>Forma de pago</small><input class=\"st-in\" value=\"Zelle\" disabled></div></div>", "\"></div><div class=\"st-f\"><small>Payment method</small><input class=\"st-in\" value=\"Zelle\" disabled></div></div>") +
+      xx("<div class=\"st-row3\"><div class=\"st-f\"><small>Monto</small><input class=\"st-in\" id=\"py-amt\" type=\"number\" min=\"1\" step=\"1\" value=\"", "<div class=\"st-row3\"><div class=\"st-f\"><small>Amount</small><input class=\"st-in\" id=\"py-amt\" type=\"number\" min=\"1\" step=\"1\" value=\"") + fee + xx("\"></div><div class=\"st-f\"><small>Fecha en que llegó</small><input class=\"st-in\" id=\"py-date\" type=\"date\" value=\"", "\"></div><div class=\"st-f\"><small>Date received</small><input class=\"st-in\" id=\"py-date\" type=\"date\" value=\"") + (pre && pre.paid_on ? String(pre.paid_on).slice(0, 10) : today()) + '" max="' + today() + xx("\"></div><div class=\"st-f\"><small>Forma de pago</small><input class=\"st-in\" value=\"Zelle\" disabled></div></div>", "\"></div><div class=\"st-f\"><small>Payment method</small><input class=\"st-in\" value=\"Zelle\" disabled></div></div>") +
       (isNew ? xx("<p style=\"margin:0 0 12px;font-size:13.5px\">Credencial que se asignará: <b>", "<p style=\"margin:0 0 12px;font-size:13.5px\">Credential to be assigned: <b>") + (a.board ? esc(a.board.cred_no) + xx("</b> · número reservado del Board", "</b> · reserved Board number") : esc(a.cred_next || "PA") + "-" + new Date().getFullYear() + xx("-…</b> · siguiente número según el título", "-…</b> · next number for the title")) + "</p>" : "") +
-      xx("<div class=\"st-f\" style=\"margin-top:12px\"><small>Número de confirmación de Zelle (opcional)</small><input class=\"st-in\" id=\"py-ref\"></div>", "<div class=\"st-f\" style=\"margin-top:12px\"><small>Zelle confirmation number (optional)</small><input class=\"st-in\" id=\"py-ref\"></div>") +
+      xx("<div class=\"st-f\" style=\"margin-top:12px\"><small>Número de confirmación de Zelle (opcional)</small><input class=\"st-in\" id=\"py-ref\" value=\"", "<div class=\"st-f\" style=\"margin-top:12px\"><small>Zelle confirmation number (optional)</small><input class=\"st-in\" id=\"py-ref\" value=\"") + esc(pre && pre.ref || "") + '"></div>'  +
       (isNew ? xx("<div class=\"st-f\" style=\"margin-top:12px\"><small>Dirección para enviar la credencial impresa</small><input class=\"st-in\" id=\"py-addr\" value=\"", "<div class=\"st-f\" style=\"margin-top:12px\"><small>Address to mail the printed credential</small><input class=\"st-in\" id=\"py-addr\" value=\"") + esc(addr) + '"></div>' : "") +
       xx("<div class=\"st-f\" style=\"margin-top:12px\"><small>Nota (opcional)</small><input class=\"st-in\" id=\"py-note\"></div>", "<div class=\"st-f\" style=\"margin-top:12px\"><small>Note (optional)</small><input class=\"st-in\" id=\"py-note\"></div>") +
       '<ul style="margin:16px 0">' + (isNew ? xx("<li>Se crea su credencial con código QR, vigente por un año.</li><li>Se le envía el correo para crear su contraseña y ver su credencial.</li><li>Pasa a la lista de credenciales por imprimir.</li>", "<li>Their credential with QR code is created, valid for one year.</li><li>They receive the email to create their password and see their credential.</li><li>It goes to the list of credentials to print.</li>") : xx("<li>Su credencial se renueva por un año desde su vencimiento actual (", "<li>Their credential is renewed for one year from its current expiration (") + fd(m.valid_through) + xx(").</li><li>Pasa a la lista de credenciales por imprimir.</li>", ").</li><li>It goes to the list of credentials to print.</li>")) + "</ul>" +
