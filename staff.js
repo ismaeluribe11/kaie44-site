@@ -1002,7 +1002,7 @@
   }
 
   /* ---------- enganche con el sitio ---------- */
-  function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb }); } }
+  function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }
   setTimeout(evInit, 0); document.addEventListener("DOMContentLoaded", evInit);
   window.KAISTAFF = {
     view: function (v) {

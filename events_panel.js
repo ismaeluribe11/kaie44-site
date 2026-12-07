@@ -249,9 +249,18 @@
       "<li>" + xx("Se guardan en alta calidad (2560 px), suficiente para redes sociales, presentaciones y el anuario.", "They are saved in high quality (2560 px), enough for social media, slides and the yearbook.") + "</li>" +
       "<li>" + xx("Solo fotos; los videos no se suben aquí.", "Photos only; videos are not uploaded here.") + "</li></ul></div>";
   }
+  // Mensaje de texto listo para mandar con el enlace del fotógrafo
+  function photoSms(l, ev) {
+    var first = String(l.name || "").split(" ")[0], by = (K.me && K.me().name) || "";
+    return l.lang === "en"
+      ? "Hi " + first + ", here is the link to upload your photos from " + ev + ": " + l.url + " Thank you!" + (by ? " — " + by + ", KAI" : "")
+      : "Hola " + first + ", le comparto el enlace para subir sus fotografías de " + ev + ": " + l.url + " ¡Gracias!" + (by ? " — " + by + ", KAI" : "");
+  }
+  function copyTxt(t) { try { if (navigator.clipboard) return navigator.clipboard.writeText(t); } catch (z) {} var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (z) {} a.remove(); return Promise.resolve(); }
   function photosTab(x) {
     var e = x.event, PH = window.KAIPHOTO, bd = $("#pe-tab");
     function ago(d) { return d ? la(d, { day: "numeric", month: "short" }) : ""; }
+    var READY = null;
     function load() {
       K.rpc("staff_photo_links", { p_event: e.id }).then(function (r) {
         var L = r.links || [], S = r.staff || [];
@@ -261,15 +270,15 @@
             '<p class="pf-where">' + xx("Se guardan en su Google Drive: ", "Saved to Google Drive: ") + "<b>KAI / Event Pics / " + esc(r.folder || "") + "</b>" + (tot ? " · " + tot + xx(" fotos hasta ahora", " photos so far") : "") + "</p></div>" +
           '<div class="pf-g">' +
             '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Seleccionar fotografías", "Select photographs") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
-            '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento. No necesita cuenta ni ve el panel. El enlace vence en 30 días.", "They get an email with a link only to upload photos for this event. No account needed and no access to the panel. The link expires in 30 days.") + "</p>" +
+            '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento (no necesita cuenta ni ve el panel). Después podrá copiar el enlace para mandárselo también por mensaje de texto.", "They get an email with a link only to upload photos for this event (no account needed, no access to the panel). You can then copy the link to also send it by text message.") + "</p>" +
               '<div class="pf-row"><input class="st-in" id="pf-n" placeholder="' + xx("Nombre", "Name") + '"><input class="st-in" id="pf-e" type="email" placeholder="' + xx("Correo (Gmail, Yahoo, iCloud…)", "Email (Gmail, Yahoo, iCloud…)") + '"></div>' +
-              '<div class="pf-row2"><div class="rad" id="pf-l"><button type="button" data-v="es" class="on">Español</button><button type="button" data-v="en">English</button></div><button class="btn gold sm" id="pf-go">' + xx("Enviar enlace", "Send link") + '</button></div><p class="st-msg" id="pf-m"></p>' +
+              '<div class="pf-row2"><div class="rad" id="pf-l"><button type="button" data-v="es" class="on">Español</button><button type="button" data-v="en">English</button></div><button class="btn gold sm" id="pf-go">' + xx("Enviar enlace", "Send link") + '</button></div><p class="st-msg" id="pf-m"></p><div id="pf-ready"></div>' +
               '<h4 class="pf-h2">' + xx("Quién ha compartido", "Who has shared") + "</h4>" +
               (L.length || S.length ? '<ul class="pf-list">' +
                 L.map(function (l) {
                   var st = l.revoked ? xx("Desactivado", "Turned off") : l.expired ? xx("Venció", "Expired") : "";
                   return '<li class="' + (st ? "off" : "") + '"><div><b>' + esc(l.name) + "</b><span>" + esc(l.email) + " · " + xx("invitado por ", "invited by ") + esc(l.invited_by || "") + " · " + esc(ago(l.created_at)) + "</span></div><em>" + (+l.photos || 0) + xx(" fotos", " photos") + "</em>" +
-                    (st ? "<small>" + st + "</small>" : '<span class="pf-a"><button type="button" data-re="' + l.id + '" data-n="' + esc(l.name) + '" data-e="' + esc(l.email) + '">' + xx("Reenviar", "Resend") + '</button><button type="button" data-off="' + l.id + '">' + xx("Desactivar", "Turn off") + "</button></span>") + "</li>";
+                    (st ? "<small>" + st + "</small>" : '<span class="pf-a"><button type="button" data-cp="' + esc(l.id) + '">' + xx("Copiar enlace", "Copy link") + '</button><a href="sms:?&body=' + encodeURIComponent(photoSms(l, ttl(e))) + '">' + xx("Enviar por texto", "Send by text") + '</a><button type="button" data-re="' + l.id + '" data-n="' + esc(l.name) + '" data-e="' + esc(l.email) + '">' + xx("Reenviar correo", "Resend email") + '</button><button type="button" data-off="' + l.id + '">' + xx("Desactivar", "Turn off") + "</button></span>") + "</li>";
                 }).join("") +
                 S.map(function (s) { return "<li><div><b>" + esc(s.name) + "</b><span>" + xx("Equipo · desde el panel", "Team · from the panel") + "</span></div><em>" + (+s.photos || 0) + xx(" fotos", " photos") + "</em></li>"; }).join("") + "</ul>"
                 : '<p class="pf-hint">' + xx("Todavía nadie ha subido fotos.", "No one has uploaded photos yet.") + "</p>") +
@@ -278,7 +287,7 @@
         $$("#pf-l button", bd).forEach(function (b) { b.onclick = function () { LG = b.dataset.v; $$("#pf-l button", bd).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
         function invite(n, em, lg, btn) {
           var m = $("#pf-m", bd); if (btn) btn.disabled = true;
-          return K.rpc("staff_photo_invite", { p_event: e.id, p_name: n, p_email: em, p_lang: lg }).then(function () { if (window.KAIEV_KICK) KAIEV_KICK(); K.toast(xx("Enlace enviado a ", "Link sent to ") + em); load(); })
+          return K.rpc("staff_photo_invite", { p_event: e.id, p_name: n, p_email: em, p_lang: lg }).then(function (l) { if (window.KAIEV_KICK) KAIEV_KICK(); K.toast(xx("Correo enviado a ", "Email sent to ") + em); READY = l; load(); })
             .catch(function (er) { if (btn) btn.disabled = false; var t = String(er && er.message || er); m.textContent = /bad_email/.test(t) ? xx("Revise el correo.", "Check the email.") : /name_required/.test(t) ? xx("Escriba el nombre.", "Enter the name.") : K.errMsg(er); });
         }
         $("#pf-go", bd).onclick = function () {
@@ -288,6 +297,14 @@
           invite(n, em, LG, this);
         };
         $$("[data-re]", bd).forEach(function (b) { b.onclick = function () { b.disabled = true; invite(b.dataset.n, b.dataset.e, "es"); }; });
+        $$("[data-cp]", bd).forEach(function (b) { b.onclick = function () { var l = L.filter(function (z) { return z.id === b.dataset.cp; })[0]; if (!l) return; copyTxt(photoSms(l, ttl(e))).then(function () { K.toast(xx("Mensaje con el enlace copiado. Péguelo en su texto o WhatsApp.", "Message with the link copied. Paste it in your text or WhatsApp.")); }); }; });
+        if (READY && READY.url) {
+          var msg = photoSms(READY, READY.ev || ttl(e));
+          $("#pf-ready", bd).innerHTML = '<div class="pf-ready"><b>✓ ' + xx("Correo enviado a ", "Email sent to ") + esc(READY.email) + "</b><p>" + xx("Mándele también el enlace por <b>mensaje de texto</b>: casi todos contestan más rápido un texto que un correo, y a veces el correo cae en spam.", "Also send the link by <b>text message</b>: most people answer a text faster than an email, and email sometimes lands in spam.") + "</p>" +
+            '<textarea class="st-in" readonly rows="4">' + esc(msg) + '</textarea><div class="pf-rb"><button type="button" class="btn navy sm" id="pf-cpy">' + xx("Copiar mensaje", "Copy message") + '</button><a class="btn ol sm" href="sms:?&body=' + encodeURIComponent(msg) + '">' + xx("Abrir en Mensajes", "Open in Messages") + "</a></div></div>";
+          $("#pf-cpy", bd).onclick = function () { var bt = this; copyTxt(msg).then(function () { bt.textContent = xx("✓ Copiado", "✓ Copied"); }); };
+          READY = null;
+        }
         $$("[data-off]", bd).forEach(function (b) { b.onclick = function () {
           if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = xx("¿Seguro?", "Sure?"); return; }
           b.disabled = true; K.rpc("staff_photo_revoke", { p_id: b.dataset.off }).then(load).catch(function (er) { K.toast(K.errMsg(er), true); });
