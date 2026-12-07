@@ -316,8 +316,8 @@
             st(xx("Equipo de servicio", "Service team"), nf(nStaff)) +
             st(xx("Confirmaciones con boleto", "Ticket confirmations"), nf(mailed)) +
             (INV ? st(xx("Invitaciones a membresía", "Membership invitations"), nf(nInv)) : "") +
-            st(xx("Evaluaciones enviadas", "Surveys sent"), nf(evSent)) +
-            st(xx("Respuestas recibidas", "Responses received"), nf(evIn), closed && evSent ? pc(evIn, evSent) : "") + "</ul></div>" +
+            st(xx("Evaluaciones enviadas", "Evaluations sent"), nf(evSent)) +
+            st(xx("Evaluaciones recibidas", "Evaluations received"), nf(evIn), closed && evSent ? pc(evIn, evSent) : "") + "</ul></div>" +
         "</section>" +
         '<section class="xr-g2">' +
           '<div class="xr-c"><h2>' + xx("Puntos clave", "Highlights") + '</h2><ul class="xr-hl">' + hl.map(function (h) { return "<li>" + h + "</li>"; }).join("") + "</ul></div>" +
