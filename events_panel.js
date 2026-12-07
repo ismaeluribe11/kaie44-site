@@ -253,8 +253,8 @@
   function photoSms(l, ev) {
     var first = String(l.name || "").split(" ")[0], by = (K.me && K.me().name) || "";
     return l.lang === "en"
-      ? "Hi " + first + ",\n\nHere is the link to upload your photos from " + ev + ":\n\n" + l.url + "\n\nThank you!" + (by ? "\n" + by + " · KAI" : "")
-      : "Hola " + first + ",\n\nLe comparto el enlace para subir sus fotografías de " + ev + ":\n\n" + l.url + "\n\n¡Gracias!" + (by ? "\n" + by + " · KAI" : "");
+      ? "Hi " + first + ",\n\nHere is the link to upload your photos from the event " + ev + ":\n\n" + l.url + "\n\nThank you!" + (by ? "\n" + by + " · KAI" : "")
+      : "Hola " + first + ",\n\nLe comparto el enlace para subir sus fotografías del evento " + ev + ":\n\n" + l.url + "\n\n¡Gracias!" + (by ? "\n" + by + " · KAI" : "");
   }
   function copyTxt(t) { try { if (navigator.clipboard) return navigator.clipboard.writeText(t); } catch (z) {} var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (z) {} a.remove(); return Promise.resolve(); }
   function photosTab(x) {
