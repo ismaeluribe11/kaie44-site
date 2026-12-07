@@ -239,33 +239,42 @@
       var segW = function (n) { return Math.max(0, 100 * (+n || 0) / Math.max(1, +r.registered || 0)); };
       var kpi = function (l, v, s3, cls) { return '<div class="xr-k' + (cls ? " " + cls : "") + '"><small>' + l + "</small><b>" + v + "</b><span>" + s3 + "</span></div>"; };
       var row = function (l, v, s3) { return "<tr><td>" + l + "</td><td>" + v + "</td><td>" + (s3 || "") + "</td></tr>"; };
+      var ring = function (pct) { var R = 54, C = 2 * Math.PI * R, v = Math.max(0, Math.min(100, pct || 0)); return '<svg viewBox="0 0 140 140" class="xr-ring" aria-label="' + v + '%"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="#E3BF63" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * v / 100).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 70 70)"/></svg>'; };
+      var who = [[xx("Invitados", "Guests"), inGue], [xx("Miembros y Board", "Members & Board"), inMem], [xx("Sin registro", "Walk-ins"), +r.walkin || 0]], wMax = Math.max.apply(null, who.map(function (w) { return w[1]; }).concat([1]));
+      var hl = [];
+      if (rate != null) hl.push("<b>" + rate + "%</b> " + xx("de los registrados asistieron", "of registrants attended") + ((+r.cancelled || 0) === 0 ? xx(", sin ninguna cancelación.", ", with no cancellations.") : "."));
+      if (inGue) hl.push("<b>" + nf(inGue) + "</b> " + xx("invitados que aún no son miembros estuvieron presentes: la mayor oportunidad de crecimiento del evento.", "guests who are not yet members attended — the event's largest growth opportunity."));
+      if (Object.keys(ch).length) hl.push("<b>" + nf(Object.keys(ch).length) + "</b> " + xx("iglesias de ", "churches from ") + nf(cities.length) + xx(" ciudades estuvieron representadas", " cities were represented") + (topC[0] ? xx("; la mayor presencia fue de ", "; the strongest turnout came from ") + esc(topC[0].city) + " (" + nf(topC[0].n) + ")." : "."));
+      var nx = [];
+      if (inGue) nx.push(xx("Enviar información de membresía a los ", "Send membership information to the ") + nf(inGue) + xx(" invitados que asistieron.", " guests who attended."));
+      if (+r.no_show) nx.push(xx("Mensaje de seguimiento a los ", "Follow up with the ") + nf(r.no_show) + xx(" registrados que no llegaron.", " registrants who did not attend."));
+      if (+r.walkin) nx.push(xx("Completar los datos de las ", "Complete contact details for the ") + nf(r.walkin) + xx(" personas que llegaron sin registro.", " walk-in guests."));
+      nx.push(closed ? xx("Presentar el análisis de las evaluaciones.", "Present the feedback analysis.") : xx("Presentar el análisis de las evaluaciones después del ", "Present the feedback analysis after ") + esc(fd(closeD).replace(/^[^,]+,\s*/, "")) + ".");
       var html =
         '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">' + xx("← Volver", "← Back") + '</button><span>' + xx("Vista para imprimir · tamaño carta", "Print view · letter size") + '</span><button type="button" class="xr-b" data-x="print">' + xx("Imprimir o guardar PDF", "Print or save as PDF") + "</button></div>" +
         '<article class="xr">' +
-        '<div class="xr-h"><img src="images/logo.png" alt="Kingdom Alliance International"><div><small>' + xx("Reporte del evento", "Event report") + "</small><p>" + xx("Preparado el ", "Prepared ") + esc(fd(nowS)) + "</p></div></div>" +
-        '<section class="xr-t"><h1>' + esc(ttl(e)) + "</h1><p>" + esc(fd(e.starts_at)) + (e.venue ? " · " + esc(e.venue) : "") + (e.address ? ", " + esc(String(e.address).split(",").slice(-2).join(",").trim()) : "") + "</p></section>" +
-        '<section class="xr-kpis">' +
+        '<div class="xr-hero"><div class="xr-top"><img src="images/logo-white.png" alt="Kingdom Alliance International"><span>' + xx("Reporte del evento", "Event report") + "</span></div>" +
+          '<div class="xr-hm"><div class="xr-ht"><h1>' + esc(ttl(e)) + "</h1><p>" + esc(fd(e.starts_at)) + (e.venue ? '<i></i>' + esc(e.venue) : "") + (e.address ? ", " + esc(String(e.address).split(",").slice(-2, -1).join("").trim()) : "") + "</p></div>" +
+          '<div class="xr-rate">' + ring(rate) + '<div><b>' + (rate == null ? "—" : rate + "%") + "</b><small>" + xx("Tasa de asistencia", "Attendance rate") + "</small></div></div></div></div>" +
+        '<div class="xr-kpis">' +
           kpi(xx("Registrados", "Registered"), nf(r.registered), nf(groups) + xx(" registros", " registrations")) +
-          kpi(xx("Asistencia total", "Total attendance"), nf(r.total_on_site), nf(r.arrived) + xx(" registrados + ", " registered + ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
-          kpi(xx("Tasa de asistencia", "Attendance rate"), rate == null ? "—" : rate + "%", xx("de los que no cancelaron", "of confirmed registrants"), "hl") +
+          kpi(xx("Asistentes", "Attendees"), nf(r.total_on_site), nf(r.arrived) + xx(" registrados · ", " registered · ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
+          kpi(xx("Invitados nuevos", "Guests"), nf(inGue), xx("no miembros presentes", "non-members in attendance")) +
           kpi(xx("Iglesias", "Churches"), nf(Object.keys(ch).length), nf(cities.length) + xx(" ciudades", " cities")) +
-        "</section>" +
-        '<section class="xr-g2"><div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-seg"><i class="a" style="width:' + segW(r.arrived) + '%"></i><i class="n" style="width:' + segW(r.no_show) + '%"></i><i class="c" style="width:' + segW(r.cancelled) + '%"></i></div>' +
-          '<table class="xr-tb">' + row('<em class="d a"></em>' + xx("Llegaron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + row('<em class="d n"></em>' + xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + row('<em class="d c"></em>' + xx("Cancelaron con aviso", "Cancelled in advance"), nf(r.cancelled), pc(r.cancelled, r.registered)) + row(xx("Llegaron sin registro", "Walk-ins"), nf(r.walkin), "") + row(xx("Adultos · menores en el lugar", "Adults · minors on site"), nf(r.adults_on_site) + " · " + nf(r.minors_on_site), "") + "</table></div>" +
-          '<div class="xr-c"><h2>' + xx("Perfil de los asistentes", "Audience profile") + '</h2><table class="xr-tb">' +
-          row(xx("Board de KAI", "KAI Board"), nf(brd), xx("registrados", "registered")) + row(xx("Miembros de KAI", "KAI members"), nf(mem), xx("registrados", "registered")) + row(xx("Invitados (no miembros)", "Guests (non-members)"), nf(gue), xx("registrados", "registered")) +
-          row(xx("Matrimonios", "Couples"), nf(couples), xx("registros de dos personas", "two-person registrations")) + row(xx("Miembros que llegaron", "Members who attended"), nf(inMem), "") + row(xx("Invitados que llegaron", "Guests who attended"), nf(inGue), xx("prospectos de membresía", "membership prospects")) + "</table></div></section>" +
-        '<section class="xr-g2"><div class="xr-c"><h2>' + xx("Alcance geográfico", "Geographic reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">' + xx("y ", "and ") + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
-          '<div class="xr-c"><h2>' + xx("Equipo y comunicación", "Team and communications") + '</h2><table class="xr-tb">' +
-          row(xx("Equipo de servicio", "Service team"), nf(nStaff), Object.keys(roles).slice(0, 3).map(esc).join(" · ")) +
-          row(xx("Confirmaciones enviadas", "Confirmations sent"), nf(mailed), xx("correos con boleto y QR", "emails with ticket and QR")) +
-          row(xx("Evaluaciones enviadas", "Evaluations sent"), nf(evSent), xx("Board y asistentes", "Board and attendees")) +
-          row(xx("Respuestas recibidas", "Responses received"), nf(evIn), evSent ? pc(evIn, evSent) + xx(" de respuesta", " response rate") : "") +
-          row(xx("Interesados en membresía", "Interested in membership"), nf(leads), xx("pidieron información", "requested information")) + "</table></div></section>" +
-        '<section class="xr-note"><b>' + (closed ? xx("Evaluación cerrada.", "Feedback period closed.") : xx("Evaluación en curso.", "Feedback period in progress.")) + "</b> " +
-          (closed ? xx("El análisis de las respuestas se presentará en un reporte por separado.", "A full analysis of the responses will be presented in a separate report.")
-            : xx("Las evaluaciones se reciben hasta el ", "Responses are accepted through ") + esc(fd(closeD)) + xx(". Después de esa fecha se presentará un reporte con el análisis completo de las respuestas.", ". A complete analysis of the feedback will be presented after that date.")) + "</section>" +
-        '<div class="xr-f"><span>Kingdom Alliance International · kaie44.org</span><span>' + xx("Uso interno", "For internal use") + "</span></div></article>";
+        "</div>" +
+        '<div class="xr-hl"><h2>' + xx("Puntos clave", "Highlights") + "</h2><ul>" + hl.map(function (h) { return "<li>" + h + "</li>"; }).join("") + "</ul></div>" +
+        '<div class="xr-g2"><div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-seg"><i class="a" style="width:' + segW(r.arrived) + '%"></i><i class="n" style="width:' + segW(r.no_show) + '%"></i><i class="c" style="width:' + segW(r.cancelled) + '%"></i></div>' +
+          '<table class="xr-tb">' + row('<em class="d a"></em>' + xx("Asistieron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + row('<em class="d n"></em>' + xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + row('<em class="d c"></em>' + xx("Cancelaron con aviso", "Cancelled in advance"), nf(r.cancelled), pc(r.cancelled, r.registered)) + row(xx("Llegaron sin registro", "Walk-ins"), nf(r.walkin), "") + "</table>" +
+          '<h2 class="sp">' + xx("Quiénes asistieron", "Who attended") + "</h2>" + who.map(function (w) { return '<div class="xr-hb"><span>' + w[0] + '</span><i><b style="width:' + (100 * w[1] / wMax) + '%"></b></i><em>' + nf(w[1]) + "</em></div>"; }).join("") + "</div>" +
+          '<div class="xr-c"><h2>' + xx("Alcance geográfico", "Geographic reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb g"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">' + xx("y ", "and ") + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') +
+          '<h2 class="sp">' + xx("Equipo y comunicación", "Team and communications") + '</h2><table class="xr-tb">' +
+          row(xx("Equipo de servicio", "Service team"), nf(nStaff), xx("personas", "people")) +
+          row(xx("Confirmaciones enviadas", "Confirmations sent"), nf(mailed), xx("con boleto y QR", "with ticket and QR")) +
+          row(xx("Evaluaciones enviadas", "Feedback surveys sent"), nf(evSent), "") +
+          row(xx("Respuestas recibidas", "Responses received"), nf(evIn), evSent ? pc(evIn, evSent) : "") + "</table></div></div>" +
+        '<div class="xr-nx"><div><h2>' + xx("Próximos pasos", "Next steps") + "</h2><ol>" + nx.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ol></div>" +
+          '<p class="xr-note"><b>' + (closed ? xx("Evaluación cerrada.", "Feedback period closed.") : xx("Evaluación abierta hasta el ", "Feedback open through ") + esc(fd(closeD).replace(/^[^,]+,\s*/, "")) + ".") + "</b> " + xx("El análisis completo se presentará en un reporte por separado.", "A complete analysis will follow in a separate report.") + "</p></div>" +
+        '<div class="xr-f"><span>Kingdom Alliance International</span><span>' + xx("Preparado el ", "Prepared ") + esc(fd(nowS).replace(/^[^,]+,\s*/, "")) + "</span><span>" + xx("Uso interno", "For internal use") + "</span></div></article>";
       wrap.innerHTML = html;
       wrap.querySelector('[data-x="close"]').onclick = close;
       wrap.querySelector('[data-x="print"]').onclick = function () { var t0 = document.title; document.title = xx("Reporte · ", "Report · ") + ttl(e); window.print(); setTimeout(function () { document.title = t0; }, 500); };
