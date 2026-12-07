@@ -253,8 +253,8 @@
   function photoSms(l, ev) {
     var first = String(l.name || "").split(" ")[0], by = (K.me && K.me().name) || "";
     return l.lang === "en"
-      ? "Hi " + first + ", here is the link to upload your photos from " + ev + ": " + l.url + " Thank you!" + (by ? " — " + by + ", KAI" : "")
-      : "Hola " + first + ", le comparto el enlace para subir sus fotografías de " + ev + ": " + l.url + " ¡Gracias!" + (by ? " — " + by + ", KAI" : "");
+      ? "Hi " + first + ",\n\nHere is the link to upload your photos from " + ev + ":\n\n" + l.url + "\n\nThank you!" + (by ? "\n" + by + " · KAI" : "")
+      : "Hola " + first + ",\n\nLe comparto el enlace para subir sus fotografías de " + ev + ":\n\n" + l.url + "\n\n¡Gracias!" + (by ? "\n" + by + " · KAI" : "");
   }
   function copyTxt(t) { try { if (navigator.clipboard) return navigator.clipboard.writeText(t); } catch (z) {} var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (z) {} a.remove(); return Promise.resolve(); }
   function photosTab(x) {
@@ -301,7 +301,7 @@
         if (READY && READY.url) {
           var msg = photoSms(READY, READY.ev || ttl(e));
           $("#pf-ready", bd).innerHTML = '<div class="pf-ready"><b>✓ ' + xx("Correo enviado a ", "Email sent to ") + esc(READY.email) + "</b><p>" + xx("Mándele también el enlace por <b>mensaje de texto</b>: casi todos contestan más rápido un texto que un correo, y a veces el correo cae en spam.", "Also send the link by <b>text message</b>: most people answer a text faster than an email, and email sometimes lands in spam.") + "</p>" +
-            '<textarea class="st-in" readonly rows="4">' + esc(msg) + '</textarea><div class="pf-rb"><button type="button" class="btn navy sm" id="pf-cpy">' + xx("Copiar mensaje", "Copy message") + '</button><a class="btn ol sm" href="sms:?&body=' + encodeURIComponent(msg) + '">' + xx("Abrir en Mensajes", "Open in Messages") + "</a></div></div>";
+            '<textarea class="st-in" readonly rows="8">' + esc(msg) + '</textarea><div class="pf-rb"><button type="button" class="btn navy sm" id="pf-cpy">' + xx("Copiar mensaje", "Copy message") + '</button><a class="btn ol sm" href="sms:?&body=' + encodeURIComponent(msg) + '">' + xx("Abrir en Mensajes", "Open in Messages") + "</a></div></div>";
           $("#pf-cpy", bd).onclick = function () { var bt = this; copyTxt(msg).then(function () { bt.textContent = xx("✓ Copiado", "✓ Copied"); }); };
           READY = null;
         }
