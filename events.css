@@ -426,8 +426,7 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .xr section{border-radius:16px}
 .xr h2{margin:0 0 10px;font:700 7pt Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7a8499}
 /* encabezado */
-.xr-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:.3in .36in;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#24488f 0%,rgba(36,72,143,0) 55%),linear-gradient(135deg,#071431 0%,#0b1f4b 60%,#12316e 100%)}
-.xr-hero:before{content:"";position:absolute;right:-60px;bottom:-90px;width:260px;height:260px;border-radius:50%;border:1px solid rgba(227,191,99,.18)}
+.xr-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:.3in .36in;color:#fff;background:#0b1f4b}
 .xr-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .xr-top img{height:34px;width:auto}
 .xr-top span{padding:4px 10px;border:1px solid rgba(227,191,99,.45);border-radius:99px;font:700 6.5pt Inter,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e3bf63}
