@@ -779,7 +779,7 @@
       var ev = pick(x.title, x.title_en), first = String(x.name || "").split(" ")[0], FILES = [];
       put(head(esc(ev), esc(cap(fdate(x.starts_at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))) + (x.venue ? " · " + esc(x.venue) : "")) +
         '<div class="fp-b"><p class="fp-hi">' + T("Estimado(a) ", "Dear ") + esc(first) + T(": gracias por compartir sus fotografías. Se guardan directamente en el archivo del equipo de Kingdom Alliance International.", ", thank you for sharing your photographs. They are saved directly to the Kingdom Alliance International team archive.") + "</p>" +
-        (x.photos ? '<p class="fp-prev">✓ ' + T("Ha compartido ", "You have shared ") + x.photos + T(" fotografías. Puede agregar más cuando quiera.", " photographs. You can add more anytime.") + "</p>" : "") +
+        (x.photos ? '<p class="fp-prev">✓ ' + T("Ha compartido ", "You have shared ") + x.photos + (x.photos === 1 ? T(" fotografía", " photograph") : T(" fotografías", " photographs")) + T(". Puede agregar más cuando quiera.", ". You can add more anytime.") + "</p>" : "") +
         '<label class="fp-drop" id="fp-drop"><input type="file" id="fp-in" accept="image/*,.heic,.heif" multiple hidden><b>' + T("Seleccionar fotografías", "Select photographs") + "</b><span>" + T("Hasta 50 a la vez", "Up to 50 at a time") + "</span></label>" +
         '<div class="fp-grid" id="fp-grid"></div><div class="fp-bar" id="fp-bar" hidden><i></i></div><p class="fp-st" id="fp-st"></p>' +
         '<button class="fp-go" id="fp-go" hidden></button>' +
