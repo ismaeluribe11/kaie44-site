@@ -81,6 +81,20 @@ async function eventMeta(key, L, checkin) {
   return { title, desc: bits.filter(Boolean).join(" · "), img, dims: !e.photo_url };
 }
 
+// Fotos del evento: enlace del fotógrafo (/fotos/<token>) y pestaña Fotos del panel (/staff/event/<id>/photos)
+async function photoMeta(kind, key, L) {
+  const e = kind === "token" ? await rpc("photo_link_get", { p_token: key }) : await rpc("ev_card_by_id", { p_id: key });
+  if (!e || !e.title) return null;
+  const title = (L === "en" ? e.title_en || e.title : e.title || e.title_en) || "KAI";
+  const img = e.photo_url ? (/^https?:/.test(e.photo_url) ? e.photo_url : `${SITE}/${e.photo_url.replace(/^\//, "")}`) : `${SITE}/images/og/events-${L}.jpg`;
+  const d = new Intl.DateTimeFormat(L === "es" ? "es-MX" : "en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Los_Angeles" }).format(new Date(e.starts_at));
+  return kind === "token"
+    ? { title: (L === "es" ? "Comparta sus fotografías · " : "Share your photographs · ") + title,
+        desc: [d, e.venue, L === "es" ? "Enlace personal para subir sus fotos del evento. No necesita crear una cuenta." : "Personal link to upload your photos from the event. No account needed."].filter(Boolean).join(" · "), img, dims: !e.photo_url }
+    : { title: (L === "es" ? "Fotos del evento · " : "Event photos · ") + title,
+        desc: [d, L === "es" ? "Panel del equipo de KAI: suba sus fotografías e invite a sus fotógrafos." : "KAI team panel: upload your photographs and invite your photographers."].filter(Boolean).join(" · "), img, dims: !e.photo_url };
+}
+
 export default async (request, context) => {
   const res = await context.next();
   if (!BOT.test(request.headers.get("user-agent") || "")) return res;
@@ -94,9 +108,11 @@ export default async (request, context) => {
   try {
     if ((parts[0] === "events" || parts[0] === "ev") && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L);
     if (parts[0] === "checkin" && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L, true);
+    if (parts[0] === "fotos" && parts[1]) meta = await photoMeta("token", parts[1], L);
+    if (parts[0] === "staff" && parts[1] === "event" && /^[0-9a-f-]{36}$/i.test(parts[2] || "") && parts[3] === "photos") meta = await photoMeta("id", parts[2], L);
   } catch (_) { /* si Supabase no responde, se usa la tarjeta de Eventos */ }
   if (!meta) {
-    if (parts[0] === "checkin") return res;
+    if (parts[0] === "checkin" || parts[0] === "fotos" || parts[0] === "staff") return res;
     const k = parts[0] === "ev" ? "events" : (PAGES[parts[0]] ? parts[0] : (parts[0] ? null : "home"));
     if (!k) return res;
     const [t, d] = PAGES[k][L];
@@ -118,5 +134,5 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/checkin/*"],
+  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/checkin/*", "/fotos/*", "/staff/event/*"],
 };
