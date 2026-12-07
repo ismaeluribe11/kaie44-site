@@ -717,7 +717,7 @@
   /* ================= FOTOS DEL EVENTO (#/fotos/TOKEN) =================
      Las fotos van directo al Google Drive de KAI por medio de un programa de Google (Apps Script).
      Supabase solo dice quién puede subir (enlace del fotógrafo o sesión del panel). */
-  var PHOTO_API = "";   // URL del programa de Google (se llena al instalarlo)
+  var PHOTO_API = "https://script.google.com/macros/s/AKfycbxiOQsBBrbNqFeYe1oxOifgHhTv7d9t8BZmft3NDRZCG4h_S6ODgFghQuB955QmQok1-w/exec";   // Programa de Google "KAI · Fotos de eventos" (cuenta ismauribe@gmail.com) → Drive: KAI / Event Pics
   var PH = {
     api: function () { return PHOTO_API; },
     // Achica la foto (lado mayor 2560 px, JPG) para que suba rápido; si el navegador no la puede leer, se manda tal cual
