@@ -254,7 +254,7 @@
       var mailed = 0, inMem = 0, inGue = 0, groups = 0;
       G.forEach(function (g) { if (!g.walkin) groups++; (g.people || []).filter(function (p) { return p.status === "active"; }).forEach(function (p) { if (p.mailed) mailed++; if (p.in && !g.walkin) { if (p.member || p.board) inMem++; else inGue++; } }); });
       var exp = (+r.registered || 0) - (+r.cancelled || 0), rate = exp ? Math.round(100 * (+r.arrived || 0) / exp) : null;
-      var cities = r.cities || [], ch = {}; G.forEach(function (g) { if (g.church && !g.walkin) ch[g.church.toLowerCase().trim()] = 1; });
+      var cities = (function () { var m = {}, o = []; (r.cities || []).forEach(function (c) { var nm = String(c.city || "").split(",")[0].trim().toLowerCase().replace(/\s+/g, " ").replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); }); if (!nm) return; if (!m[nm]) { m[nm] = { city: nm, n: 0 }; o.push(m[nm]); } m[nm].n += +c.n || 0; }); return o.sort(function (a, b) { return b.n - a.n; }); })(), ch = {}; G.forEach(function (g) { if (g.church && !g.walkin) ch[g.church.toLowerCase().trim()] = 1; });
       var nCh = Object.keys(ch).length, staff = {}; (x.staff || []).forEach(function (s2) { staff[s2.name] = 1; });
       var nStaff = Object.keys(staff).length, nInv = INV ? Object.keys(INV).length : 0;
       var evSent = (+ev.sent || 0) + (+att.sent || 0), evIn = (+ev.n || 0) + (+att.n || 0), closed = ev.closed || nowS > closeD;
@@ -284,9 +284,9 @@
       if (rate != null) hl.push("<b>" + rate + "%</b> " + xx("de los registrados asistió", "of registrants attended") + ((+r.cancelled || 0) === 0 ? xx(", sin cancelaciones.", ", with no cancellations.") : "."));
       if (AP && AP.n) hl.push("<b>" + nf(AP.n) + "</b> " + xx("aplicaciones de membresía nuevas", "new membership applications") + (AP.paid ? xx("; ", "; ") + nf(AP.paid) + xx(" ya pagaron.", " already paid.") : "."));
       if (inGue) hl.push("<b>" + nf(inGue) + "</b> " + xx("invitados no miembros asistieron: la mayor oportunidad de crecimiento.", "non-member guests attended — the largest growth opportunity."));
-      if (nCh) hl.push("<b>" + nf(nCh) + "</b> " + xx("iglesias de ", "churches from ") + nf(cities.length) + xx(" ciudades", " cities") + (topC[0] ? xx("; la mayor presencia fue de ", "; strongest turnout from ") + esc(topC[0].city.replace(/, [A-Z]{2}$/, "")) + "." : "."));
+      if (nCh) hl.push("<b>" + nf(nCh) + "</b> " + xx("iglesias de ", "churches from ") + nf(cities.length) + xx(" ciudades", " cities") + (topC[0] ? xx("; la mayor presencia fue de ", "; strongest turnout from ") + esc(topC[0].city) + "." : "."));
       var nx = [];
-      if (AP && AP.n > AP.paid) nx.push(xx("Acompañar a ", "Follow up with ") + nf(AP.n - AP.paid) + xx(" aplicante(s) con pago pendiente.", " applicant(s) with payment pending."));
+      if (AP && AP.n > AP.paid) nx.push(AP.n - AP.paid === 1 ? xx("Acompañar al aplicante con pago pendiente.", "Follow up with the applicant whose payment is pending.") : xx("Acompañar a los ", "Follow up with the ") + nf(AP.n - AP.paid) + xx(" aplicantes con pago pendiente.", " applicants whose payment is pending."));
       if (AP && AP.n) nx.push(xx("Programar las conversaciones de bienvenida con los nuevos aplicantes.", "Schedule welcome conversations with the new applicants."));
       if (inGue) nx.push(xx("Seguimiento personal a los invitados que aún no aplican.", "Personal follow-up with guests who have not applied yet."));
       if (+r.no_show) nx.push(xx("Mensaje a los ", "Reach out to the ") + nf(r.no_show) + xx(" registrados que no llegaron.", " registrants who did not attend."));
@@ -306,7 +306,7 @@
         '<section class="xr-g3">' +
           '<div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-dw">' + donut([[+r.arrived || 0, "#0b1f4b"], [+r.no_show || 0, "#d8b45c"], [+r.cancelled || 0, "#c3cad6"]]) + "<div><b>" + nf(r.arrived) + "</b><span>" + xx("de ", "of ") + nf(r.registered) + "</span></div></div>" +
             '<ul class="xr-lg">' + li("#0b1f4b", xx("Llegaron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + li("#d8b45c", xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + li("#c3cad6", xx("Cancelaron", "Cancelled"), nf(r.cancelled), pc(r.cancelled, r.registered)) + li("transparent", xx("Sin registro", "Walk-ins"), "+" + nf(r.walkin), "") + "</ul></div>" +
-          '<div class="xr-c"><h2>' + xx("Alcance", "Reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city.replace(/, [A-Z]{2}$/, "")) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">+' + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
+          '<div class="xr-c"><h2>' + xx("Alcance", "Reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">+' + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
           '<div class="xr-c"><h2>' + xx("Equipo y comunicación", "Team & outreach") + '</h2><ul class="xr-st">' +
             st(xx("Equipo de servicio", "Service team"), nf(nStaff)) +
             st(xx("Confirmaciones con boleto", "Ticket confirmations"), nf(mailed)) +
