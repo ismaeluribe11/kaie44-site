@@ -214,67 +214,112 @@
   }
 
   /* Reporte ejecutivo de una hoja (para el presidente del evento): se imprime o se guarda como PDF. */
+  // Reporte ejecutivo (v3): una hoja moderna para el presidente del evento.
+  // Aplicaciones de prueba que no se cuentan (Ismael y María Uribe).
+  var XR_TEST = ["ismael uribe", "maria uribe"];
+  function xrApps(e, closeD) {
+    var norm = function (s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); };
+    var day = function (d) { try { return new Date(d).toLocaleDateString("en-CA", { timeZone: TZ }); } catch (z) { return ""; } };
+    var d0 = day(e.starts_at), d1 = day(closeD), all = [];
+    function page(n) {
+      return K.rpc("staff_apps", { p_status: null, p_q: null, p_offset: n * 25 }).then(function (r) {
+        var rows = (r && r.rows) || []; all = all.concat(rows);
+        var older = rows.some(function (a) { return day(a.created_at) < d0; });
+        return rows.length === 25 && !older && n < 7 ? page(n + 1) : all;
+      });
+    }
+    return page(0).then(function (rows) {
+      var L = rows.filter(function (a) { var d = day(a.created_at), nm = norm((a.first_name || "") + " " + (a.last_name || "")), cn = norm(a.cred_name); return d >= d0 && d <= d1 && XR_TEST.indexOf(nm) < 0 && !XR_TEST.some(function (t) { return cn.indexOf(t) >= 0; }); });
+      var nos = {}; L.forEach(function (a) { nos[a.app_no] = 1; });
+      var pair = L.filter(function (a) { return (a.spouse || []).some(function (s) { return nos[s.app_no]; }); }).length;
+      return Promise.all(L.map(function (a) { return K.rpc("staff_prepay_get", { p_app: a.id }).catch(function () { return null; }); })).then(function (P) {
+        var paid = 0, amt = 0;
+        L.forEach(function (a, i) { var p = P[i]; if (p || a.status === "approved" && a.paid) { paid++; amt += +(p ? p.amount : a.fee) || 0; } });
+        return { n: L.length, same: L.filter(function (a) { return day(a.created_at) === d0; }).length, couples: Math.floor(pair / 2), paid: paid, amt: amt };
+      });
+    });
+  }
   function brief(x) {
     var e = x.event, nowS = new Date();
     var wrap = document.createElement("div"); wrap.className = "xr-wrap"; wrap.innerHTML = '<div class="xr-bar"><span>' + xx("Preparando el reporte…", "Preparing the report…") + "</span></div>";
     document.body.appendChild(wrap); document.documentElement.classList.add("xr-open");
     function close() { wrap.remove(); document.documentElement.classList.remove("xr-open"); }
-    Promise.all([K.rpc("ev_report", { p_id: e.id }), K.rpc("ev_staff_regs", { p_id: e.id }), K.rpc("ev_eval_results", { p_id: e.id }).catch(function () { return null; })]).then(function (res) {
-      var r = res[0] || {}, G = res[1] || [], ev = res[2] || {}, att = ev.att || {};
+    var closeD = new Date(new Date(e.starts_at).getTime() + 7 * 864e5);
+    Promise.all([K.rpc("ev_report", { p_id: e.id }), K.rpc("ev_staff_regs", { p_id: e.id }), K.rpc("ev_eval_results", { p_id: e.id }).catch(function () { return null; }),
+      K.rpc("ev_staff_invited", { p_event: e.id }).catch(function () { return null; }), xrApps(e, closeD).catch(function () { return null; })]).then(function (res) {
+      var r = res[0] || {}, G = res[1] || [], ev = res[2] || {}, att = ev.att || {}, INV = res[3], AP = res[4];
       var nf = function (n) { return (+n || 0).toLocaleString(xx("es-US", "en-US")); };
+      var usd = function (n) { return "$" + (+n || 0).toLocaleString("en-US"); };
       var pc = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "—"; };
-      var people = [], mem = 0, brd = 0, gue = 0, mailed = 0, inMem = 0, inGue = 0, groups = 0, couples = 0;
-      G.forEach(function (g) { if (!g.walkin) groups++; var act = (g.people || []).filter(function (p) { return p.status === "active"; }); if (!g.walkin && act.length === 2) couples++;
-        act.forEach(function (p) { people.push(p); if (p.board) brd++; else if (p.member) mem++; else gue++; if (p.mailed) mailed++; if (p.in) { if (p.member || p.board) inMem++; else inGue++; } }); });
+      var mailed = 0, inMem = 0, inGue = 0, groups = 0;
+      G.forEach(function (g) { if (!g.walkin) groups++; (g.people || []).filter(function (p) { return p.status === "active"; }).forEach(function (p) { if (p.mailed) mailed++; if (p.in && !g.walkin) { if (p.member || p.board) inMem++; else inGue++; } }); });
       var exp = (+r.registered || 0) - (+r.cancelled || 0), rate = exp ? Math.round(100 * (+r.arrived || 0) / exp) : null;
       var cities = r.cities || [], ch = {}; G.forEach(function (g) { if (g.church && !g.walkin) ch[g.church.toLowerCase().trim()] = 1; });
-      var staff = {}, roles = {}; (x.staff || []).forEach(function (s2) { staff[s2.name] = 1; roles[s2.task] = (roles[s2.task] || 0) + 1; });
-      var nStaff = Object.keys(staff).length;
-      var evSent = (+ev.sent || 0) + (+att.sent || 0), evIn = (+ev.n || 0) + (+att.n || 0);
-      var closeD = new Date(new Date(e.starts_at).getTime() + 7 * 864e5), closed = ev.closed || nowS > closeD;
-      var dOpt = { weekday: "long", month: "long", day: "numeric", year: "numeric" };
-      var fd = function (d) { try { return new Date(d).toLocaleDateString(xx("es-US", "en-US"), Object.assign({ timeZone: TZ }, dOpt)); } catch (z) { return ""; } };
+      var nCh = Object.keys(ch).length, staff = {}; (x.staff || []).forEach(function (s2) { staff[s2.name] = 1; });
+      var nStaff = Object.keys(staff).length, nInv = INV ? Object.keys(INV).length : 0;
+      var evSent = (+ev.sent || 0) + (+att.sent || 0), evIn = (+ev.n || 0) + (+att.n || 0), closed = ev.closed || nowS > closeD;
+      var fd = function (d, o) { try { return new Date(d).toLocaleDateString(xx("es-US", "en-US"), Object.assign({ timeZone: TZ }, o || { weekday: "long", month: "long", day: "numeric", year: "numeric" })); } catch (z) { return ""; } };
+      var short = function (d) { return fd(d, { month: "long", day: "numeric" }); };
       var topC = cities.slice(0, 6), cMax = Math.max.apply(null, topC.map(function (c) { return c.n; }).concat([1]));
-      var leads = (att.leads || []).length;
-      var segW = function (n) { return Math.max(0, 100 * (+n || 0) / Math.max(1, +r.registered || 0)); };
-      var kpi = function (l, v, s3, cls) { return '<div class="xr-k' + (cls ? " " + cls : "") + '"><small>' + l + "</small><b>" + v + "</b><span>" + s3 + "</span></div>"; };
-      var row = function (l, v, s3) { return "<tr><td>" + l + "</td><td>" + v + "</td><td>" + (s3 || "") + "</td></tr>"; };
-      var ring = function (pct) { var R = 54, C = 2 * Math.PI * R, v = Math.max(0, Math.min(100, pct || 0)); return '<svg viewBox="0 0 140 140" class="xr-ring" aria-label="' + v + '%"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="#E3BF63" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * v / 100).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 70 70)"/></svg>'; };
-      var who = [[xx("Invitados", "Guests"), inGue], [xx("Miembros y Board", "Members & Board"), inMem], [xx("Sin registro", "Walk-ins"), +r.walkin || 0]], wMax = Math.max.apply(null, who.map(function (w) { return w[1]; }).concat([1]));
+      var city = e.address ? String(e.address).split(",").slice(-2, -1).join("").trim() : "";
+      var ring = function (pct) { var R = 52, C = 2 * Math.PI * R, v = Math.max(0, Math.min(100, pct || 0)); return '<svg viewBox="0 0 132 132" class="xr-ring"><circle cx="66" cy="66" r="' + R + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="66" cy="66" r="' + R + '" fill="none" stroke="url(#xrg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * v / 100).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 66 66)"/><defs><linearGradient id="xrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D98B"/><stop offset="1" stop-color="#C99A3B"/></linearGradient></defs></svg>'; };
+      var donut = function (parts) { var R = 40, C = 2 * Math.PI * R, tot = parts.reduce(function (s, p) { return s + p[0]; }, 0) || 1, off = 0; return '<svg viewBox="0 0 100 100" class="xr-dn"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="#eef1f6" stroke-width="13"/>' + parts.map(function (p) { var L = C * p[0] / tot, s = '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + p[1] + '" stroke-width="13" stroke-dasharray="' + L.toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 50 50)"/>'; off += L; return p[0] ? s : ""; }).join("") + "</svg>"; };
+      var kpi = function (l, v, s3) { return '<div class="xr-k"><small>' + l + "</small><b>" + v + "</b><span>" + s3 + "</span></div>"; };
+      var li = function (c, l, v, s3) { return '<li><i style="background:' + c + '"></i><span>' + l + "</span><b>" + v + "</b>" + (s3 != null ? "<em>" + s3 + "</em>" : "") + "</li>"; };
+      var st = function (l, v, s3) { return "<li><span>" + l + "</span><b>" + v + "</b>" + (s3 ? "<em>" + s3 + "</em>" : "") + "</li>"; };
+      var ok = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#0b1f4b"/><path d="M4.6 8.3l2.2 2.1 4.6-4.8" fill="none" stroke="#E3BF63" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      // Crecimiento de membresía
+      var mem = "";
+      if (AP) {
+        var fun = [[xx("Invitados presentes", "Guests in attendance"), inGue], [xx("Invitaciones a membresía", "Membership invitations"), nInv], [xx("Aplicaciones", "Applications"), AP.n], [xx("Pagaron su membresía", "Paid membership"), AP.paid]].filter(function (f, i) { return i !== 1 || INV; });
+        var fMax = Math.max.apply(null, fun.map(function (f) { return f[1]; }).concat([1]));
+        mem = '<section class="xr-mem"><div class="xr-mh"><small>' + xx("Crecimiento de membresía", "Membership growth") + "</small>" +
+          '<div class="xr-big"><b>' + nf(AP.n) + "</b><div><strong>" + (AP.n === 1 ? xx("aplicación de membresía", "membership application") : xx("aplicaciones de membresía", "membership applications")) + "</strong><span>" +
+          [AP.couples ? nf(AP.couples) + (AP.couples === 1 ? xx(" matrimonio pastoral", " pastoral couple") : xx(" matrimonios pastorales", " pastoral couples")) : "", AP.same === AP.n ? xx("llenadas el día del evento", "submitted the day of the event") : nf(AP.same) + xx(" el día del evento", " on the day of the event")].filter(Boolean).join(" · ") + "</span></div></div>" +
+          '<div class="xr-paid"><div><b>' + nf(AP.paid) + "</b><span>" + xx("ya pagaron", "already paid") + "</span></div><div><b>" + usd(AP.amt) + "</b><span>" + xx("recibido", "received") + "</span></div><div><b>" + nf(Math.max(0, AP.n - AP.paid)) + "</b><span>" + xx("pago pendiente", "payment pending") + "</span></div></div></div>" +
+          '<div class="xr-fun"><small>' + xx("Del evento a la membresía", "From event to membership") + "</small>" + fun.map(function (f, i) { return '<div class="xr-fr' + (i >= fun.length - 2 ? " hi" : "") + '"><span>' + f[0] + '</span><i><b style="width:' + Math.max(3, 100 * f[1] / fMax) + '%"></b></i><em>' + nf(f[1]) + "</em></div>"; }).join("") +
+          '<ul class="xr-ntf">' + "<li>" + ok + xx("Confirmación de aplicación enviada", "Application confirmation sent") + " <b>" + nf(AP.n) + "/" + nf(AP.n) + "</b></li><li>" + ok + xx("Bienvenida y acceso a la app enviados", "Welcome and app access sent") + " <b>" + nf(AP.paid) + "/" + nf(AP.paid) + "</b></li></ul></div></section>";
+      }
       var hl = [];
-      if (rate != null) hl.push("<b>" + rate + "%</b> " + xx("de los registrados asistieron", "of registrants attended") + ((+r.cancelled || 0) === 0 ? xx(", sin ninguna cancelación.", ", with no cancellations.") : "."));
-      if (inGue) hl.push("<b>" + nf(inGue) + "</b> " + xx("invitados que aún no son miembros estuvieron presentes: la mayor oportunidad de crecimiento del evento.", "guests who are not yet members attended — the event's largest growth opportunity."));
-      if (Object.keys(ch).length) hl.push("<b>" + nf(Object.keys(ch).length) + "</b> " + xx("iglesias de ", "churches from ") + nf(cities.length) + xx(" ciudades estuvieron representadas", " cities were represented") + (topC[0] ? xx("; la mayor presencia fue de ", "; the strongest turnout came from ") + esc(topC[0].city) + " (" + nf(topC[0].n) + ")." : "."));
+      if (rate != null) hl.push("<b>" + rate + "%</b> " + xx("de los registrados asistió", "of registrants attended") + ((+r.cancelled || 0) === 0 ? xx(", sin cancelaciones.", ", with no cancellations.") : "."));
+      if (AP && AP.n) hl.push("<b>" + nf(AP.n) + "</b> " + xx("aplicaciones de membresía nuevas", "new membership applications") + (AP.paid ? xx("; ", "; ") + nf(AP.paid) + xx(" ya pagaron.", " already paid.") : "."));
+      if (inGue) hl.push("<b>" + nf(inGue) + "</b> " + xx("invitados no miembros asistieron: la mayor oportunidad de crecimiento.", "non-member guests attended — the largest growth opportunity."));
+      if (nCh) hl.push("<b>" + nf(nCh) + "</b> " + xx("iglesias de ", "churches from ") + nf(cities.length) + xx(" ciudades", " cities") + (topC[0] ? xx("; la mayor presencia fue de ", "; strongest turnout from ") + esc(topC[0].city.replace(/, [A-Z]{2}$/, "")) + "." : "."));
       var nx = [];
-      if (inGue) nx.push(xx("Enviar información de membresía a los ", "Send membership information to the ") + nf(inGue) + xx(" invitados que asistieron.", " guests who attended."));
-      if (+r.no_show) nx.push(xx("Mensaje de seguimiento a los ", "Follow up with the ") + nf(r.no_show) + xx(" registrados que no llegaron.", " registrants who did not attend."));
-      if (+r.walkin) nx.push(xx("Completar los datos de las ", "Complete contact details for the ") + nf(r.walkin) + xx(" personas que llegaron sin registro.", " walk-in guests."));
-      nx.push(closed ? xx("Presentar el análisis de las evaluaciones.", "Present the feedback analysis.") : xx("Presentar el análisis de las evaluaciones después del ", "Present the feedback analysis after ") + esc(fd(closeD).replace(/^[^,]+,\s*/, "")) + ".");
+      if (AP && AP.n > AP.paid) nx.push(xx("Acompañar a ", "Follow up with ") + nf(AP.n - AP.paid) + xx(" aplicante(s) con pago pendiente.", " applicant(s) with payment pending."));
+      if (AP && AP.n) nx.push(xx("Programar las conversaciones de bienvenida con los nuevos aplicantes.", "Schedule welcome conversations with the new applicants."));
+      if (inGue) nx.push(xx("Seguimiento personal a los invitados que aún no aplican.", "Personal follow-up with guests who have not applied yet."));
+      if (+r.no_show) nx.push(xx("Mensaje a los ", "Reach out to the ") + nf(r.no_show) + xx(" registrados que no llegaron.", " registrants who did not attend."));
+      nx = nx.slice(0, 4);
       var html =
         '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">' + xx("← Volver", "← Back") + '</button><span>' + xx("Vista para imprimir · tamaño carta", "Print view · letter size") + '</span><button type="button" class="xr-b" data-x="print">' + xx("Imprimir o guardar PDF", "Print or save as PDF") + "</button></div>" +
         '<article class="xr">' +
-        '<div class="xr-hero"><div class="xr-top"><img src="images/logo-white.png" alt="Kingdom Alliance International"><span>' + xx("Reporte del evento", "Event report") + "</span></div>" +
-          '<div class="xr-hm"><div class="xr-ht"><h1>' + esc(ttl(e)) + "</h1><p>" + esc(fd(e.starts_at)) + (e.venue ? '<i></i>' + esc(e.venue) : "") + (e.address ? ", " + esc(String(e.address).split(",").slice(-2, -1).join("").trim()) : "") + "</p></div>" +
-          '<div class="xr-rate">' + ring(rate) + '<div><b>' + (rate == null ? "—" : rate + "%") + "</b><small>" + xx("Tasa de asistencia", "Attendance rate") + "</small></div></div></div></div>" +
-        '<div class="xr-kpis">' +
+        '<section class="xr-hero"><div class="xr-ht"><div class="xr-top"><img src="images/logo-white.png" alt="Kingdom Alliance International"><span>' + xx("Reporte del evento", "Event report") + "</span></div>" +
+          "<h1>" + esc(ttl(e)) + '</h1><div class="xr-chips"><span>' + esc(fd(e.starts_at)) + "</span>" + (e.venue ? "<span>" + esc(e.venue) + (city ? " · " + esc(city) : "") + "</span>" : "") + "</div></div>" +
+          '<div class="xr-rate">' + ring(rate) + '<div><b>' + (rate == null ? "—" : rate + "<sup>%</sup>") + "</b><small>" + xx("asistencia", "attendance") + "</small></div></div></section>" +
+        '<section class="xr-kpis">' +
           kpi(xx("Registrados", "Registered"), nf(r.registered), nf(groups) + xx(" registros", " registrations")) +
-          kpi(xx("Asistentes", "Attendees"), nf(r.total_on_site), nf(r.arrived) + xx(" registrados · ", " registered · ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
-          kpi(xx("Invitados nuevos", "Guests"), nf(inGue), xx("no miembros presentes", "non-members in attendance")) +
-          kpi(xx("Iglesias", "Churches"), nf(Object.keys(ch).length), nf(cities.length) + xx(" ciudades", " cities")) +
-        "</div>" +
-        '<div class="xr-hl"><h2>' + xx("Puntos clave", "Highlights") + "</h2><ul>" + hl.map(function (h) { return "<li>" + h + "</li>"; }).join("") + "</ul></div>" +
-        '<div class="xr-g2"><div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-seg"><i class="a" style="width:' + segW(r.arrived) + '%"></i><i class="n" style="width:' + segW(r.no_show) + '%"></i><i class="c" style="width:' + segW(r.cancelled) + '%"></i></div>' +
-          '<table class="xr-tb">' + row('<em class="d a"></em>' + xx("Asistieron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + row('<em class="d n"></em>' + xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + row('<em class="d c"></em>' + xx("Cancelaron con aviso", "Cancelled in advance"), nf(r.cancelled), pc(r.cancelled, r.registered)) + row(xx("Llegaron sin registro", "Walk-ins"), nf(r.walkin), "") + "</table>" +
-          '<h2 class="sp">' + xx("Quiénes asistieron", "Who attended") + "</h2>" + who.map(function (w) { return '<div class="xr-hb"><span>' + w[0] + '</span><i><b style="width:' + (100 * w[1] / wMax) + '%"></b></i><em>' + nf(w[1]) + "</em></div>"; }).join("") + "</div>" +
-          '<div class="xr-c"><h2>' + xx("Alcance geográfico", "Geographic reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb g"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">' + xx("y ", "and ") + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') +
-          '<h2 class="sp">' + xx("Equipo y comunicación", "Team and communications") + '</h2><table class="xr-tb">' +
-          row(xx("Equipo de servicio", "Service team"), nf(nStaff), xx("personas", "people")) +
-          row(xx("Confirmaciones enviadas", "Confirmations sent"), nf(mailed), xx("con boleto y QR", "with ticket and QR")) +
-          row(xx("Evaluaciones enviadas", "Feedback surveys sent"), nf(evSent), "") +
-          row(xx("Respuestas recibidas", "Responses received"), nf(evIn), evSent ? pc(evIn, evSent) : "") + "</table></div></div>" +
-        '<div class="xr-nx"><div><h2>' + xx("Próximos pasos", "Next steps") + "</h2><ol>" + nx.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ol></div>" +
-          '<p class="xr-note"><b>' + (closed ? xx("Evaluación cerrada.", "Feedback period closed.") : xx("Evaluación abierta hasta el ", "Feedback open through ") + esc(fd(closeD).replace(/^[^,]+,\s*/, "")) + ".") + "</b> " + xx("El análisis completo se presentará en un reporte por separado.", "A complete analysis will follow in a separate report.") + "</p></div>" +
-        '<div class="xr-f"><span>Kingdom Alliance International</span><span>' + xx("Preparado el ", "Prepared ") + esc(fd(nowS).replace(/^[^,]+,\s*/, "")) + "</span><span>" + xx("Uso interno", "For internal use") + "</span></div></article>";
+          kpi(xx("Asistentes", "Attendees"), nf(r.total_on_site), nf(r.arrived) + xx(" con registro · ", " registered · ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
+          kpi(xx("Invitados", "Guests"), nf(inGue), xx("no miembros presentes", "non-members present")) +
+          kpi(xx("Iglesias", "Churches"), nf(nCh), nf(cities.length) + xx(" ciudades", " cities")) +
+        "</section>" + mem +
+        '<section class="xr-g3">' +
+          '<div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-dw">' + donut([[+r.arrived || 0, "#0b1f4b"], [+r.no_show || 0, "#d8b45c"], [+r.cancelled || 0, "#c3cad6"]]) + "<div><b>" + nf(r.arrived) + "</b><span>" + xx("de ", "of ") + nf(r.registered) + "</span></div></div>" +
+            '<ul class="xr-lg">' + li("#0b1f4b", xx("Llegaron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + li("#d8b45c", xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + li("#c3cad6", xx("Cancelaron", "Cancelled"), nf(r.cancelled), pc(r.cancelled, r.registered)) + li("transparent", xx("Sin registro", "Walk-ins"), "+" + nf(r.walkin), "") + "</ul></div>" +
+          '<div class="xr-c"><h2>' + xx("Alcance", "Reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city.replace(/, [A-Z]{2}$/, "")) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">+' + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
+          '<div class="xr-c"><h2>' + xx("Equipo y comunicación", "Team & outreach") + '</h2><ul class="xr-st">' +
+            st(xx("Equipo de servicio", "Service team"), nf(nStaff)) +
+            st(xx("Confirmaciones con boleto", "Ticket confirmations"), nf(mailed)) +
+            (INV ? st(xx("Invitaciones a membresía", "Membership invitations"), nf(nInv)) : "") +
+            st(xx("Evaluaciones enviadas", "Surveys sent"), nf(evSent)) +
+            st(xx("Respuestas recibidas", "Responses received"), nf(evIn), evSent ? pc(evIn, evSent) : "") + "</ul></div>" +
+        "</section>" +
+        '<section class="xr-g2">' +
+          '<div class="xr-c"><h2>' + xx("Puntos clave", "Highlights") + '</h2><ul class="xr-hl">' + hl.map(function (h) { return "<li>" + h + "</li>"; }).join("") + "</ul></div>" +
+          '<div class="xr-c"><h2>' + xx("Próximos pasos", "Next steps") + '</h2><ol class="xr-nx">' + nx.map(function (n) { return "<li>" + n + "</li>"; }).join("") + "</ol>" +
+            '<p class="xr-note"><b>' + (closed ? xx("Evaluación cerrada.", "Feedback closed.") : xx("Evaluación abierta hasta el ", "Feedback open through ") + esc(short(closeD)) + ".") + "</b> " + xx("El análisis se entregará en un reporte aparte.", "The analysis will follow in a separate report.") + "</p></div>" +
+        "</section>" +
+        '<div class="xr-f"><span>Kingdom Alliance International</span><span>' + xx("Preparado el ", "Prepared ") + esc(fd(nowS, { month: "long", day: "numeric", year: "numeric" })) + "</span><span>" + xx("Uso interno", "Internal use") + "</span></div></article>";
       wrap.innerHTML = html;
       wrap.querySelector('[data-x="close"]').onclick = close;
       wrap.querySelector('[data-x="print"]').onclick = function () { var t0 = document.title; document.title = xx("Reporte · ", "Report · ") + ttl(e); window.print(); setTimeout(function () { document.title = t0; }, 500); };
