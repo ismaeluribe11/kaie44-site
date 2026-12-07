@@ -90,6 +90,7 @@
     KGO("/staff/event/new");
   }
   function detail(id, tab) {
+    id = String(id || "").split("?")[0]; tab = tab ? String(tab).split("?")[0] : tab; // ?lang=es u otros parámetros no cambian la pestaña
     if (id === "new") { var cs = COPYSRC; COPYSRC = null; return edit(cs); }
     K.loading("events", xx("Evento", "Event"));
     K.rpc("ev_staff_get", { p_id: id }).then(function (x) {
