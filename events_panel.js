@@ -96,19 +96,19 @@
       D = x; tab = tab || "regs";
       if (tab === "edit") return edit(x);
       var e = x.event, tabs = [["regs", xx("Registrados", "Registered")], ["team", xx("Equipo y check-in", "Team and check-in")], ["report", xx("Reporte", "Report")], ["eval", xx("Evaluación", "Evaluation")]];
+      if (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() + 12 * 3600e3) tabs.splice(3, 0, ["photos", xx("Fotos", "Photos")]);
       if (x.can_edit) tabs.push(["edit", xx("Editar evento", "Edit event")]);
       var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, ["#/staff/events", xx("Eventos", "Events")]);
-      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
-        '<div class="pe-acts">' + pill(e) + (e.status !== "draft" && e.status !== "cancelled" ? xx(" <button class=\"btn sm ol\" id=\"pe-photos\">Fotos</button>", " <button class=\"btn sm ol\" id=\"pe-photos\">Photos</button>") : "") + (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() - 6 * 3600e3 ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
+      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
+        '<div class="pe-acts">' + pill(e) + (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() - 6 * 3600e3 ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
       K.put(head + K.body(nav + xx("<div id=\"pe-tab\"><p class=\"st-wait\">Cargando…</p></div>", "<div id=\"pe-tab\"><p class=\"st-wait\">Loading…</p></div>")));
       if (e.status === "cancelled") $(".pe-bar").insertAdjacentHTML("afterend", xx("<div class=\"pe-cx\"><b>Evento cancelado</b>", "<div class=\"pe-cx\"><b>Event cancelled</b>") + (e.cancelled_at ? xx(" el ", " on ") + esc(la(e.cancelled_at, { day: "numeric", month: "long" })) : "") + (e.cancel_reason ? " · " + esc(e.cancel_reason) : "") + "</div>");
       if (e.status === "draft" && x.can_edit) draftBox(x);
       var dl = $("#pe-del-ev"); if (dl) dl.onclick = function () { delEvent(x); };
       var dp = $("#pe-dup-ev"); if (dp) dp.onclick = function () { dupEvent(x); };
       var bf = $("#pe-brief"); if (bf) bf.onclick = function () { brief(x); };
-      var pf = $("#pe-photos"); if (pf) pf.onclick = function () { photos(x); };
       var cx = $("#pe-cancel-ev"); if (cx) cx.onclick = function () { cancelEvent(x); };
-      ({ regs: regs, team: team, report: report, "eval": evalTab })[tab](x);
+      (({ regs: regs, team: team, report: report, "eval": evalTab, photos: photosTab })[tab] || regs)(x);
     }).catch(function (e) { K.put(K.hero0(xx("No pudimos cargar el evento", "We couldn't load the event"), esc(K.errMsg(e)))); });
   }
   function tabPut(h) { var t = $("#pe-tab"); if (t) t.innerHTML = h; }
@@ -240,31 +240,40 @@
       });
     });
   }
-  // Fotos del evento: subir desde el panel e invitar fotógrafos (las fotos van al Google Drive de KAI)
-  function photos(x) {
-    var e = x.event, PH = window.KAIPHOTO;
-    var ov = K.modal("<h3>" + xx("Fotos del evento", "Event photos") + '</h3><div class="bd pf"><p class="st-wait">' + xx("Cargando…", "Loading…") + "</p></div>");
-    ov.querySelector(".st-modal").classList.add("pf-m");
-    var bd = ov.querySelector(".bd");
+  // Pestaña "Fotos": subir fotos del evento e invitar fotógrafos (las fotos van al Google Drive de KAI: KAI / Event Pics)
+  var PH_MAX = 50;
+  function photoRules() {
+    return '<div class="pf-rules"><b>' + xx("Qué fotos se pueden subir", "Which photos can be uploaded") + "</b><ul>" +
+      "<li>" + xx("Fotos de <b>iPhone</b> y de <b>Android</b>, tal como salen del celular (JPG, HEIC), y también PNG o WebP.", "Photos from <b>iPhone</b> and <b>Android</b>, just as they come from the phone (JPG, HEIC), plus PNG or WebP.") + "</li>" +
+      "<li>" + xx("Hasta <b>" + PH_MAX + " fotos a la vez</b>. Si tiene más, súbalas en varias tandas.", "Up to <b>" + PH_MAX + " photos at a time</b>. If you have more, upload them in several rounds.") + "</li>" +
+      "<li>" + xx("Se guardan en alta calidad (2560 px), suficiente para redes sociales, presentaciones y el anuario.", "They are saved in high quality (2560 px), enough for social media, slides and the yearbook.") + "</li>" +
+      "<li>" + xx("Solo fotos; los videos no se suben aquí.", "Photos only; videos are not uploaded here.") + "</li></ul></div>";
+  }
+  function photosTab(x) {
+    var e = x.event, PH = window.KAIPHOTO, bd = $("#pe-tab");
     function ago(d) { return d ? la(d, { day: "numeric", month: "short" }) : ""; }
     function load() {
       K.rpc("staff_photo_links", { p_event: e.id }).then(function (r) {
         var L = r.links || [], S = r.staff || [];
         var tot = L.reduce(function (a, l) { return a + (+l.photos || 0); }, 0) + S.reduce(function (a, s) { return a + (+s.photos || 0); }, 0);
-        bd.innerHTML =
-          '<p class="pf-where"><b>' + xx("Se guardan en Google Drive", "Saved to Google Drive") + "</b><span>KAI · " + xx("Fotos de eventos", "Event photos") + " / " + esc(r.folder || "") + "</span>" + (tot ? "<em>" + tot + xx(" fotos", " photos") + "</em>" : "") + "</p>" +
-          '<div class="pf-sec"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="btn navy sm pf-pick"><input type="file" id="pf-in" accept="image/*" multiple hidden>' + xx("Escoger fotos", "Choose photos") + '</label><span class="pf-st" id="pf-st"></span><div class="pf-bar" id="pf-bar" hidden><i></i></div></div>' +
-          '<div class="pf-sec"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento. No necesita cuenta ni ve el panel. El enlace vence en 30 días.", "They get an email with a link only to upload photos for this event. No account needed and no access to the panel. The link expires in 30 days.") + "</p>" +
-            '<div class="pf-row"><input class="st-in" id="pf-n" placeholder="' + xx("Nombre", "Name") + '"><input class="st-in" id="pf-e" type="email" placeholder="' + xx("Correo", "Email") + '"></div>' +
-            '<div class="pf-row2"><div class="rad" id="pf-l"><button type="button" data-v="es" class="on">Español</button><button type="button" data-v="en">English</button></div><button class="btn gold sm" id="pf-go">' + xx("Enviar enlace", "Send link") + '</button></div><p class="st-msg" id="pf-m"></p></div>' +
-          (L.length || S.length ? '<div class="pf-sec"><h4>' + xx("Quién ha compartido", "Who has shared") + '</h4><ul class="pf-list">' +
-            L.map(function (l) {
-              var st = l.revoked ? xx("Desactivado", "Turned off") : l.expired ? xx("Venció", "Expired") : "";
-              return '<li class="' + (st ? "off" : "") + '"><div><b>' + esc(l.name) + "</b><span>" + esc(l.email) + " · " + xx("invitado por ", "invited by ") + esc(l.invited_by || "") + " · " + esc(ago(l.created_at)) + "</span></div><em>" + (+l.photos || 0) + xx(" fotos", " photos") + "</em>" +
-                (st ? "<small>" + st + "</small>" : '<span class="pf-a"><button type="button" data-re="' + l.id + '" data-n="' + esc(l.name) + '" data-e="' + esc(l.email) + '">' + xx("Reenviar", "Resend") + '</button><button type="button" data-off="' + l.id + '">' + xx("Desactivar", "Turn off") + "</button></span>") + "</li>";
-            }).join("") +
-            S.map(function (s) { return "<li><div><b>" + esc(s.name) + "</b><span>" + xx("Equipo · desde el panel", "Team · from the panel") + "</span></div><em>" + (+s.photos || 0) + xx(" fotos", " photos") + "</em></li>"; }).join("") + "</ul></div>" : "") +
-          '<div class="ft"><button class="btn navy" data-close>' + xx("Cerrar", "Close") + "</button></div>";
+        bd.innerHTML = '<div class="pf">' +
+          '<div class="pf-head"><h2>' + xx("Subir fotos · ", "Upload photos · ") + esc(ttl(e)) + "</h2>" +
+            '<p class="pf-where">' + xx("Se guardan en su Google Drive: ", "Saved to Google Drive: ") + "<b>KAI / Event Pics / " + esc(r.folder || "") + "</b>" + (tot ? " · " + tot + xx(" fotos hasta ahora", " photos so far") : "") + "</p></div>" +
+          '<div class="pf-g">' +
+            '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Escoger fotos", "Choose photos") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
+            '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento. No necesita cuenta ni ve el panel. El enlace vence en 30 días.", "They get an email with a link only to upload photos for this event. No account needed and no access to the panel. The link expires in 30 days.") + "</p>" +
+              '<div class="pf-row"><input class="st-in" id="pf-n" placeholder="' + xx("Nombre", "Name") + '"><input class="st-in" id="pf-e" type="email" placeholder="' + xx("Correo (Gmail, Yahoo, iCloud…)", "Email (Gmail, Yahoo, iCloud…)") + '"></div>' +
+              '<div class="pf-row2"><div class="rad" id="pf-l"><button type="button" data-v="es" class="on">Español</button><button type="button" data-v="en">English</button></div><button class="btn gold sm" id="pf-go">' + xx("Enviar enlace", "Send link") + '</button></div><p class="st-msg" id="pf-m"></p>' +
+              '<h4 class="pf-h2">' + xx("Quién ha compartido", "Who has shared") + "</h4>" +
+              (L.length || S.length ? '<ul class="pf-list">' +
+                L.map(function (l) {
+                  var st = l.revoked ? xx("Desactivado", "Turned off") : l.expired ? xx("Venció", "Expired") : "";
+                  return '<li class="' + (st ? "off" : "") + '"><div><b>' + esc(l.name) + "</b><span>" + esc(l.email) + " · " + xx("invitado por ", "invited by ") + esc(l.invited_by || "") + " · " + esc(ago(l.created_at)) + "</span></div><em>" + (+l.photos || 0) + xx(" fotos", " photos") + "</em>" +
+                    (st ? "<small>" + st + "</small>" : '<span class="pf-a"><button type="button" data-re="' + l.id + '" data-n="' + esc(l.name) + '" data-e="' + esc(l.email) + '">' + xx("Reenviar", "Resend") + '</button><button type="button" data-off="' + l.id + '">' + xx("Desactivar", "Turn off") + "</button></span>") + "</li>";
+                }).join("") +
+                S.map(function (s) { return "<li><div><b>" + esc(s.name) + "</b><span>" + xx("Equipo · desde el panel", "Team · from the panel") + "</span></div><em>" + (+s.photos || 0) + xx(" fotos", " photos") + "</em></li>"; }).join("") + "</ul>"
+                : '<p class="pf-hint">' + xx("Todavía nadie ha subido fotos.", "No one has uploaded photos yet.") + "</p>") +
+            "</div></div></div>";
         var LG = "es";
         $$("#pf-l button", bd).forEach(function (b) { b.onclick = function () { LG = b.dataset.v; $$("#pf-l button", bd).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
         function invite(n, em, lg, btn) {
@@ -284,20 +293,21 @@
           b.disabled = true; K.rpc("staff_photo_revoke", { p_id: b.dataset.off }).then(load).catch(function (er) { K.toast(K.errMsg(er), true); });
         }; });
         $("#pf-in", bd).onchange = function () {
-          var files = Array.prototype.slice.call(this.files || []), inp = this, stE = $("#pf-st", bd), bar = $("#pf-bar", bd);
+          var files = Array.prototype.slice.call(this.files || []), inp = this, stE = $("#pf-st", bd), bar = $("#pf-bar", bd), drop = $("#pf-drop", bd), cut = 0;
           if (!files.length || !PH) return;
-          inp.parentNode.classList.add("off"); bar.hidden = false; var done = 0;
+          if (files.length > PH_MAX) { cut = files.length - PH_MAX; files = files.slice(0, PH_MAX); }
+          drop.classList.add("off"); bar.hidden = false; var done = 0;
           stE.textContent = xx("Subiendo 0 de ", "Uploading 0 of ") + files.length + "…";
           window.KAI.sb.auth.getSession().then(function (s) {
             var jwt = s && s.data && s.data.session && s.data.session.access_token;
             return PH.upload({ jwt: jwt, event: e.id }, files, function (k, st) { if (st !== "up") { done++; bar.firstChild.style.width = Math.round(100 * done / files.length) + "%"; stE.textContent = xx("Subiendo ", "Uploading ") + done + xx(" de ", " of ") + files.length + "…"; } });
           }).then(function (r) {
-            inp.value = ""; inp.parentNode.classList.remove("off");
+            inp.value = ""; drop.classList.remove("off");
             if (r.err) { stE.innerHTML = '<span class="bad">' + esc(PH.errText(r.last)) + "</span>" + (r.ok ? " " + r.ok + xx(" sí se subieron.", " were uploaded.") : ""); return; }
-            K.toast(r.ok === 1 ? xx("Se subió 1 foto", "1 photo uploaded") : xx("Se subieron ", "Uploaded ") + r.ok + xx(" fotos", " photos")); load();
+            K.toast((r.ok === 1 ? xx("Se subió 1 foto", "1 photo uploaded") : xx("Se subieron ", "Uploaded ") + r.ok + xx(" fotos", " photos")) + (cut ? xx(" · faltan ", " · ") + cut + xx(" (súbalas en otra tanda)", " left (upload them in another round)") : "")); load();
           });
         };
-      }).catch(function (er) { bd.innerHTML = '<p class="st-msg">' + esc(K.errMsg(er)) + '</p><div class="ft"><button class="btn navy" data-close>' + xx("Cerrar", "Close") + "</button></div>"; });
+      }).catch(function (er) { bd.innerHTML = '<p class="st-msg">' + esc(K.errMsg(er)) + "</p>"; });
     }
     load();
   }
