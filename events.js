@@ -771,25 +771,25 @@
   function photosStart(tok) {
     wait();
     rpc("photo_link_get", { p_token: tok }).then(function (x) {
-      var head = function (h, p) { return '<div class="fp"><div class="hd"><span>' + T("Fotos del evento", "Event photos") + "</span><h1>" + h + "</h1>" + (p ? "<p>" + p + "</p>" : "") + "</div>"; };
+      var head = function (h, p) { return '<div class="fp"><div class="hd"><small>' + T("Fotografías del evento", "Event photographs") + "</small><h1>" + h + "</h1>" + (p ? "<p>" + p + "</p>" : "") + "</div>"; };
       if (!x || !x.ok) {
         var why = x && x.why === "expired" ? T("Este enlace ya venció.", "This link has expired.") : x && x.why === "revoked" ? T("Este enlace fue desactivado.", "This link was turned off.") : T("Este enlace no es válido.", "This link is not valid.");
         return put(head(T("Enlace no disponible", "Link not available"), "") + '<div class="fp-b"><p class="fp-msg">' + why + " " + T("Si todavía tiene fotos para compartir, pida un enlace nuevo al equipo de KAI.", "If you still have photos to share, ask the KAI team for a new link.") + "</p></div></div>");
       }
       var ev = pick(x.title, x.title_en), first = String(x.name || "").split(" ")[0], FILES = [];
-      put(head(T("Comparta sus fotos", "Share your photos"), esc(ev) + " · " + esc(cap(fdate(x.starts_at, { day: "numeric", month: "long", year: "numeric" })))) +
-        '<div class="fp-b"><p class="fp-hi">' + T("Hola, ", "Hi, ") + esc(first) + T(". Gracias por capturar este evento. Sus fotos llegan directo a la carpeta del equipo de KAI.", ". Thank you for capturing this event. Your photos go straight to the KAI team's folder.") + "</p>" +
-        (x.photos ? '<p class="fp-prev">✓ ' + T("Ya ha compartido ", "You have already shared ") + x.photos + T(" fotos. Puede subir más.", " photos. You can add more.") + "</p>" : "") +
-        '<label class="fp-drop" id="fp-drop"><input type="file" id="fp-in" accept="image/*,.heic,.heif" multiple hidden><b>' + T("Escoger fotos", "Choose photos") + "</b><span>" + T("Hasta 50 a la vez", "Up to 50 at a time") + "</span></label>" +
+      put(head(esc(ev), esc(cap(fdate(x.starts_at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))) + (x.venue ? " · " + esc(x.venue) : "")) +
+        '<div class="fp-b"><p class="fp-hi">' + T("Estimado(a) ", "Dear ") + esc(first) + T(": gracias por compartir sus fotografías. Se guardan directamente en el archivo del equipo de Kingdom Alliance International.", ", thank you for sharing your photographs. They are saved directly to the Kingdom Alliance International team archive.") + "</p>" +
+        (x.photos ? '<p class="fp-prev">✓ ' + T("Ha compartido ", "You have shared ") + x.photos + T(" fotografías. Puede agregar más cuando quiera.", " photographs. You can add more anytime.") + "</p>" : "") +
+        '<label class="fp-drop" id="fp-drop"><input type="file" id="fp-in" accept="image/*,.heic,.heif" multiple hidden><b>' + T("Seleccionar fotografías", "Select photographs") + "</b><span>" + T("Hasta 50 a la vez", "Up to 50 at a time") + "</span></label>" +
         '<div class="fp-grid" id="fp-grid"></div><div class="fp-bar" id="fp-bar" hidden><i></i></div><p class="fp-st" id="fp-st"></p>' +
-        '<button class="btn gold fp-go" id="fp-go" hidden></button>' +
-        '<div class="fp-rules"><b>' + T("Qué fotos se pueden subir", "Which photos you can upload") + "</b><ul><li>" + T("Fotos de iPhone y de Android, tal como salen del celular (JPG, HEIC), y también PNG o WebP.", "Photos from iPhone and Android, just as they come from the phone (JPG, HEIC), plus PNG or WebP.") + "</li><li>" + T("Hasta 50 fotos a la vez. Si tiene más, súbalas en varias tandas con este mismo enlace.", "Up to 50 photos at a time. If you have more, upload them in several rounds with this same link.") + "</li><li>" + T("Se guardan en alta calidad para redes sociales y el anuario de KAI.", "They are saved in high quality for social media and the KAI yearbook.") + "</li><li>" + T("Solo fotos; los videos no se suben aquí.", "Photos only; videos are not uploaded here.") + "</li></ul></div>" +
-        '<p class="fp-fine">' + T("Solo fotos. El enlace es personal y vence el ", "Photos only. This link is personal and expires on ") + esc(fdate(x.expires_at, { day: "numeric", month: "long" })) + ".</p></div></div>");
+        '<button class="fp-go" id="fp-go" hidden></button>' +
+        '<div class="fp-rules"><b>' + T("Formatos y tamaño", "Formats and size") + "</b><ul><li>" + T("Fotos de iPhone y de Android, tal como salen del celular (JPG, HEIC), y también PNG o WebP.", "Photos from iPhone and Android, just as they come from the phone (JPG, HEIC), plus PNG or WebP.") + "</li><li>" + T("Hasta 50 fotos a la vez. Si tiene más, súbalas en varias tandas con este mismo enlace.", "Up to 50 photos at a time. If you have more, upload them in several rounds with this same link.") + "</li><li>" + T("Se guardan en alta calidad para redes sociales y el anuario de KAI.", "They are saved in high quality for social media and the KAI yearbook.") + "</li><li>" + T("Solo fotos; los videos no se suben aquí.", "Photos only; videos are not uploaded here.") + "</li></ul></div>" +
+        '<p class="fp-fine">' + T("Enlace personal, activo hasta el ", "Personal link, active until ") + esc(fdate(x.expires_at, { day: "numeric", month: "long" })) + ".</p></div></div>");
       var grid = $("#fp-grid"), go = $("#fp-go"), st = $("#fp-st"), bar = $("#fp-bar");
       function paint() {
         grid.innerHTML = FILES.map(function (f, i) { return '<div class="fp-t ' + (f.s || "") + '" data-i="' + i + '"><img src="' + f.u + '" alt="">' + (f.s ? "" : '<button type="button" data-x="' + i + '" aria-label="' + T("Quitar", "Remove") + '">×</button>') + "</div>"; }).join("");
         var n = FILES.filter(function (f) { return !f.s || f.s === "err"; }).length;
-        go.hidden = !n; go.textContent = n === 1 ? T("Subir 1 foto", "Upload 1 photo") : T("Subir ", "Upload ") + n + T(" fotos", " photos");
+        go.hidden = !n; go.textContent = n === 1 ? T("Subir 1 fotografía", "Upload 1 photograph") : T("Subir ", "Upload ") + n + T(" fotografías", " photographs");
         $$("[data-x]", grid).forEach(function (b) { b.onclick = function (ev2) { ev2.preventDefault(); var k = +b.dataset.x; URL.revokeObjectURL(FILES[k].u); FILES.splice(k, 1); paint(); }; });
       }
       $("#fp-in").onchange = function () {
@@ -809,7 +809,7 @@
           go.disabled = false; $("#fp-drop").classList.remove("off");
           if (r.err) { st.innerHTML = '<span class="bad">' + esc(PH.errText(r.last)) + "</span> " + (r.ok ? r.ok + T(" fotos sí se subieron.", " photos were uploaded.") : ""); paint(); return; }
           FILES.forEach(function (f) { URL.revokeObjectURL(f.u); }); FILES = []; paint(); bar.hidden = true; bar.firstChild.style.width = "0";
-          st.innerHTML = '<span class="good">✓ ' + (r.ok === 1 ? T("¡Listo! Se subió 1 foto.", "Done! 1 photo was uploaded.") : T("¡Listo! Se subieron ", "Done! ") + r.ok + T(" fotos.", " photos were uploaded.")) + "</span> " + T("Gracias. Puede subir más cuando quiera con este mismo enlace.", "Thank you. You can add more anytime with this same link.");
+          st.innerHTML = '<span class="good">✓ ' + (r.ok === 1 ? T("Se recibió 1 fotografía.", "1 photograph received.") : T("Se recibieron ", "") + r.ok + T(" fotografías.", " photographs received.")) + "</span> " + T("Muchas gracias. Puede agregar más con este mismo enlace.", "Thank you very much. You can add more with this same link.");
         });
       };
     }).catch(function (er) { put(hero("Kingdom Alliance International · E4:4", T("Fotos del evento", "Event photos")) + '<section class="s"><div class="wrap"><p>' + esc(errText(er)) + "</p></div></section>"); });

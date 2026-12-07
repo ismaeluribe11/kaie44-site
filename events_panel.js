@@ -243,7 +243,7 @@
   // Pestaña "Fotos": subir fotos del evento e invitar fotógrafos (las fotos van al Google Drive de KAI: KAI / Event Pics)
   var PH_MAX = 50;
   function photoRules() {
-    return '<div class="pf-rules"><b>' + xx("Qué fotos se pueden subir", "Which photos can be uploaded") + "</b><ul>" +
+    return '<div class="pf-rules"><b>' + xx("Formatos y tamaño", "Formats and size") + "</b><ul>" +
       "<li>" + xx("Fotos de <b>iPhone</b> y de <b>Android</b>, tal como salen del celular (JPG, HEIC), y también PNG o WebP.", "Photos from <b>iPhone</b> and <b>Android</b>, just as they come from the phone (JPG, HEIC), plus PNG or WebP.") + "</li>" +
       "<li>" + xx("Hasta <b>" + PH_MAX + " fotos a la vez</b>. Si tiene más, súbalas en varias tandas.", "Up to <b>" + PH_MAX + " photos at a time</b>. If you have more, upload them in several rounds.") + "</li>" +
       "<li>" + xx("Se guardan en alta calidad (2560 px), suficiente para redes sociales, presentaciones y el anuario.", "They are saved in high quality (2560 px), enough for social media, slides and the yearbook.") + "</li>" +
@@ -260,7 +260,7 @@
           '<div class="pf-head"><h2>' + xx("Subir fotos · ", "Upload photos · ") + esc(ttl(e)) + "</h2>" +
             '<p class="pf-where">' + xx("Se guardan en su Google Drive: ", "Saved to Google Drive: ") + "<b>KAI / Event Pics / " + esc(r.folder || "") + "</b>" + (tot ? " · " + tot + xx(" fotos hasta ahora", " photos so far") : "") + "</p></div>" +
           '<div class="pf-g">' +
-            '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Escoger fotos", "Choose photos") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
+            '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Seleccionar fotografías", "Select photographs") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
             '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento. No necesita cuenta ni ve el panel. El enlace vence en 30 días.", "They get an email with a link only to upload photos for this event. No account needed and no access to the panel. The link expires in 30 days.") + "</p>" +
               '<div class="pf-row"><input class="st-in" id="pf-n" placeholder="' + xx("Nombre", "Name") + '"><input class="st-in" id="pf-e" type="email" placeholder="' + xx("Correo (Gmail, Yahoo, iCloud…)", "Email (Gmail, Yahoo, iCloud…)") + '"></div>' +
               '<div class="pf-row2"><div class="rad" id="pf-l"><button type="button" data-v="es" class="on">Español</button><button type="button" data-v="en">English</button></div><button class="btn gold sm" id="pf-go">' + xx("Enviar enlace", "Send link") + '</button></div><p class="st-msg" id="pf-m"></p>' +
