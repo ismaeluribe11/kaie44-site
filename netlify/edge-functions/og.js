@@ -91,8 +91,14 @@ async function photoMeta(kind, key, L) {
   return kind === "token"
     ? { title: (L === "es" ? "Comparta sus fotografías · " : "Share your photographs · ") + title,
         desc: [d, e.venue, L === "es" ? "Enlace personal para subir sus fotos del evento. No necesita crear una cuenta." : "Personal link to upload your photos from the event. No account needed."].filter(Boolean).join(" · "), img, dims: !e.photo_url }
-    : { title: (L === "es" ? "Fotos del evento · " : "Event photos · ") + title,
-        desc: [d, L === "es" ? "Panel del equipo de KAI: suba sus fotografías e invite a sus fotógrafos." : "KAI team panel: upload your photographs and invite your photographers."].filter(Boolean).join(" · "), img, dims: !e.photo_url };
+    : kind === "photos" || kind === "id"
+    ? { title: (L === "es" ? "Fotos del evento · " : "Event photos · ") + title,
+        desc: [d, L === "es" ? "Panel del equipo de KAI: suba sus fotografías e invite a sus fotógrafos." : "KAI team panel: upload your photographs and invite your photographers."].filter(Boolean).join(" · "), img, dims: !e.photo_url }
+    : kind === "follow"
+    ? { title: (L === "es" ? "Seguimiento · " : "Follow-up · ") + title,
+        desc: [d, L === "es" ? "Lista de llamadas del equipo de KAI: llamar a cada invitado dentro de las 48 horas del evento y anotar qué le dijeron." : "KAI team call list: call every guest within 48 hours of the event and note what they said."].join(" · "), img: `${SITE}/images/og/followup-${L}.jpg`, dims: true }
+    : { title: ({ regs: L === "es" ? "Registrados · " : "Registered · ", team: L === "es" ? "Equipo y check-in · " : "Team and check-in · ", report: L === "es" ? "Reporte · " : "Report · ", eval: L === "es" ? "Evaluación · " : "Evaluation · " }[kind] || (L === "es" ? "Panel del equipo · " : "Team panel · ")) + title,
+        desc: [d, e.venue, L === "es" ? "Panel del equipo de KAI." : "KAI team panel."].filter(Boolean).join(" · "), img, dims: !e.photo_url };
 }
 
 export default async (request, context) => {
@@ -109,7 +115,7 @@ export default async (request, context) => {
     if ((parts[0] === "events" || parts[0] === "ev") && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L);
     if (parts[0] === "checkin" && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L, true);
     if (parts[0] === "fotos" && parts[1]) meta = await photoMeta("token", parts[1], L);
-    if (parts[0] === "staff" && parts[1] === "event" && /^[0-9a-f-]{36}$/i.test(parts[2] || "") && parts[3] === "photos") meta = await photoMeta("id", parts[2], L);
+    if (parts[0] === "staff" && parts[1] === "event" && /^[0-9a-f-]{36}$/i.test(parts[2] || "") && !parts[4]) meta = await photoMeta(parts[3] || "panel", parts[2], L);
   } catch (_) { /* si Supabase no responde, se usa la tarjeta de Eventos */ }
   if (!meta) {
     if (parts[0] === "checkin" || parts[0] === "fotos" || parts[0] === "staff") return res;
