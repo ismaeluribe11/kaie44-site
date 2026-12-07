@@ -93,13 +93,15 @@
     if (id === "new") { var cs = COPYSRC; COPYSRC = null; return edit(cs); }
     K.loading("events", xx("Evento", "Event"));
     K.rpc("ev_staff_get", { p_id: id }).then(function (x) {
-      D = x; tab = tab || "regs";
+      D = x;
+      var ev0 = x.event, ago = Date.now() - new Date(ev0.starts_at).getTime(), fuOn = ev0.status !== "draft" && ev0.status !== "cancelled" && ago >= -12 * 3600e3, fuHot = fuOn && ago >= 3 * 3600e3 && ago <= 14 * 864e5;
+      tab = tab || (fuHot ? "follow" : "regs");
       if (tab === "edit") return edit(x);
       var e = x.event, tabs = [["regs", xx("Registrados", "Registered")], ["team", xx("Equipo y check-in", "Team and check-in")], ["report", xx("Reporte", "Report")], ["eval", xx("Evaluación", "Evaluation")]];
-      if (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() + 12 * 3600e3) tabs.splice(3, 0, ["follow", xx("Seguimiento", "Follow-up")], ["photos", xx("Fotos", "Photos")]);
+      if (fuOn) { tabs.splice(fuHot ? 0 : 1, 0, ["follow", xx("Seguimiento", "Follow-up")]); tabs.splice(4, 0, ["photos", xx("Fotos", "Photos")]); }
       if (x.can_edit) tabs.push(["edit", xx("Editar evento", "Edit event")]);
       var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, ["#/staff/events", xx("Eventos", "Events")]);
-      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", follow: "call", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
+      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === "follow" ? ' class="fu-tab' + (t[0] === tab ? " on" : "") + '"' : t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", follow: "call", edit: "edit" }[t[0]]) + t[1] + (t[0] === "follow" ? '<i class="fu-badge" hidden></i>' : "") + "</a>"; }).join("") + "</div>" +
         '<div class="pe-acts">' + pill(e) + (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() - 6 * 3600e3 ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
       K.put(head + K.body(nav + xx("<div id=\"pe-tab\"><p class=\"st-wait\">Cargando…</p></div>", "<div id=\"pe-tab\"><p class=\"st-wait\">Loading…</p></div>")));
       if (e.status === "cancelled") $(".pe-bar").insertAdjacentHTML("afterend", xx("<div class=\"pe-cx\"><b>Evento cancelado</b>", "<div class=\"pe-cx\"><b>Event cancelled</b>") + (e.cancelled_at ? xx(" el ", " on ") + esc(la(e.cancelled_at, { day: "numeric", month: "long" })) : "") + (e.cancel_reason ? " · " + esc(e.cancel_reason) : "") + "</div>");
@@ -108,8 +110,22 @@
       var dp = $("#pe-dup-ev"); if (dp) dp.onclick = function () { dupEvent(x); };
       var bf = $("#pe-brief"); if (bf) bf.onclick = function () { brief(x); };
       var cx = $("#pe-cancel-ev"); if (cx) cx.onclick = function () { cancelEvent(x); };
+      if (fuHot) fuNudge(x, tab);
       (({ regs: regs, team: team, report: report, "eval": evalTab, photos: photosTab, follow: followTab })[tab] || regs)(x);
     }).catch(function (e) { K.put(K.hero0(xx("No pudimos cargar el evento", "We couldn't load the event"), esc(K.errMsg(e)))); });
+  }
+  // Aviso de seguimiento: número en la pestaña y franja dorada en las otras pestañas mientras haya personas por contactar.
+  function fuNudge(x, tab) {
+    var e = x.event;
+    K.rpc("staff_followup_list", { p_event: e.id }).then(function (L) {
+      var n = (L || []).filter(function (i) { return i.cat !== "paid" && i.status === "pending"; }).length;
+      var b = $(".fu-tab .fu-badge"); if (b) { b.textContent = n; b.hidden = !n; }
+      if (!n || tab === "follow" || $(".fu-nudge")) return;
+      var dl = new Date(e.starts_at).getTime() + 48 * 3600e3, left = dl - Date.now(), hrs = Math.round(Math.abs(left) / 3600e3);
+      var bar = $(".pe-bar"); if (!bar) return;
+      bar.insertAdjacentHTML("afterend", '<a class="fu-nudge" href="#/staff/event/' + e.id + '/follow">' + KTAB("call") + "<div><b>" + xx("Seguimiento pendiente: ", "Follow-up pending: ") + n + xx(n === 1 ? " familia por contactar" : " familias por contactar", n === 1 ? " family to contact" : " families to contact") + "</b><span>" +
+        (left > 0 ? xx("Meta: llamar a todos en las 48 horas del evento · faltan ", "Goal: call everyone within 48 hours of the event · ") + hrs + xx(" horas", " hours left") : xx("La meta de 48 horas ya pasó · venció hace ", "The 48-hour goal has passed · overdue by ") + hrs + xx(" horas", " hours")) + "</span></div><em>" + xx("Abrir seguimiento →", "Open follow-up →") + "</em></a>");
+    }).catch(function () {});
   }
   function tabPut(h) { var t = $("#pe-tab"); if (t) t.innerHTML = h; }
 

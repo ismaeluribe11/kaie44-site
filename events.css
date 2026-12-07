@@ -608,3 +608,16 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fu-f textarea{width:100%;box-sizing:border-box;font-size:13.5px}
 .fu-fr{display:flex;gap:8px;margin-top:8px}.fu-fr select{flex:1;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:13px var(--sans);background:#fff}
 @media (max-width:900px){.fu-g{grid-template-columns:1fr}.fu-k4{grid-template-columns:1fr 1fr}}
+/* Seguimiento más visible */
+.sx-main .pe-tabs2 a.fu-tab{background:#fbf3dc;color:#7a5a12;border-radius:9px 9px 0 0;font-weight:700}
+.sx-main .pe-tabs2 a.fu-tab .kti{color:#b3261e!important}
+.sx-main .pe-tabs2 a.fu-tab.on{background:#fbf3dc;color:var(--navy);border-bottom-color:var(--gold)}
+.fu-badge{display:inline-block;min-width:20px;padding:1px 7px;margin-left:8px;border-radius:999px;background:#b3261e;color:#fff;font-style:normal;font-size:12px;font-weight:700;line-height:18px;text-align:center}
+.fu-nudge{display:flex;align-items:center;gap:16px;margin:14px 0 6px;padding:16px 20px;border-radius:12px;background:#fbf3dc;border:1px solid #e6cf8f;border-left:5px solid #c9a23a;color:#3b2e0a;text-decoration:none}
+.fu-nudge svg{width:26px;height:26px;flex:none;color:#a67c1d}
+.fu-nudge div{flex:1;display:flex;flex-direction:column;gap:3px}
+.fu-nudge b{font-size:17px;color:#0b1f4d}
+.fu-nudge span{font-size:14px;color:#6b5a2a}
+.fu-nudge em{font-style:normal;font-weight:700;color:#fff;background:#0b1f4d;padding:9px 16px;border-radius:8px;white-space:nowrap}
+.fu-nudge:hover em{background:#13306f}
+@media(max-width:640px){.fu-nudge{flex-wrap:wrap}.fu-nudge em{width:100%;text-align:center}}
