@@ -99,12 +99,13 @@
       if (x.can_edit) tabs.push(["edit", xx("Editar evento", "Edit event")]);
       var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, ["#/staff/events", xx("Eventos", "Events")]);
       var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
-        '<div class="pe-acts">' + pill(e) + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
+        '<div class="pe-acts">' + pill(e) + (new Date(e.starts_at) <= new Date() ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
       K.put(head + K.body(nav + xx("<div id=\"pe-tab\"><p class=\"st-wait\">Cargando…</p></div>", "<div id=\"pe-tab\"><p class=\"st-wait\">Loading…</p></div>")));
       if (e.status === "cancelled") $(".pe-bar").insertAdjacentHTML("afterend", xx("<div class=\"pe-cx\"><b>Evento cancelado</b>", "<div class=\"pe-cx\"><b>Event cancelled</b>") + (e.cancelled_at ? xx(" el ", " on ") + esc(la(e.cancelled_at, { day: "numeric", month: "long" })) : "") + (e.cancel_reason ? " · " + esc(e.cancel_reason) : "") + "</div>");
       if (e.status === "draft" && x.can_edit) draftBox(x);
       var dl = $("#pe-del-ev"); if (dl) dl.onclick = function () { delEvent(x); };
       var dp = $("#pe-dup-ev"); if (dp) dp.onclick = function () { dupEvent(x); };
+      var bf = $("#pe-brief"); if (bf) bf.onclick = function () { brief(x); };
       var cx = $("#pe-cancel-ev"); if (cx) cx.onclick = function () { cancelEvent(x); };
       ({ regs: regs, team: team, report: report, "eval": evalTab })[tab](x);
     }).catch(function (e) { K.put(K.hero0(xx("No pudimos cargar el evento", "We couldn't load the event"), esc(K.errMsg(e)))); });
@@ -212,6 +213,65 @@
     $$("[data-copy]").forEach(function (b) { b.onclick = function () { copy(b.dataset.copy, b); }; });
   }
 
+  /* Reporte ejecutivo de una hoja (para el presidente del evento): se imprime o se guarda como PDF. */
+  function brief(x) {
+    var e = x.event, nowS = new Date();
+    var wrap = document.createElement("div"); wrap.className = "xr-wrap"; wrap.innerHTML = '<div class="xr-bar"><span>' + xx("Preparando el reporte…", "Preparing the report…") + "</span></div>";
+    document.body.appendChild(wrap); document.documentElement.classList.add("xr-open");
+    function close() { wrap.remove(); document.documentElement.classList.remove("xr-open"); }
+    Promise.all([K.rpc("ev_report", { p_id: e.id }), K.rpc("ev_staff_regs", { p_id: e.id }), K.rpc("ev_eval_results", { p_id: e.id }).catch(function () { return null; })]).then(function (res) {
+      var r = res[0] || {}, G = res[1] || [], ev = res[2] || {}, att = ev.att || {};
+      var nf = function (n) { return (+n || 0).toLocaleString(xx("es-US", "en-US")); };
+      var pc = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "—"; };
+      var people = [], mem = 0, brd = 0, gue = 0, mailed = 0, inMem = 0, inGue = 0, groups = 0, couples = 0;
+      G.forEach(function (g) { if (!g.walkin) groups++; var act = (g.people || []).filter(function (p) { return p.status === "active"; }); if (!g.walkin && act.length === 2) couples++;
+        act.forEach(function (p) { people.push(p); if (p.board) brd++; else if (p.member) mem++; else gue++; if (p.mailed) mailed++; if (p.in) { if (p.member || p.board) inMem++; else inGue++; } }); });
+      var exp = (+r.registered || 0) - (+r.cancelled || 0), rate = exp ? Math.round(100 * (+r.arrived || 0) / exp) : null;
+      var cities = r.cities || [], ch = {}; G.forEach(function (g) { if (g.church && !g.walkin) ch[g.church.toLowerCase().trim()] = 1; });
+      var staff = {}, roles = {}; (x.staff || []).forEach(function (s2) { staff[s2.name] = 1; roles[s2.task] = (roles[s2.task] || 0) + 1; });
+      var nStaff = Object.keys(staff).length;
+      var evSent = (+ev.sent || 0) + (+att.sent || 0), evIn = (+ev.n || 0) + (+att.n || 0);
+      var closeD = new Date(new Date(e.starts_at).getTime() + 7 * 864e5), closed = ev.closed || nowS > closeD;
+      var dOpt = { weekday: "long", month: "long", day: "numeric", year: "numeric" };
+      var fd = function (d) { try { return new Date(d).toLocaleDateString(xx("es-US", "en-US"), Object.assign({ timeZone: TZ }, dOpt)); } catch (z) { return ""; } };
+      var topC = cities.slice(0, 6), cMax = Math.max.apply(null, topC.map(function (c) { return c.n; }).concat([1]));
+      var leads = (att.leads || []).length;
+      var segW = function (n) { return Math.max(0, 100 * (+n || 0) / Math.max(1, +r.registered || 0)); };
+      var kpi = function (l, v, s3, cls) { return '<div class="xr-k' + (cls ? " " + cls : "") + '"><small>' + l + "</small><b>" + v + "</b><span>" + s3 + "</span></div>"; };
+      var row = function (l, v, s3) { return "<tr><td>" + l + "</td><td>" + v + "</td><td>" + (s3 || "") + "</td></tr>"; };
+      var html =
+        '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">' + xx("← Volver", "← Back") + '</button><span>' + xx("Vista para imprimir · tamaño carta", "Print view · letter size") + '</span><button type="button" class="xr-b" data-x="print">' + xx("Imprimir o guardar PDF", "Print or save as PDF") + "</button></div>" +
+        '<article class="xr">' +
+        '<div class="xr-h"><img src="images/logo.png" alt="Kingdom Alliance International"><div><small>' + xx("Reporte del evento", "Event report") + "</small><p>" + xx("Preparado el ", "Prepared ") + esc(fd(nowS)) + "</p></div></div>" +
+        '<section class="xr-t"><h1>' + esc(ttl(e)) + "</h1><p>" + esc(fd(e.starts_at)) + (e.venue ? " · " + esc(e.venue) : "") + (e.address ? ", " + esc(String(e.address).split(",").slice(-2).join(",").trim()) : "") + "</p></section>" +
+        '<section class="xr-kpis">' +
+          kpi(xx("Registrados", "Registered"), nf(r.registered), nf(groups) + xx(" registros", " registrations")) +
+          kpi(xx("Asistencia total", "Total attendance"), nf(r.total_on_site), nf(r.arrived) + xx(" registrados + ", " registered + ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
+          kpi(xx("Tasa de asistencia", "Attendance rate"), rate == null ? "—" : rate + "%", xx("de los que no cancelaron", "of confirmed registrants"), "hl") +
+          kpi(xx("Iglesias", "Churches"), nf(Object.keys(ch).length), nf(cities.length) + xx(" ciudades", " cities")) +
+        "</section>" +
+        '<section class="xr-g2"><div class="xr-c"><h2>' + xx("Asistencia", "Attendance") + '</h2><div class="xr-seg"><i class="a" style="width:' + segW(r.arrived) + '%"></i><i class="n" style="width:' + segW(r.no_show) + '%"></i><i class="c" style="width:' + segW(r.cancelled) + '%"></i></div>' +
+          '<table class="xr-tb">' + row('<em class="d a"></em>' + xx("Llegaron", "Attended"), nf(r.arrived), pc(r.arrived, r.registered)) + row('<em class="d n"></em>' + xx("No llegaron", "No-shows"), nf(r.no_show), pc(r.no_show, r.registered)) + row('<em class="d c"></em>' + xx("Cancelaron con aviso", "Cancelled in advance"), nf(r.cancelled), pc(r.cancelled, r.registered)) + row(xx("Llegaron sin registro", "Walk-ins"), nf(r.walkin), "") + row(xx("Adultos · menores en el lugar", "Adults · minors on site"), nf(r.adults_on_site) + " · " + nf(r.minors_on_site), "") + "</table></div>" +
+          '<div class="xr-c"><h2>' + xx("Perfil de los asistentes", "Audience profile") + '</h2><table class="xr-tb">' +
+          row(xx("Board de KAI", "KAI Board"), nf(brd), xx("registrados", "registered")) + row(xx("Miembros de KAI", "KAI members"), nf(mem), xx("registrados", "registered")) + row(xx("Invitados (no miembros)", "Guests (non-members)"), nf(gue), xx("registrados", "registered")) +
+          row(xx("Matrimonios", "Couples"), nf(couples), xx("registros de dos personas", "two-person registrations")) + row(xx("Miembros que llegaron", "Members who attended"), nf(inMem), "") + row(xx("Invitados que llegaron", "Guests who attended"), nf(inGue), xx("prospectos de membresía", "membership prospects")) + "</table></div></section>" +
+        '<section class="xr-g2"><div class="xr-c"><h2>' + xx("Alcance geográfico", "Geographic reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">' + xx("y ", "and ") + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
+          '<div class="xr-c"><h2>' + xx("Equipo y comunicación", "Team and communications") + '</h2><table class="xr-tb">' +
+          row(xx("Equipo de servicio", "Service team"), nf(nStaff), Object.keys(roles).slice(0, 3).map(esc).join(" · ")) +
+          row(xx("Confirmaciones enviadas", "Confirmations sent"), nf(mailed), xx("correos con boleto y QR", "emails with ticket and QR")) +
+          row(xx("Evaluaciones enviadas", "Evaluations sent"), nf(evSent), xx("Board y asistentes", "Board and attendees")) +
+          row(xx("Respuestas recibidas", "Responses received"), nf(evIn), evSent ? pc(evIn, evSent) + xx(" de respuesta", " response rate") : "") +
+          row(xx("Interesados en membresía", "Interested in membership"), nf(leads), xx("pidieron información", "requested information")) + "</table></div></section>" +
+        '<section class="xr-note"><b>' + (closed ? xx("Evaluación cerrada.", "Feedback period closed.") : xx("Evaluación en curso.", "Feedback period in progress.")) + "</b> " +
+          (closed ? xx("El análisis de las respuestas se presentará en un reporte por separado.", "A full analysis of the responses will be presented in a separate report.")
+            : xx("Las evaluaciones se reciben hasta el ", "Responses are accepted through ") + esc(fd(closeD)) + xx(". Después de esa fecha se presentará un reporte con el análisis completo de las respuestas.", ". A complete analysis of the feedback will be presented after that date.")) + "</section>" +
+        '<div class="xr-f"><span>Kingdom Alliance International · kaie44.org</span><span>' + xx("Uso interno", "For internal use") + "</span></div></article>";
+      wrap.innerHTML = html;
+      wrap.querySelector('[data-x="close"]').onclick = close;
+      wrap.querySelector('[data-x="print"]').onclick = function () { var t0 = document.title; document.title = xx("Reporte · ", "Report · ") + ttl(e); window.print(); setTimeout(function () { document.title = t0; }, 500); };
+      wrap.scrollTop = 0;
+    }).catch(function (er) { wrap.innerHTML = '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">← ' + xx("Volver", "Back") + "</button><span>" + esc(K.errMsg(er)) + "</span></div>"; wrap.querySelector('[data-x="close"]').onclick = close; });
+  }
   function bars(rows, max) { max = max || Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1])); return rows.map(function (r) { return '<div class="hb"><span>' + esc(r[0]) + '</span><i style="width:' + Math.max(2, 100 * r[1] / max) + '%"></i><em>' + esc(r[2] != null ? r[2] : r[1]) + "</em></div>"; }).join(""); }
   function report(x) {
     K.rpc("ev_report", { p_id: x.event.id }).then(function (r) {
