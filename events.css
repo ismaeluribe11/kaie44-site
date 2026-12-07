@@ -400,3 +400,18 @@ table.pe:not(.sm) td:nth-child(2){min-width:150px}
 .evx-md label.ci-gi{display:flex;margin:0;letter-spacing:0;text-transform:none;font:inherit;color:inherit}
 .evx-md .ci-gi input{width:22px;padding:0;flex:none}
 .evx-md .ci-gi small{letter-spacing:0;text-transform:none}
+/* Tablero de llegada en Registrados (6 dic 2026) */
+.pe-live{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}
+.pe-live .pl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px 18px;border-radius:14px;border:2px solid transparent;cursor:pointer;text-align:left;font-family:var(--sans)}
+.pe-live .pl small{font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.pe-live .pl b{font:600 2.6rem/1.05 var(--serif)}
+.pe-live .pl span{font-size:13px;opacity:.85;min-height:16px}
+.pe-live .pl.in{background:#e7f6ee;color:#0f6b3c}
+.pe-live .pl.out{background:#fff5df;color:#8a5a00}
+.pe-live .pl.off{background:#f1f2f5;color:#5b6577}
+.pe-live .pl.on{border-color:currentColor;box-shadow:0 6px 16px rgba(11,31,75,.12)}
+.pe-live .pl-bar{grid-column:1/-1;height:8px;border-radius:99px;background:#eceff4;overflow:hidden}
+.pe-live .pl-bar i{display:block;height:100%;background:#1a7f4b;border-radius:99px}
+.pe-live .pl-clr{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--navy);font:600 14px var(--sans);text-decoration:underline;cursor:pointer;padding:0}
+.pe-okp{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#e7f6ee;color:#0f6b3c;font:700 12px var(--sans);white-space:nowrap}
+@media(max-width:600px){.pe-live{gap:8px}.pe-live .pl{padding:12px}.pe-live .pl b{font-size:2rem}.pe-live .pl small{font-size:10.5px;letter-spacing:.06em}.pe-live .pl span{font-size:11.5px}}
