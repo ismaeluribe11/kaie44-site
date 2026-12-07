@@ -519,9 +519,10 @@ html.xr-open,html.xr-open body{overflow:hidden}
 
 /* ===== Fotos del evento (#/fotos/TOKEN) ===== */
 .fp{max-width:600px;margin:0 auto;background:#fff;font-family:var(--sans);min-height:80vh}
-.fp .hd{padding:34px 24px 20px;border-bottom:1px solid var(--line)}
-.fp .hd small{display:block;font:600 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#a4741a}
-.fp .hd h1{font:600 26px/1.2 var(--serif);margin:8px 0 6px;color:var(--navy)}.fp .hd p{margin:0;font-size:14.5px;color:#5b6577}
+.fp .hd{padding:26px 24px 24px;background:#0b1f4b center/cover no-repeat;border-bottom:3px solid #c9a24a;color:#fff}
+.fp .hd.ph{padding-top:30px;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end}
+.fp .hd small{display:block;font:600 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#e3bf63}
+.fp .hd h1{font:600 26px/1.2 var(--serif);margin:8px 0 6px;color:#fff}.fp .hd p{margin:0;font-size:14.5px;color:#d3dae8}
 .fp-b{padding:22px 24px 34px}
 .fp-hi{margin:0 0 18px;font-size:15.5px;line-height:1.6;color:var(--ink)}
 .fp-prev{margin:0 0 16px;font-size:14px;color:#14532d;border-left:3px solid #2f8a57;padding:6px 12px;background:#f3faf5}

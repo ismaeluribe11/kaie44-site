@@ -771,7 +771,7 @@
   function photosStart(tok) {
     wait();
     rpc("photo_link_get", { p_token: tok }).then(function (x) {
-      var head = function (h, p) { return '<div class="fp"><div class="hd"><small>' + T("Fotografías del evento", "Event photographs") + "</small><h1>" + h + "</h1>" + (p ? "<p>" + p + "</p>" : "") + "</div>"; };
+      var head = function (h, p) { return '<div class="fp"><div class="hd' + (x && x.photo_url ? " ph" : "") + '"' + (x && x.photo_url ? ' style="background-image:linear-gradient(180deg,rgba(8,22,56,.55),rgba(8,22,56,.92)),url(\'' + esc(x.photo_url) + '\')"' : "") + '><small>' + T("Fotografías del evento", "Event photographs") + "</small><h1>" + h + "</h1>" + (p ? "<p>" + p + "</p>" : "") + "</div>"; };
       if (!x || !x.ok) {
         var why = x && x.why === "expired" ? T("Este enlace ya venció.", "This link has expired.") : x && x.why === "revoked" ? T("Este enlace fue desactivado.", "This link was turned off.") : T("Este enlace no es válido.", "This link is not valid.");
         return put(head(T("Enlace no disponible", "Link not available"), "") + '<div class="fp-b"><p class="fp-msg">' + why + " " + T("Si todavía tiene fotos para compartir, pida un enlace nuevo al equipo de KAI.", "If you still have photos to share, ask the KAI team for a new link.") + "</p></div></div>");
