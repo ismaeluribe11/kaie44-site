@@ -621,3 +621,14 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fu-nudge em{font-style:normal;font-weight:700;color:#fff;background:#0b1f4d;padding:9px 16px;border-radius:8px;white-space:nowrap}
 .fu-nudge:hover em{background:#13306f}
 @media(max-width:640px){.fu-nudge{flex-wrap:wrap}.fu-nudge em{width:100%;text-align:center}}
+/* Seguimiento: un color por categoría */
+.fu-sec{margin-top:26px}
+.fu-sec h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:0 0 12px;padding:12px 16px;border-radius:10px;font:700 16px var(--sans);color:#fff;background:var(--fc)}
+.fu-sec h3 i{display:inline-block;margin-left:8px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-style:normal;font-weight:700;font-size:13px;line-height:22px}
+.fu-sec h3 small{font:500 13.5px var(--sans);color:rgba(255,255,255,.9)}
+.fu-sec .fu-c{border-left:5px solid var(--fc);background:var(--fb)}
+.fu-sec.done{opacity:1}
+.fu-unpaid{--fc:#b45309;--fb:#fffaf1}
+.fu-guest{--fc:#1d4ed8;--fb:#f7f9ff}
+.fu-paid{--fc:#15803d;--fb:#f6fcf8}
+.fu-noshow{--fc:#6b7280;--fb:#fafafa}

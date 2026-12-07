@@ -274,7 +274,7 @@
   ];
   var FU_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["No por ahora", "Not now", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"] };
   var FU_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
-  var FU_CAT = [["unpaid", "Aplicaron y falta su pago", "Applied, payment pending"], ["guest", "Vinieron y no han aplicado", "Attended, have not applied"], ["noshow", "Se registraron y no llegaron", "Registered, did not attend"], ["paid", "Ya aplicaron y pagaron", "Applied and paid"]];
+  var FU_CAT = [["unpaid", "Aplicaron y falta su pago", "Applied, payment pending", "Llamar para ayudarles a completar su pago.", "Call to help them complete their payment."], ["guest", "Vinieron y no han aplicado", "Attended, have not applied", "Agradecer su visita e invitarles a ser miembros.", "Thank them for coming and invite them to become members."], ["paid", "Ya aplicaron y pagaron", "Applied and paid", "Solo una llamada de bienvenida.", "Just a welcome call."], ["noshow", "Se registraron y no llegaron", "Registered, did not attend", "Decirles que les extrañamos e invitarles al próximo evento.", "Tell them we missed them and invite them to the next event."]];
   var FUF = "all";
   function followTab(x) {
     var e = x.event, bd = $("#pe-tab");
@@ -317,7 +317,7 @@
           FU_CAT.map(function (c) {
             var items = L.filter(function (i) { return i.cat === c[0] && show(i); });
             if (!items.length) return "";
-            return '<div class="fu-sec' + (c[0] === "paid" ? " done" : "") + '"><h3>' + xx(c[1], c[2]) + " <i>" + items.length + '</i></h3><div class="fu-g">' + items.map(card).join("") + "</div></div>";
+            return '<div class="fu-sec fu-' + c[0] + '"><h3><span>' + xx(c[1], c[2]) + " <i>" + items.length + "</i></span><small>" + xx(c[3], c[4]) + '</small></h3><div class="fu-g">' + items.map(card).join("") + "</div></div>";
           }).join("") +
           (L.length ? "" : '<p class="pe-empty">' + xx("No hay a quién darle seguimiento en este evento.", "No one to follow up with for this event.") + "</p>") +
           (FUF !== "all" && !L.some(show) ? '<p class="pe-empty">' + xx("No hay personas en esta lista.", "No one in this list.") + "</p>" : "") + "</div>";
