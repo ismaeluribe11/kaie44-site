@@ -576,3 +576,35 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .pf-list li .pf-a a{font:600 12.5px var(--sans);color:var(--blue);text-decoration:underline}
 @media (max-width:860px){.pf-g{grid-template-columns:1fr}}
 @media (max-width:520px){.pf-row{grid-template-columns:1fr}}
+
+/* ===== Panel · pestaña Seguimiento ===== */
+.fu-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.fu-top h2{margin:0 0 4px;font:600 22px var(--serif);color:var(--navy)}.fu-top p{margin:0;font-size:13.5px;color:#4a5470}
+.fu-dl{background:#0b1f4b;color:#fff;border-radius:10px;padding:10px 16px;min-width:230px}
+.fu-dl small{display:block;font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#e3bf63}
+.fu-dl b{display:block;font:600 14.5px var(--sans);margin:2px 0}.fu-dl span{font-size:12.5px;color:#c9d4ee}
+.fu-dl.late{background:#8a1f1f}.fu-dl.late small{color:#ffd9d9}
+.fu-k4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.fu-k4 div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.fu-k4 b{display:block;font:700 24px var(--sans);color:var(--navy)}.fu-k4 span{font-size:12.5px;color:#5b6577}
+.fu-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.fu-sec{margin-top:18px}.fu-sec h3{margin:0 0 10px;font:600 16px var(--sans);color:var(--navy)}.fu-sec h3 i{font-style:normal;font-weight:500;color:#6b7488;margin-left:4px}
+.fu-sec.done{opacity:.85}
+.fu-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.fu-c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.fu-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fu-h b{display:block;font:600 15px var(--sans);color:var(--ink)}.fu-h span{font-size:12.5px;color:#6b7488}
+.fu-s{font-style:normal;font:600 11.5px var(--sans);padding:3px 9px;border-radius:99px;white-space:nowrap;background:#eef1f6;color:#4a5470}
+.fu-s.c{background:#e6effc;color:#1d4f9a}.fu-s.i{background:#e7f6ee;color:#14532d}.fu-s.l{background:#fdf3e0;color:#8a5a00}.fu-s.d{background:#f6e7e7;color:#8a1f1f}.fu-s.a{background:#e7f6ee;color:#14532d}
+.fu-ct{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 0;font-size:13.5px}.fu-ct a{color:var(--blue);text-decoration:none;font-weight:500}.fu-ct a:hover{text-decoration:underline}.fu-no{font-size:12.5px;color:#98a2b3}
+.fu-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fu-b:empty{display:none}
+.fu-b i{font-style:normal;font-size:11.5px;padding:3px 8px;border-radius:6px;background:#f4f6fa;color:#4a5470}.fu-b i.ok{background:#e7f6ee;color:#14532d}.fu-b i.warn{background:#fdf3e0;color:#8a5a00}
+.fu-own{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:#5b6577}.fu-own select{flex:1;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:13px var(--sans);background:#fff}
+.fu-n{list-style:none;margin:10px 0 0;padding:0}.fu-n:empty{display:none}
+.fu-n li{border-left:2px solid #c9a24a;padding:2px 0 6px 10px;margin-bottom:6px;font-size:12.5px;color:#4a5470}.fu-n time{color:#8a93a6;margin-right:6px}.fu-n b{color:var(--navy)}.fu-n p{margin:3px 0 0;font-size:13.5px;color:var(--ink);line-height:1.45}
+.fu-add{border:0;background:none;padding:0;margin-top:10px;font:600 13px var(--sans);color:var(--blue);cursor:pointer}
+.fu-f{margin-top:8px;padding:10px;background:#f8fafc;border-radius:8px}
+.fu-f .rad{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.fu-f .rad button{border:1.5px solid #cfd7e6;background:#fff;padding:5px 10px;font:12.5px var(--sans);cursor:pointer;border-radius:6px}.fu-f .rad button.on{border-color:var(--gold);background:#fdf8ec;font-weight:600}
+.fu-f textarea{width:100%;box-sizing:border-box;font-size:13.5px}
+.fu-fr{display:flex;gap:8px;margin-top:8px}.fu-fr select{flex:1;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:13px var(--sans);background:#fff}
+@media (max-width:900px){.fu-g{grid-template-columns:1fr}.fu-k4{grid-template-columns:1fr 1fr}}

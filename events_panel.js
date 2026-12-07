@@ -96,10 +96,10 @@
       D = x; tab = tab || "regs";
       if (tab === "edit") return edit(x);
       var e = x.event, tabs = [["regs", xx("Registrados", "Registered")], ["team", xx("Equipo y check-in", "Team and check-in")], ["report", xx("Reporte", "Report")], ["eval", xx("Evaluación", "Evaluation")]];
-      if (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() + 12 * 3600e3) tabs.splice(3, 0, ["photos", xx("Fotos", "Photos")]);
+      if (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() + 12 * 3600e3) tabs.splice(3, 0, ["follow", xx("Seguimiento", "Follow-up")], ["photos", xx("Fotos", "Photos")]);
       if (x.can_edit) tabs.push(["edit", xx("Editar evento", "Edit event")]);
       var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, ["#/staff/events", xx("Eventos", "Events")]);
-      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
+      var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", follow: "call", edit: "edit" }[t[0]]) + t[1] + "</a>"; }).join("") + "</div>" +
         '<div class="pe-acts">' + pill(e) + (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() - 6 * 3600e3 ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
       K.put(head + K.body(nav + xx("<div id=\"pe-tab\"><p class=\"st-wait\">Cargando…</p></div>", "<div id=\"pe-tab\"><p class=\"st-wait\">Loading…</p></div>")));
       if (e.status === "cancelled") $(".pe-bar").insertAdjacentHTML("afterend", xx("<div class=\"pe-cx\"><b>Evento cancelado</b>", "<div class=\"pe-cx\"><b>Event cancelled</b>") + (e.cancelled_at ? xx(" el ", " on ") + esc(la(e.cancelled_at, { day: "numeric", month: "long" })) : "") + (e.cancel_reason ? " · " + esc(e.cancel_reason) : "") + "</div>");
@@ -108,7 +108,7 @@
       var dp = $("#pe-dup-ev"); if (dp) dp.onclick = function () { dupEvent(x); };
       var bf = $("#pe-brief"); if (bf) bf.onclick = function () { brief(x); };
       var cx = $("#pe-cancel-ev"); if (cx) cx.onclick = function () { cancelEvent(x); };
-      (({ regs: regs, team: team, report: report, "eval": evalTab, photos: photosTab })[tab] || regs)(x);
+      (({ regs: regs, team: team, report: report, "eval": evalTab, photos: photosTab, follow: followTab })[tab] || regs)(x);
     }).catch(function (e) { K.put(K.hero0(xx("No pudimos cargar el evento", "We couldn't load the event"), esc(K.errMsg(e)))); });
   }
   function tabPut(h) { var t = $("#pe-tab"); if (t) t.innerHTML = h; }
@@ -248,6 +248,91 @@
       "<li>" + xx("Hasta <b>" + PH_MAX + " fotos a la vez</b>. Si tiene más, súbalas en varias tandas.", "Up to <b>" + PH_MAX + " photos at a time</b>. If you have more, upload them in several rounds.") + "</li>" +
       "<li>" + xx("Se guardan en alta calidad (2560 px), suficiente para redes sociales, presentaciones y el anuario.", "They are saved in high quality (2560 px), enough for social media, slides and the yearbook.") + "</li>" +
       "<li>" + xx("Solo fotos; los videos no se suben aquí.", "Photos only; videos are not uploaded here.") + "</li></ul></div>";
+  }
+  // Pestaña "Seguimiento": a quién llamar después del evento, quién le toca, qué dijeron (historial)
+  var FU_COUPLES = [
+    { k: "guerra", n: "Alan y María Guerra", en: "Alan & María Guerra", e: ["alan@kaie44.org", "mariag@kaie44.org"] },
+    { k: "ramirez", n: "José Luis y Sylvia Ramírez", en: "José Luis & Sylvia Ramírez", e: ["joseluis@kaie44.org", "sylvia@kaie44.org"] },
+    { k: "uribe", n: "Ismael y María Uribe", en: "Ismael & María Uribe", e: ["ismael@kaie44.org", "mariau@kaie44.org"] },
+    { k: "ballon", n: "Andy y Laura Ballon", en: "Andy & Laura Ballon", e: ["andy@kaie44.org", "sweetlady_619@icloud.com"] }
+  ];
+  var FU_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["No por ahora", "Not now", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"] };
+  var FU_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
+  var FU_CAT = [["unpaid", "Aplicaron y falta su pago", "Applied, payment pending"], ["guest", "Vinieron y no han aplicado", "Attended, have not applied"], ["noshow", "Se registraron y no llegaron", "Registered, did not attend"], ["paid", "Ya aplicaron y pagaron", "Applied and paid"]];
+  var FUF = "all";
+  function followTab(x) {
+    var e = x.event, bd = $("#pe-tab");
+    var me = String(((K.me && K.me()) || {}).email || "").toLowerCase();
+    var mine = FU_COUPLES.filter(function (c) { return c.e.indexOf(me) >= 0; })[0];
+    var cn = function (k) { var c = FU_COUPLES.filter(function (z) { return z.k === k; })[0]; return c ? xx(c.n, c.en) : ""; };
+    var stl = function (s) { var v = FU_ST[s] || FU_ST.pending; return xx(v[0], v[1]); };
+    var dl = new Date(new Date(e.starts_at).getTime() + 48 * 3600e3);
+    var fdt = function (d) { return la(d, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); };
+    var tel = function (p) { return String(p || "").replace(/[^\d+]/g, ""); };
+    function load() {
+      K.rpc("staff_followup_list", { p_event: e.id }).then(function (L) {
+        L = L || [];
+        var act = L.filter(function (i) { return i.cat !== "paid"; });
+        var cnt = function (f) { return act.filter(f).length; };
+        var nPend = cnt(function (i) { return i.status === "pending"; }), nDone = cnt(function (i) { return /^(contacted|interested|later|declined)$/.test(i.status); });
+        var nInt = cnt(function (i) { return i.status === "interested"; }), nApp = L.filter(function (i) { return i.apps; }).length;
+        var nUn = cnt(function (i) { return !i.owner; }), nMine = mine ? cnt(function (i) { return i.owner === mine.k; }) : 0;
+        var left = dl.getTime() - Date.now(), hrs = Math.round(Math.abs(left) / 3600e3);
+        var show = function (i) { return FUF === "mine" ? mine && i.owner === mine.k : FUF === "none" ? !i.owner && i.cat !== "paid" : true; };
+        function card(i) {
+          var ppl = (i.people || []).filter(function (p) { return !p.minor; });
+          var names = ppl.map(function (p) { return p.name; }).join(xx(" y ", " & "));
+          var phones = [], seen = {}; [i.phone].concat(ppl.map(function (p) { return p.phone; })).forEach(function (p) { var t = tel(p); if (t && !seen[t]) { seen[t] = 1; phones.push(p); } });
+          var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
+          var st = FU_ST[i.status] || FU_ST.pending;
+          return '<div class="fu-c" data-k="' + esc(i.key) + '"><div class="fu-h"><div><b>' + esc(names) + "</b><span>" + esc([i.church, i.city, i.walkin ? xx("llegó sin registro", "walk-in") : ""].filter(Boolean).join(" · ")) + '</span></div><em class="fu-s ' + st[2] + '">' + stl(i.status) + "</em></div>" +
+            '<div class="fu-ct">' + phones.map(function (p) { return '<a href="tel:' + esc(tel(p)) + '">📞 ' + esc(p) + '</a><a href="sms:' + esc(tel(p)) + '">' + xx("Texto", "Text") + "</a>"; }).join("") + emails.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("") + (phones.length || emails.length ? "" : '<span class="fu-no">' + xx("Sin teléfono ni correo", "No phone or email") + "</span>") + "</div>" +
+            '<div class="fu-b">' + (i.invited ? "<i>" + xx("Invitación a membresía enviada ", "Membership invitation sent ") + esc(la(i.invited, { day: "numeric", month: "short" })) + "</i>" : "") + (i.apps || []).map(function (a) { return '<i class="' + (a.paid ? "ok" : "warn") + '">' + xx("Aplicó ", "Applied ") + esc(a.app_no) + (a.paid ? xx(" · pagó", " · paid") : xx(" · falta pago", " · payment pending")) + "</i>"; }).join("") + "</div>" +
+            (i.cat === "paid" ? "" : '<div class="fu-own"><label>' + xx("Le toca a", "Assigned to") + '</label><select data-own="' + esc(i.key) + '"><option value="">' + xx("Sin asignar", "Unassigned") + "</option>" + FU_COUPLES.map(function (c) { return '<option value="' + c.k + '"' + (i.owner === c.k ? " selected" : "") + ">" + esc(xx(c.n, c.en)) + "</option>"; }).join("") + "</select></div>" +
+              '<ul class="fu-n">' + (i.notes || []).map(function (n) { return "<li><time>" + esc(la(n.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</time><b>" + esc(n.by || "") + "</b> · " + esc(xx((FU_KIND[n.kind] || FU_KIND.note)[0], (FU_KIND[n.kind] || FU_KIND.note)[1])) + (n.status ? ' <em class="fu-s ' + (FU_ST[n.status] || FU_ST.pending)[2] + '">' + stl(n.status) + "</em>" : "") + (n.note ? "<p>" + esc(n.note) + "</p>" : "") + "</li>"; }).join("") + "</ul>" +
+              '<button type="button" class="fu-add" data-add="' + esc(i.key) + '">+ ' + xx("Anotar llamada o mensaje", "Log a call or message") + "</button>" +
+              '<div class="fu-f" hidden><div class="rad fu-k">' + Object.keys(FU_KIND).map(function (k, j) { return '<button type="button" data-v="' + k + '"' + (j ? "" : ' class="on"') + ">" + xx(FU_KIND[k][0], FU_KIND[k][1]) + "</button>"; }).join("") + '</div><textarea class="st-in" rows="2" placeholder="' + xx("¿Qué le dijeron?", "What did they say?") + '"></textarea><div class="fu-fr"><select class="fu-r"><option value="">' + xx("Resultado (opcional)", "Outcome (optional)") + "</option>" + ["contacted", "interested", "later", "declined"].map(function (s) { return '<option value="' + s + '">' + stl(s) + "</option>"; }).join("") + '</select><button type="button" class="btn navy sm fu-go">' + xx("Guardar", "Save") + "</button></div></div>") + "</div>";
+        }
+        var html = '<div class="fu"><div class="fu-top"><div><h2>' + xx("Seguimiento · ", "Follow-up · ") + esc(ttl(e)) + "</h2><p>" + xx("Llamar a cada persona dentro de las 48 horas del evento.", "Call each person within 48 hours of the event.") + "</p></div>" +
+          '<div class="fu-dl' + (left < 0 ? " late" : "") + '"><small>' + xx("Meta", "Goal") + "</small><b>" + esc(fdt(dl)) + "</b><span>" + (left > 0 ? xx("Faltan ", "") + hrs + xx(" horas", " hours left") : xx("Venció hace ", "Overdue by ") + hrs + xx(" horas", " hours")) + "</span></div></div>" +
+          '<div class="fu-k4"><div><b>' + nPend + "</b><span>" + xx("Por contactar", "To contact") + "</span></div><div><b>" + nDone + "</b><span>" + xx("Contactados", "Contacted") + "</span></div><div><b>" + nInt + "</b><span>" + xx("Interesados", "Interested") + "</span></div><div><b>" + nApp + "</b><span>" + xx("Aplicaron", "Applied") + "</span></div></div>" +
+          '<div class="fu-bar"><div class="pe-flt">' + [["all", xx("Todos", "All"), act.length], ["mine", xx("Mis llamadas", "My calls"), nMine], ["none", xx("Sin asignar", "Unassigned"), nUn]].filter(function (f) { return f[0] !== "mine" || mine; }).map(function (f) { return '<a href="#" data-fu="' + f[0] + '"' + (FUF === f[0] ? ' class="on"' : "") + ">" + f[1] + " <i>" + f[2] + "</i></a>"; }).join("") + "</div>" +
+          (nUn ? '<button type="button" class="btn gold sm" id="fu-split">' + xx("Repartir entre los 4 matrimonios", "Split among the 4 couples") + "</button>" : "") + "</div>" +
+          FU_CAT.map(function (c) {
+            var items = L.filter(function (i) { return i.cat === c[0] && show(i); });
+            if (!items.length) return "";
+            return '<div class="fu-sec' + (c[0] === "paid" ? " done" : "") + '"><h3>' + xx(c[1], c[2]) + " <i>" + items.length + '</i></h3><div class="fu-g">' + items.map(card).join("") + "</div></div>";
+          }).join("") +
+          (L.length ? "" : '<p class="pe-empty">' + xx("No hay a quién darle seguimiento en este evento.", "No one to follow up with for this event.") + "</p>") +
+          (FUF !== "all" && !L.some(show) ? '<p class="pe-empty">' + xx("No hay personas en esta lista.", "No one in this list.") + "</p>" : "") + "</div>";
+        bd.innerHTML = html;
+        $$("[data-fu]", bd).forEach(function (a) { a.onclick = function (ev2) { ev2.preventDefault(); FUF = a.dataset.fu; load(); }; });
+        $$("[data-own]", bd).forEach(function (s) { s.onchange = function () { s.disabled = true; K.rpc("staff_followup_set", { p_event: e.id, p_key: s.dataset.own, p_owner: s.value || null, p_status: null, p_clear_owner: !s.value }).then(function () { K.toast(s.value ? xx("Asignado a ", "Assigned to ") + cn(s.value) : xx("Sin asignar", "Unassigned")); load(); }).catch(function (er) { s.disabled = false; K.toast(K.errMsg(er), true); }); }; });
+        $$("[data-add]", bd).forEach(function (b) { b.onclick = function () { var f = b.nextElementSibling; f.hidden = !f.hidden; if (!f.hidden) $("textarea", f).focus(); }; });
+        $$(".fu-f", bd).forEach(function (f) {
+          var kind = "call";
+          $$(".fu-k button", f).forEach(function (b) { b.onclick = function () { kind = b.dataset.v; $$(".fu-k button", f).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
+          $(".fu-go", f).onclick = function () {
+            var key = f.closest(".fu-c").dataset.k, txt = $("textarea", f).value.trim(), res = $(".fu-r", f).value || null, bt = this;
+            if (!txt && !res) { K.toast(xx("Escriba qué le dijeron o escoja un resultado.", "Write what they said or choose an outcome."), true); return; }
+            bt.disabled = true;
+            K.rpc("staff_followup_note", { p_event: e.id, p_key: key, p_kind: kind, p_note: txt || null, p_status: res }).then(function () { K.toast(xx("Guardado", "Saved")); load(); }).catch(function (er) { bt.disabled = false; K.toast(K.errMsg(er), true); });
+          };
+        });
+        var sp = $("#fu-split", bd);
+        if (sp) sp.onclick = function () {
+          var todo = act.filter(function (i) { return !i.owner; });
+          var load0 = {}; FU_COUPLES.forEach(function (c) { load0[c.k] = act.filter(function (i) { return i.owner === c.k; }).length; });
+          var plan = todo.map(function (i) { var k = FU_COUPLES.slice().sort(function (a, b) { return load0[a.k] - load0[b.k]; })[0].k; load0[k]++; return [i.key, k]; });
+          if (!sp.dataset.armed) { sp.dataset.armed = 1; sp.textContent = xx("¿Repartir ", "Split ") + todo.length + xx(" entre los 4 matrimonios? Confirmar", " among the 4 couples? Confirm"); return; }
+          sp.disabled = true;
+          plan.reduce(function (p, r) { return p.then(function () { return K.rpc("staff_followup_set", { p_event: e.id, p_key: r[0], p_owner: r[1], p_status: null, p_clear_owner: false }); }); }, Promise.resolve())
+            .then(function () { K.toast(xx("Repartido: ", "Split: ") + FU_COUPLES.map(function (c) { return c.n.split(" y ")[0] + " " + load0[c.k]; }).join(" · ")); load(); })
+            .catch(function (er) { sp.disabled = false; K.toast(K.errMsg(er), true); });
+        };
+      }).catch(function (er) { bd.innerHTML = '<p class="st-msg">' + esc(K.errMsg(er)) + "</p>"; });
+    }
+    load();
   }
   // Mensaje de texto listo para mandar con el enlace del fotógrafo
   function photoSms(l, ev) {
