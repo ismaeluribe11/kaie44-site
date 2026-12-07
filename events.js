@@ -3,7 +3,8 @@
    #/ev/SLUG[?c=CODE]  página del evento + registro (c = enlace de cortesía del Board)
    #/evr/TOKEN         mi registro (confirmación, QR, pago por Zelle, cancelar, calendario)
    #/checkin/SLUG      check-in (equipo con login o voluntario con PIN)
-   #/eval/TOKEN        evaluación anónima del equipo */
+   #/eval/TOKEN        evaluación anónima del equipo
+   #/fotos/TOKEN       subir fotos del evento (enlace personal del fotógrafo) */
 (function () {
   "use strict";
   var SITE = /(^|\.)kaie44\.org$/.test(location.hostname) ? "https://www.kaie44.org" : location.origin;
@@ -713,6 +714,105 @@
     };
   }
 
+  /* ================= FOTOS DEL EVENTO (#/fotos/TOKEN) =================
+     Las fotos van directo al Google Drive de KAI por medio de un programa de Google (Apps Script).
+     Supabase solo dice quién puede subir (enlace del fotógrafo o sesión del panel). */
+  var PHOTO_API = "";   // URL del programa de Google (se llena al instalarlo)
+  var PH = {
+    api: function () { return PHOTO_API; },
+    // Achica la foto (lado mayor 2560 px, JPG) para que suba rápido; si el navegador no la puede leer, se manda tal cual
+    shrink: function (file) {
+      return new Promise(function (ok) {
+        var raw = function () { var fr = new FileReader(); fr.onload = function () { ok({ name: file.name, type: file.type || "image/jpeg", data: String(fr.result).split(",")[1] }); }; fr.onerror = function () { ok(null); }; fr.readAsDataURL(file); };
+        if (!/^image\//.test(file.type || "") || /gif/.test(file.type)) return raw();
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+          var M = 2560, w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, M / Math.max(w, h));
+          if (s === 1 && file.size < 2.5e6 && /jpe?g/.test(file.type)) { URL.revokeObjectURL(url); return raw(); }
+          var c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+          var d = c.toDataURL("image/jpeg", 0.88);
+          ok({ name: String(file.name || "foto").replace(/\.[a-z0-9]+$/i, "") + ".jpg", type: "image/jpeg", data: d.split(",")[1] });
+        };
+        im.onerror = function () { URL.revokeObjectURL(url); raw(); };
+        im.src = url;
+      });
+    },
+    send: function (auth, f) {
+      if (!PHOTO_API) return Promise.reject(new Error("photos_off"));
+      var body = JSON.stringify(Object.assign({}, auth, { name: f.name, type: f.type, data: f.data }));
+      var go = function () { return fetch(PHOTO_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body }).then(function (r) { return r.json(); }); };
+      return go().catch(function () { return new Promise(function (r) { setTimeout(r, 1500); }).then(go); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "error"); return j; });
+    },
+    // Sube una lista de archivos (3 a la vez). each(i, estado) → "up" | "ok" | "err"
+    upload: function (auth, files, each) {
+      var i = 0, okN = 0, errN = 0, last = "";
+      function next() {
+        if (i >= files.length) return Promise.resolve();
+        var k = i++; each(k, "up");
+        return PH.shrink(files[k]).then(function (f) { if (!f) throw new Error("read"); return PH.send(auth, f); })
+          .then(function () { okN++; each(k, "ok"); }, function (e) { errN++; last = String(e && e.message || e); each(k, "err", last); })
+          .then(next);
+      }
+      return Promise.all([next(), next(), next()]).then(function () { return { ok: okN, err: errN, last: last }; });
+    },
+    errText: function (m) {
+      m = String(m || "");
+      if (/link_invalid/.test(m)) return T("Este enlace ya no es válido. Pida uno nuevo al equipo de KAI.", "This link is no longer valid. Please ask the KAI team for a new one.");
+      if (/too_many/.test(m)) return T("Este enlace llegó al límite de fotos.", "This link reached its photo limit.");
+      if (/forbidden/.test(m)) return T("No tiene permiso para subir fotos a este evento.", "You don't have permission to upload photos to this event.");
+      if (/photos_off/.test(m)) return T("La subida de fotos todavía no está activa.", "Photo upload is not active yet.");
+      if (/too_big/.test(m)) return T("La foto es demasiado grande.", "The photo is too large.");
+      return T("No se pudo subir. Revise su conexión e intente de nuevo.", "Upload failed. Check your connection and try again.");
+    }
+  };
+  window.KAIPHOTO = PH;
+
+  function photosStart(tok) {
+    wait();
+    rpc("photo_link_get", { p_token: tok }).then(function (x) {
+      var head = function (h, p) { return '<div class="fp"><div class="hd"><span>' + T("Fotos del evento", "Event photos") + "</span><h1>" + h + "</h1>" + (p ? "<p>" + p + "</p>" : "") + "</div>"; };
+      if (!x || !x.ok) {
+        var why = x && x.why === "expired" ? T("Este enlace ya venció.", "This link has expired.") : x && x.why === "revoked" ? T("Este enlace fue desactivado.", "This link was turned off.") : T("Este enlace no es válido.", "This link is not valid.");
+        return put(head(T("Enlace no disponible", "Link not available"), "") + '<div class="fp-b"><p class="fp-msg">' + why + " " + T("Si todavía tiene fotos para compartir, pida un enlace nuevo al equipo de KAI.", "If you still have photos to share, ask the KAI team for a new link.") + "</p></div></div>");
+      }
+      var ev = pick(x.title, x.title_en), first = String(x.name || "").split(" ")[0], FILES = [];
+      put(head(T("Comparta sus fotos", "Share your photos"), esc(ev) + " · " + esc(cap(fdate(x.starts_at, { day: "numeric", month: "long", year: "numeric" })))) +
+        '<div class="fp-b"><p class="fp-hi">' + T("Hola, ", "Hi, ") + esc(first) + T(". Gracias por capturar este evento. Sus fotos llegan directo a la carpeta del equipo de KAI.", ". Thank you for capturing this event. Your photos go straight to the KAI team's folder.") + "</p>" +
+        (x.photos ? '<p class="fp-prev">✓ ' + T("Ya ha compartido ", "You have already shared ") + x.photos + T(" fotos. Puede subir más.", " photos. You can add more.") + "</p>" : "") +
+        '<label class="fp-drop" id="fp-drop"><input type="file" id="fp-in" accept="image/*" multiple hidden><b>' + T("Escoger fotos", "Choose photos") + "</b><span>" + T("Puede escoger varias a la vez", "You can choose several at once") + "</span></label>" +
+        '<div class="fp-grid" id="fp-grid"></div><div class="fp-bar" id="fp-bar" hidden><i></i></div><p class="fp-st" id="fp-st"></p>' +
+        '<button class="btn gold fp-go" id="fp-go" hidden></button>' +
+        '<p class="fp-fine">' + T("Solo fotos. El enlace es personal y vence el ", "Photos only. This link is personal and expires on ") + esc(fdate(x.expires_at, { day: "numeric", month: "long" })) + ".</p></div></div>");
+      var grid = $("#fp-grid"), go = $("#fp-go"), st = $("#fp-st"), bar = $("#fp-bar");
+      function paint() {
+        grid.innerHTML = FILES.map(function (f, i) { return '<div class="fp-t ' + (f.s || "") + '" data-i="' + i + '"><img src="' + f.u + '" alt="">' + (f.s ? "" : '<button type="button" data-x="' + i + '" aria-label="' + T("Quitar", "Remove") + '">×</button>') + "</div>"; }).join("");
+        var n = FILES.filter(function (f) { return !f.s || f.s === "err"; }).length;
+        go.hidden = !n; go.textContent = n === 1 ? T("Subir 1 foto", "Upload 1 photo") : T("Subir ", "Upload ") + n + T(" fotos", " photos");
+        $$("[data-x]", grid).forEach(function (b) { b.onclick = function (ev2) { ev2.preventDefault(); var k = +b.dataset.x; URL.revokeObjectURL(FILES[k].u); FILES.splice(k, 1); paint(); }; });
+      }
+      $("#fp-in").onchange = function () {
+        Array.prototype.forEach.call(this.files || [], function (f) { if (/^image\//.test(f.type || "") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)) FILES.push({ f: f, u: URL.createObjectURL(f) }); });
+        this.value = ""; st.textContent = ""; paint();
+      };
+      go.onclick = function () {
+        var todo = FILES.filter(function (f) { return !f.s || f.s === "err"; });
+        if (!todo.length) return;
+        go.disabled = true; $("#fp-drop").classList.add("off"); bar.hidden = false; var done = 0;
+        st.textContent = T("Subiendo… no cierre esta página.", "Uploading… please keep this page open.");
+        PH.upload({ token: tok }, todo.map(function (f) { return f.f; }), function (k, s) {
+          var it = todo[k]; it.s = s; var el = grid.querySelector('[data-i="' + FILES.indexOf(it) + '"]'); if (el) el.className = "fp-t " + s;
+          if (s !== "up") { done++; bar.firstChild.style.width = Math.round(100 * done / todo.length) + "%"; }
+        }).then(function (r) {
+          go.disabled = false; $("#fp-drop").classList.remove("off");
+          if (r.err) { st.innerHTML = '<span class="bad">' + esc(PH.errText(r.last)) + "</span> " + (r.ok ? r.ok + T(" fotos sí se subieron.", " photos were uploaded.") : ""); paint(); return; }
+          FILES.forEach(function (f) { URL.revokeObjectURL(f.u); }); FILES = []; paint(); bar.hidden = true; bar.firstChild.style.width = "0";
+          st.innerHTML = '<span class="good">✓ ' + (r.ok === 1 ? T("¡Listo! Se subió 1 foto.", "Done! 1 photo was uploaded.") : T("¡Listo! Se subieron ", "Done! ") + r.ok + T(" fotos.", " photos were uploaded.")) + "</span> " + T("Gracias. Puede subir más cuando quiera con este mismo enlace.", "Thank you. You can add more anytime with this same link.");
+        });
+      };
+    }).catch(function (er) { put(hero("Kingdom Alliance International · E4:4", T("Fotos del evento", "Event photos")) + '<section class="s"><div class="wrap"><p>' + esc(errText(er)) + "</p></div></section>"); });
+  }
+
   /* ================= ROUTER ================= */
   var LAST = "";
   window.KAIEV = {
@@ -725,6 +825,7 @@
       else if (p[0] === "evr" && p[1]) loadMy(p[1], h.q);
       else if (p[0] === "checkin" && p[1]) ciStart(decodeURIComponent(p[1]));
       else if (p[0] === "eval" && p[1]) evalStart(p[1]);
+      else if (p[0] === "fotos" && p[1]) photosStart(p[1]);
       else if (p[0] === "events" && p[1]) loadAlias(decodeURIComponent(p[1]).toLowerCase(), h.q.get("c"));
     },
     refresh: function () { LIST = null; }
