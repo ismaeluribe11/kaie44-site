@@ -461,7 +461,10 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .xr-paid b{display:block;font:800 15pt/1.1 Inter,Arial,sans-serif;letter-spacing:-.02em}
 .xr-paid span{display:block;font-size:7.3pt;color:#5d4a1c}
 .xr-fun{position:relative;z-index:1}
-.xr-fr{display:grid;grid-template-columns:44% 1fr 24px;align-items:center;gap:8px;padding:2px 0;font-size:8.3pt}
+.xr-fr{display:grid;grid-template-columns:47% 1fr 20px 27px;align-items:center;gap:6px;padding:2px 0;font-size:8pt;white-space:nowrap}
+.xr-fr u{text-decoration:none;text-align:right;font-size:7.3pt;font-weight:600;color:#7a5a12}
+.xr-fh{float:right;font-style:normal;letter-spacing:.04em;text-transform:none;font-weight:600}
+.xr-paid span{white-space:nowrap;font-size:6.9pt}
 .xr-fr i{display:block;height:10px;border-radius:6px;background:rgba(255,255,255,.45)}
 .xr-fr i b{display:block;height:100%;border-radius:6px;background:#0b1f4b}
 .xr-fr.hi i b{background:#0b1f4b}

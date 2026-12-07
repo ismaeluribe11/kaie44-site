@@ -235,7 +235,7 @@
       return Promise.all(L.map(function (a) { return K.rpc("staff_prepay_get", { p_app: a.id }).catch(function () { return null; }); })).then(function (P) {
         var paid = 0, amt = 0;
         L.forEach(function (a, i) { var p = P[i]; if (p || a.status === "approved" && a.paid) { paid++; amt += +(p ? p.amount : a.fee) || 0; } });
-        return { n: L.length, same: L.filter(function (a) { return day(a.created_at) === d0; }).length, couples: Math.floor(pair / 2), paid: paid, amt: amt };
+        return { due: L.reduce(function (t, a) { return t + (+a.fee || 0); }, 0), n: L.length, same: L.filter(function (a) { return day(a.created_at) === d0; }).length, couples: Math.floor(pair / 2), paid: paid, amt: amt };
       });
     });
   }
@@ -281,8 +281,8 @@
         mem = '<section class="xr-mem"><div class="xr-mh"><small>' + xx("Crecimiento de membresía", "Membership growth") + "</small>" +
           '<div class="xr-big"><b>' + nf(AP.n) + "</b><div><strong>" + (AP.n === 1 ? xx("aplicación de membresía", "membership application") : xx("aplicaciones de membresía", "membership applications")) + "</strong><span>" +
           [AP.couples ? nf(AP.couples) + (AP.couples === 1 ? xx(" matrimonio pastoral", " pastoral couple") : xx(" matrimonios pastorales", " pastoral couples")) : "", AP.same === AP.n ? xx("llenadas el día del evento", "submitted the day of the event") : nf(AP.same) + xx(" el día del evento", " on the day of the event")].filter(Boolean).join(" · ") + "</span></div></div>" +
-          '<div class="xr-paid"><div><b>' + nf(AP.paid) + "</b><span>" + xx("ya pagaron", "already paid") + "</span></div><div><b>" + usd(AP.amt) + "</b><span>" + xx("recibido", "received") + "</span></div><div><b>" + nf(Math.max(0, AP.n - AP.paid)) + "</b><span>" + xx("pago pendiente", "payment pending") + "</span></div></div></div>" +
-          '<div class="xr-fun"><small>' + xx("Del evento a la membresía", "From event to membership") + "</small>" + fun.map(function (f, i) { return '<div class="xr-fr' + (i >= fun.length - 2 ? " hi" : "") + '"><span>' + f[0] + '</span><i><b style="width:' + Math.max(3, 100 * f[1] / fMax) + '%"></b></i><em>' + nf(f[1]) + "</em></div>"; }).join("") +
+          '<div class="xr-paid"><div><b>' + nf(AP.paid) + "</b><span>" + xx("ya pagaron", "already paid") + (AP.n ? " · " + pc(AP.paid, AP.n) : "") + "</span></div><div><b>" + usd(AP.amt) + "</b><span>" + xx("recibido", "received") + (AP.due ? " · " + pc(AP.amt, AP.due) + xx(" de ", " of ") + usd(AP.due) : "") + "</span></div><div><b>" + nf(Math.max(0, AP.n - AP.paid)) + "</b><span>" + xx("pago pendiente", "payment pending") + "</span></div></div></div>" +
+          '<div class="xr-fun"><small>' + xx("Del evento a la membresía", "From event to membership") + '<em class="xr-fh">' + xx("% vs. paso anterior", "% vs. previous step") + "</em></small>" + fun.map(function (f, i) { return '<div class="xr-fr' + (i >= fun.length - 2 ? " hi" : "") + '"><span>' + f[0] + '</span><i><b style="width:' + Math.max(3, 100 * f[1] / fMax) + '%"></b></i><em>' + nf(f[1]) + "</em><u>" + (i ? pc(f[1], fun[i - 1][1]) : "") + "</u></div>"; }).join("") +
           '<ul class="xr-ntf">' + "<li>" + ok + xx("Confirmación de aplicación enviada", "Application confirmation sent") + " <b>" + nf(AP.n) + "/" + nf(AP.n) + "</b></li><li>" + ok + xx("Bienvenida y acceso a la app enviados", "Welcome and app access sent") + " <b>" + nf(AP.paid) + "/" + nf(AP.paid) + "</b></li></ul></div></section>";
       }
       var hl = [];
@@ -305,7 +305,7 @@
         '<section class="xr-kpis">' +
           kpi(xx("Registrados", "Registered"), nf(r.registered), nf(groups) + xx(" registros", " registrations")) +
           kpi(xx("Asistentes", "Attendees"), nf(r.total_on_site), nf(r.arrived) + xx(" con registro · ", " registered · ") + nf(r.walkin) + xx(" sin registro", " walk-ins")) +
-          kpi(xx("Invitados", "Guests"), nf(inGue), xx("no miembros presentes", "non-members present")) +
+          kpi(xx("Invitados", "Guests"), nf(inGue), (+r.total_on_site ? pc(inGue, +r.total_on_site) + xx(" de los asistentes", " of attendees") : xx("no miembros presentes", "non-members present"))) +
           kpi(xx("Iglesias", "Churches"), nf(nCh), nf(cities.length) + xx(" ciudades", " cities")) +
         "</section>" + mem +
         '<section class="xr-g3">' +
