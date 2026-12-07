@@ -240,13 +240,18 @@
     });
   }
   function brief(x) {
+    var RL = "es", RES = null;
+    var xx = function (a, b) { return RL === "en" ? b : a; };
+    var ttl = function (e2) { return RL === "en" ? (e2.title_en || e2.title || "") : (e2.title || e2.title_en || ""); };
     var e = x.event, nowS = new Date();
     var wrap = document.createElement("div"); wrap.className = "xr-wrap"; wrap.innerHTML = '<div class="xr-bar"><span>' + xx("Preparando el reporte…", "Preparing the report…") + "</span></div>";
     document.body.appendChild(wrap); document.documentElement.classList.add("xr-open");
     function close() { wrap.remove(); document.documentElement.classList.remove("xr-open"); }
     var closeD = new Date(new Date(e.starts_at).getTime() + 7 * 864e5);
     Promise.all([K.rpc("ev_report", { p_id: e.id }), K.rpc("ev_staff_regs", { p_id: e.id }), K.rpc("ev_eval_results", { p_id: e.id }).catch(function () { return null; }),
-      K.rpc("ev_staff_invited", { p_event: e.id }).catch(function () { return null; }), xrApps(e, closeD).catch(function () { return null; })]).then(function (res) {
+      K.rpc("ev_staff_invited", { p_event: e.id }).catch(function () { return null; }), xrApps(e, closeD).catch(function () { return null; })]).then(function (res) { RES = res; draw(); }).catch(fail);
+    function draw() {
+      var res = RES;
       var r = res[0] || {}, G = res[1] || [], ev = res[2] || {}, att = ev.att || {}, INV = res[3], AP = res[4];
       var nf = function (n) { return (+n || 0).toLocaleString(xx("es-US", "en-US")); };
       var usd = function (n) { return "$" + (+n || 0).toLocaleString("en-US"); };
@@ -292,7 +297,7 @@
       if (+r.no_show) nx.push(xx("Mensaje a los ", "Reach out to the ") + nf(r.no_show) + xx(" registrados que no llegaron.", " registrants who did not attend."));
       nx = nx.slice(0, 4);
       var html =
-        '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">' + xx("← Volver", "← Back") + '</button><span>' + xx("Vista para imprimir · tamaño carta", "Print view · letter size") + '</span><button type="button" class="xr-b" data-x="print">' + xx("Imprimir o guardar PDF", "Print or save as PDF") + "</button></div>" +
+        '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">' + xx("← Volver", "← Back") + '</button><span>' + xx("Vista para imprimir · tamaño carta", "Print view · letter size") + '</span><div class="xr-r"><button type="button" class="xr-lng" data-x="lang"><i>' + (RL === "en" ? "ES" : "EN") + "</i>" + (RL === "en" ? "Ver en español" : "View in English") + '</button><button type="button" class="xr-b" data-x="print">' + xx("Imprimir o guardar PDF", "Print or save as PDF") + "</button></div></div>" +
         '<article class="xr">' +
         '<section class="xr-hero"><div class="xr-ht"><div class="xr-top"><img src="images/logo-white.png" alt="Kingdom Alliance International"><span>' + xx("Reporte del evento", "Event report") + "</span></div>" +
           "<h1>" + esc(ttl(e)) + '</h1><div class="xr-chips"><span>' + esc(fd(e.starts_at)) + "</span>" + (e.venue ? "<span>" + esc(e.venue) + (city ? " · " + esc(city) : "") + "</span>" : "") + "</div></div>" +
@@ -322,9 +327,11 @@
         '<div class="xr-f"><span>Kingdom Alliance International</span><span>' + xx("Preparado el ", "Prepared ") + esc(fd(nowS, { month: "long", day: "numeric", year: "numeric" })) + "</span><span>" + xx("Uso interno", "Internal use") + "</span></div></article>";
       wrap.innerHTML = html;
       wrap.querySelector('[data-x="close"]').onclick = close;
+      wrap.querySelector('[data-x="lang"]').onclick = function () { RL = RL === "en" ? "es" : "en"; draw(); };
       wrap.querySelector('[data-x="print"]').onclick = function () { var t0 = document.title; document.title = xx("Reporte · ", "Report · ") + ttl(e); window.print(); setTimeout(function () { document.title = t0; }, 500); };
       wrap.scrollTop = 0;
-    }).catch(function (er) { wrap.innerHTML = '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">← ' + xx("Volver", "Back") + "</button><span>" + esc(K.errMsg(er)) + "</span></div>"; wrap.querySelector('[data-x="close"]').onclick = close; });
+    }
+    function fail(er) { wrap.innerHTML = '<div class="xr-bar"><button type="button" class="xr-b ghost" data-x="close">← ' + xx("Volver", "Back") + "</button><span>" + esc(K.errMsg(er)) + "</span></div>"; wrap.querySelector('[data-x="close"]').onclick = close; }
   }
   function bars(rows, max) { max = max || Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1])); return rows.map(function (r) { return '<div class="hb"><span>' + esc(r[0]) + '</span><i style="width:' + Math.max(2, 100 * r[1] / max) + '%"></i><em>' + esc(r[2] != null ? r[2] : r[1]) + "</em></div>"; }).join(""); }
   function report(x) {
