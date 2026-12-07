@@ -276,7 +276,7 @@
       // Crecimiento de membresía
       var mem = "";
       if (AP) {
-        var fun = [[xx("Invitados presentes", "Guests in attendance"), inGue], [xx("Invitaciones a membresía", "Membership invitations"), nInv], [xx("Aplicaciones", "Applications"), AP.n], [xx("Pagaron su membresía", "Paid membership"), AP.paid]].filter(function (f, i) { return i !== 1 || INV; });
+        var fun = [[xx("Asistentes", "Attendees"), +r.total_on_site || 0], [xx("Invitados no miembros", "Non-member guests"), inGue], [xx("Invitaciones a membresía", "Membership invitations"), nInv], [xx("Aplicaciones", "Applications"), AP.n], [xx("Pagaron su membresía", "Paid membership"), AP.paid]].filter(function (f, i) { return i !== 2 || INV; });
         var fMax = Math.max.apply(null, fun.map(function (f) { return f[1]; }).concat([1]));
         mem = '<section class="xr-mem"><div class="xr-mh"><small>' + xx("Crecimiento de membresía", "Membership growth") + "</small>" +
           '<div class="xr-big"><b>' + nf(AP.n) + "</b><div><strong>" + (AP.n === 1 ? xx("aplicación de membresía", "membership application") : xx("aplicaciones de membresía", "membership applications")) + "</strong><span>" +
