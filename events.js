@@ -34,7 +34,11 @@
   function paid(e) { return (+e.price_adult || 0) > 0 || (+e.price_child || 0) > 0; }
   function isDinner(e) { return /dinner|cena/i.test((e.title || "") + " " + (e.title_en || "")); }
   function freeHead(e) { return isDinner(e) ? T("¡La cena va por nuestra cuenta!", "Dinner is on us!") : T("Evento sin costo", "Free event"); }
-  function couple(e) { return e && e.price_mode === "couple"; }
+  // MODE: cómo asiste quien se registra — "pair" (con su esposo(a) / asistente), "single" (solo(a) en evento de matrimonios) o "vol" (voluntario)
+  var MODE = "pair";
+  function evCouple(e) { return e && e.price_mode === "couple"; }
+  function couple(e) { return evCouple(e) && MODE !== "single"; }
+  function adultPrice(e) { return MODE === "single" && evCouple(e) && e.price_single != null && e.price_single !== "" ? +e.price_single : +e.price_adult || 0; }
   function mapsUrl(a) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a || ""); }
   function errText(e) {
     var m = String((e && (e.message || e.msg)) || e || "");
@@ -47,6 +51,8 @@
     if (/courtesy_full:(\d+)/.test(m)) return T("Este enlace de cortesía solo tiene " + m.match(/courtesy_full:(\d+)/)[1] + " lugar(es) disponible(s).", "This courtesy link only has " + m.match(/courtesy_full:(\d+)/)[1] + " spot(s) left.");
     if (/bad_code/.test(m)) return T("El enlace de cortesía no es válido.", "The courtesy link is not valid.");
     if (/members_only/.test(m)) return T("Este evento es solo para miembros de KAI. Inicia sesión en el Área de Miembros.", "This event is for KAI members only. Please sign in to the Members Area.");
+    if (/vol_closed/.test(m)) return T("Este evento no está recibiendo voluntarios en este momento.", "This event is not accepting volunteers right now.");
+    if (/phone_required/.test(m)) return T("Escribe tu teléfono.", "Enter your phone number.");
     if (/couple_spouse/.test(m)) return T("Este evento es para matrimonios: escribe el nombre de tu esposo(a).", "This event is for married couples: enter your spouse's name.");
     if (/couple_only_kids/.test(m)) return T("En este evento solo puedes agregar a tu esposo(a) y a tus hijos menores.", "For this event you can only add your spouse and your minor children.");
     if (/too_many_guests/.test(m)) return T("Demasiados invitados para este evento.", "Too many guests for this event.");
@@ -88,7 +94,7 @@
     if (empty) empty.hidden = true;
     if (!box) { box = document.createElement("div"); box.className = "evl"; v.appendChild(box); }
     box.innerHTML = LIST.map(function (e) {
-      var cx = e.status === "cancelled", tag = cx ? T("Cancelado", "Cancelled") : e.audience === "members" ? T("Solo miembros", "Members only") : couple(e) ? T("Para matrimonios", "For couples") : T("Abierto a invitados", "Guests welcome");
+      var cx = e.status === "cancelled", tag = cx ? T("Cancelado", "Cancelled") : e.audience === "members" ? T("Solo miembros", "Members only") : evCouple(e) ? (e.mixed ? T("Matrimonios y personas", "Couples and individuals") : T("Para matrimonios", "For couples")) : T("Abierto a invitados", "Guests welcome");
       return '<article class="evc"><a class="evc-ph" href="#/ev/' + esc(e.slug) + '" style="background-image:url(&quot;' + esc(e.photo_url || "images/mission.jpg") + '&quot;)"><span class="evc-tag' + (cx ? " cx" : "") + '">' + tag + "</span></a>" +
         '<div class="evc-bd">' + (e.series ? '<div class="evc-ey">' + esc(e.series) + "</div>" : "") + "<h3>" + esc(title(e)) + "</h3>" +
         (desc(e) ? "<p>" + esc(desc(e)).slice(0, 220) + "</p>" : "") +
@@ -124,7 +130,7 @@
     (pv ? rpc("ev_staff_preview", { p_slug: slug }).catch(function () { return rpc("ev_public_get", { p_slug: slug, p_code: null }); }) : rpc("ev_public_get", { p_slug: slug, p_code: code || null })).then(function (e) {
       if (!e) { put(hero("Kingdom Alliance International · E4:4", T("Eventos", "Events")) + '<section class="s"><div class="wrap"><p>' + T("No encontramos este evento.", "We could not find this event.") + ' <a class="evx-lnk" href="#/events">' + T("Ver eventos", "See events") + "</a></p></div></section>"); return; }
       if (pv && !e.preview) { put(hero("Kingdom Alliance International · E4:4", T("Eventos", "Events")) + '<section class="s"><div class="wrap"><p>' + T("La vista previa es solo para el equipo. Inicia sesión en el Área de Miembros (con tu código de dos pasos) y abre el enlace otra vez.", "Preview is for the team only. Sign in to the Members Area (with your two-step code) and open the link again.") + "</p></div></section>"); return; }
-      EV = e; EV.code = code || ""; FORM = { guests: [], cps: [] }; try { document.title = (T(e.title || e.title_en, e.title_en || e.title) || "") + " · KAI"; } catch (x) {}
+      EV = e; EV.code = code || ""; FORM = { guests: [], cps: [] }; MODE = hashParts().q.get("as") === "vol" && e.accept_vol ? "vol" : "pair"; try { document.title = (T(e.title || e.title_en, e.title_en || e.title) || "") + " · KAI"; } catch (x) {}
       return memberPrefill().then(renderEvent);
     }).catch(function (er) { put('<section class="s"><div class="wrap"><p class="evx-err">' + esc(errText(er)) + "</p></div></section>"); });
   }
@@ -149,7 +155,7 @@
     var e = EV, cp = couple(e), n = 1 + FORM.guests.length + (cp ? 1 : 0), kids = cp ? FORM.guests.length : FORM.guests.filter(function (g) { return g.minor; }).length, ad = n - kids;
     var free = !!(e.courtesy && !e.courtesy.invalid);
     var bd = cp ? 0 : formEmails().filter(function (v, i, a) { return a.indexOf(v) === i && isBd(v); }).length;
-    var tot = free ? 0 : (cp ? (+e.price_adult || 0) : Math.max(ad - bd, 0) * (+e.price_adult || 0)) + kids * (+e.price_child || 0);
+    var tot = free ? 0 : (cp ? (+e.price_adult || 0) : Math.max(ad - bd, 0) * adultPrice(e)) + kids * (+e.price_child || 0);
     return { n: n, ad: ad, kids: kids, tot: tot, free: free, cp: cp, bd: bd };
   }
   /* ---- Registro por matrimonio: varias parejas, cada persona con teléfono y correo ---- */
@@ -238,10 +244,10 @@
     if (!paid(e)) s += '<div class="paybox sm"><div class="ln t"><span>Total</span><span class="frz">' + T("Gratis", "Free") + '</span></div><p class="fine" style="text-align:left;margin:6px 0 0">' + freeHead(e) + "</p></div>";
     if (paid(e)) {
       if (t.free) s += '<div class="paybox sm"><div class="ln t"><span>' + T("Cortesía de ", "Courtesy of ") + esc(e.courtesy.by) + '</span><span>$0</span></div></div>';
-      else if (t.bd) s += '<div class="paybox sm">' + (t.ad - t.bd > 0 ? '<div class="ln"><span>' + (t.ad - t.bd) + " " + T("adulto(s)", "adult(s)") + " × " + money(e.price_adult) + "</span><span>" + money((t.ad - t.bd) * e.price_adult) + "</span></div>" : "") +
+      else if (t.bd) s += '<div class="paybox sm">' + (t.ad - t.bd > 0 ? '<div class="ln"><span>' + (t.ad - t.bd) + " " + T("adulto(s)", "adult(s)") + " × " + money(adultPrice(e)) + "</span><span>" + money((t.ad - t.bd) * adultPrice(e)) + "</span></div>" : "") +
         '<div class="ln"><span>' + t.bd + ' <em class="bdg">Board KAI</em></span><span>$0</span></div><div class="ln t"><span>Total</span><span>' + money(t.tot) + "</span></div></div>";
       else s += '<div class="paybox sm">' + (t.cp ? '<div class="ln"><span>' + T("1 matrimonio", "1 married couple") + " × " + money(e.price_adult) + "</span><span>" + money(e.price_adult) + "</span></div>" :
-        t.ad ? '<div class="ln"><span>' + t.ad + " " + T("adulto(s)", "adult(s)") + " × " + money(e.price_adult) + "</span><span>" + money(t.ad * e.price_adult) + "</span></div>" : "") +
+        t.ad ? '<div class="ln"><span>' + (MODE === "single" && evCouple(e) ? T("1 persona", "1 person") : t.ad + " " + T("adulto(s)", "adult(s)")) + " × " + money(adultPrice(e)) + "</span><span>" + money(t.ad * adultPrice(e)) + "</span></div>" : "") +
         (t.kids ? '<div class="ln"><span>' + t.kids + " " + T("menor(es)", "minor(s)") + " × " + money(e.price_child) + "</span><span>" + money(t.kids * e.price_child) + "</span></div>" : "") +
         '<div class="ln t"><span>Total</span><span>' + money(t.tot) + "</span></div><p class=\"fine\" style=\"text-align:left;margin:6px 0 0\">" +
         T("Los miembros del Board de KAI no pagan; el sistema los reconoce por su correo.", "KAI Board members do not pay; they are recognized by email.") + "</p></div>";
@@ -249,19 +255,62 @@
     b.innerHTML = s;
     var btn = $("#ev-go"); if (btn) btn.textContent = paid(e) && t.tot > 0 ? (e.pay_later ? T("Hacer mi reservación", "Make my reservation") : T("Registrarme y ver cómo pagar", "Register and see how to pay")) : T("Confirmar asistencia", "Confirm attendance");
   }
+  // "¿Cómo asiste?": Con mi esposo(a) / Solo(a) / Voluntario (o Asistente / Voluntario en eventos para personas)
+  function howPicker(e) {
+    var o = evCouple(e) ? [["pair", T("Con mi esposo(a)", "With my spouse"), T("Matrimonio", "Married couple")], ["single", T("Solo(a)", "On my own"), T("Una persona", "One person")]] : [["pair", T("Asistente", "Attendee"), T("Vengo al evento", "Attending")]];
+    if (e.accept_vol) o.push(["vol", T("Voluntario", "Volunteer"), T("Vengo a servir", "Here to serve")]);
+    if (o.length < 2) return "";
+    return '<label class="l">' + T("¿Cómo asiste?", "How are you attending?") + '</label><div class="evx-how c' + o.length + '" role="radiogroup">' + o.map(function (x) { return '<button type="button" role="radio" aria-checked="' + (MODE === x[0]) + '" data-how="' + x[0] + '"' + (MODE === x[0] ? ' class="on"' : "") + "><b>" + x[1] + "</b><span>" + x[2] + "</span></button>"; }).join("") + "</div>";
+  }
+  var VOL_AREAS = [["Recepción", "Welcome desk"], ["Cocina", "Kitchen"], ["Alabanza", "Worship"], ["Estacionamiento", "Parking"], ["Niños", "Children"], ["Otro", "Other"]];
+  function volForm(e, how, m, nmF, nmL) {
+    var paidEv = paid(e);
+    return '<form class="rsvp" id="volf" novalidate><h3>' + T("Confirma tu asistencia", "RSVP") + "</h3>" + how +
+      '<p class="s2 evx-vol-in">' + T("Gracias por servir.", "Thank you for serving.") + (e.vol_note ? " " + esc(e.vol_note) : "") + " " + T("Los voluntarios no pagan.", "Volunteers do not pay.") + "</p>" +
+      '<div class="r2"><div><label class="l">' + T("Nombre", "First name") + '</label><input name="first_name" autocomplete="given-name" value="' + esc(nmF) + '"></div><div><label class="l">' + T("Apellido", "Last name") + '</label><input name="last_name" autocomplete="family-name" value="' + esc(nmL) + '"></div></div>' +
+      '<div class="r2"><div><label class="l">' + T("Teléfono", "Phone") + '</label><input name="phone" type="tel" autocomplete="tel" value="' + esc(m && m.phone || "") + '"></div><div><label class="l">' + T("Correo", "Email") + '</label><input name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : "") + '"></div></div>' +
+      '<label class="l">' + T("Iglesia", "Church") + '</label><input name="church" placeholder="' + T("Opcional", "Optional") + '" value="' + esc(m && m.church || "") + '">' +
+      '<label class="l">' + T("¿En qué va a servir?", "Where will you serve?") + '</label><div class="evx-area">' + VOL_AREAS.map(function (a) { return '<button type="button" data-area="' + esc(a[0]) + '">' + T(a[0], a[1]) + "</button>"; }).join("") + "</div>" +
+      '<p class="evx-err" id="vol-msg" role="alert"></p><button class="btn gold" id="vol-go" type="submit">' + T("Registrarme como voluntario", "Sign up as a volunteer") + "</button>" +
+      '<p class="fine">' + (paidEv ? T("El equipo de KAI confirmará su lugar como voluntario y le llegará un correo.", "The KAI team will confirm your volunteer spot and you will get an email.") : T("Le enviaremos la confirmación por correo.", "We will email your confirmation.")) + "</p></form>";
+  }
+  function bindVol(f) {
+    var area = "";
+    $$("[data-area]", f).forEach(function (b) { b.onclick = function () { area = b.dataset.area; $$("[data-area]", f).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var msg = $("#vol-msg"), btn = $("#vol-go"), fd = new FormData(f), p = {};
+      ["first_name", "last_name", "phone", "email", "church"].forEach(function (k) { p[k] = String(fd.get(k) || "").trim(); });
+      p.area = area; p.lang = lang();
+      if (!p.first_name || !p.last_name) return (msg.textContent = errText("missing_name"));
+      if (p.phone.replace(/\D/g, "").length < 10) return (msg.textContent = errText("phone_required"));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return (msg.textContent = errText("invalid_email"));
+      if (!area) return (msg.textContent = T("Escoja en qué va a servir.", "Choose where you will serve."));
+      if (EV.preview) { msg.textContent = T("Vista previa: el formulario funciona, pero aquí no se guarda ningún registro.", "Preview: the form works, but no registration is saved here."); return; }
+      msg.textContent = ""; btn.disabled = true; btn.textContent = T("Enviando…", "Sending…");
+      rpc("ev_volunteer_register", { p_slug: EV.slug, p: p }).then(function (r) {
+        kick();
+        var ok = r && r.status === "confirmed";
+        f.outerHTML = '<div class="rsvp evx-vol-ok"><div class="ck">' + (ok ? "✓" : "⏳") + "</div><h3>" + (ok ? T("¡Gracias por servir!", "Thank you for serving!") : T("Recibimos su registro", "We received your sign-up")) + "</h3><p>" +
+          (ok ? T("Quedó registrado(a) como voluntario(a) para ", "You are signed up as a volunteer for ") + "<b>" + esc(title(EV)) + "</b>. " + T("Le enviamos la confirmación a ", "We sent the confirmation to ") + esc(p.email) + "."
+             : T("El equipo de KAI confirmará su lugar como voluntario(a) para ", "The KAI team will confirm your volunteer spot for ") + "<b>" + esc(title(EV)) + "</b> " + T("y le llegará un correo a ", "and you will get an email at ") + esc(p.email) + ".") +
+          (r && r.again ? "<br><small>" + T("Este correo ya estaba registrado como voluntario.", "This email was already signed up as a volunteer.") + "</small>" : "") + "</p></div>";
+      }).catch(function (er) { msg.textContent = errText(er); btn.disabled = false; btn.textContent = T("Registrarme como voluntario", "Sign up as a volunteer"); });
+    };
+  }
   function renderEvent() {
     var e = EV, m = ME && ME.m, other = (e.other || [])[0], cty = e.courtesy;
     var info = '<div class="evd-in">' + (!paid(e) && e.status !== "cancelled" ? '<div class="evd-free">' + IC.gift + "<p><b>" + T("Gratis · ", "Free · ") + freeHead(e) + "</b><span>" + T("No tiene costo. Solo regístrate para apartar tu lugar.", "There is no cost. Just register to save your seat.") + "</span></p></div>" : "") + '<div>' + IC.cal + '<p><b>' + esc(cap(fdate(e.starts_at))) + "</b><span>" + esc(ftime(e.starts_at)) + (e.ends_at ? " – " + esc(ftime(e.ends_at)) : "") + (arrive(e) ? " · " + esc(arrive(e)) : "") + "</span></p></div>" +
       (e.venue || e.address ? "<div>" + IC.pin + "<p><b>" + esc(e.venue || "") + "</b><span>" + esc(e.address || "") + "</span></p></div>" : "") +
-      (paid(e) ? "<div>" + IC.tag + "<p><b>" + money(e.price_adult) + " " + (couple(e) ? T("por matrimonio", "per married couple") : T("por adulto", "per adult")) + (+e.price_child ? " · " + money(e.price_child) + " " + T("por menor", "per minor") : "") + "</b><span>" + (e.pay_later ? T("El equipo de KAI se comunicará contigo para el pago", "The KAI team will contact you about payment") : T("Pago por Zelle al registrarte", "Pay by Zelle after registering")) + "</span></p></div>" : "") +
-      "<div>" + IC.ppl + "<p><b>" + (couple(e) ? T("Pastores y cónyuges", "Pastors & spouses") + (e.audience === "members" ? " · " + T("solo miembros de KAI", "KAI members only") : "") : e.audience === "members" ? T("Solo miembros de KAI", "KAI members only") : T("Pastores y cónyuges", "Pastors & spouses")) + "</b><span>" + (e.left != null ? e.left + " " + T("lugares disponibles", "spots left") : T("Confirma cuántas personas vienen contigo", "Tell us who is coming with you")) + "</span></p></div></div>";
+      (paid(e) ? "<div>" + IC.tag + "<p><b>" + money(e.price_adult) + " " + (evCouple(e) ? T("por matrimonio", "per married couple") + (e.price_single != null && e.price_single !== "" ? " · " + money(e.price_single) + " " + T("por persona sola", "per individual") : "") : T("por adulto", "per adult")) + (+e.price_child ? " · " + money(e.price_child) + " " + T("por menor", "per minor") : "") + "</b><span>" + (e.pay_later ? T("El equipo de KAI se comunicará contigo para el pago", "The KAI team will contact you about payment") : T("Pago por Zelle al registrarte", "Pay by Zelle after registering")) + "</span></p></div>" : "") +
+      "<div>" + IC.ppl + "<p><b>" + (evCouple(e) ? (e.mixed ? T("Matrimonios y personas", "Couples and individuals") : T("Pastores y cónyuges", "Pastors & spouses")) + (e.audience === "members" ? " · " + T("solo miembros de KAI", "KAI members only") : "") : e.audience === "members" ? T("Solo miembros de KAI", "KAI members only") : T("Pastores y cónyuges", "Pastors & spouses")) + "</b><span>" + (e.left != null ? e.left + " " + T("lugares disponibles", "spots left") : T("Confirma cuántas personas vienen contigo", "Tell us who is coming with you")) + "</span></p></div></div>";
     var map = e.address ? '<div class="evd-map"><iframe title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + encodeURIComponent(e.address) + '&output=embed"></iframe><div class="tx"><a href="' + mapsUrl(e.address) + '" target="_blank" rel="noopener">Google Maps ↗</a><a href="https://maps.apple.com/?q=' + encodeURIComponent(e.address) + '" target="_blank" rel="noopener">Apple Maps ↗</a><a href="https://waze.com/ul?q=' + encodeURIComponent(e.address) + '" target="_blank" rel="noopener">Waze ↗</a></div></div>' : "";
     var form;
     if (e.status === "cancelled") form = '<div class="evx-cx"><b>' + T("Este evento fue cancelado", "This event was cancelled") + "</b>" + esc(e.cancel_reason || T("Lamentamos el inconveniente.", "We apologize for the inconvenience.")) + "</div>";
     else if (!e.open) form = '<div class="rsvp"><h3>' + T("Registro cerrado", "Registration closed") + '</h3><p class="s2">' + (e.full ? T("Ya no hay lugares disponibles.", "This event is full.") : T("El registro para este evento ya está cerrado.", "Registration for this event is closed.")) + "</p></div>";
     else if (e.audience === "members" && !ME) form = '<div class="rsvp"><h3>' + T("Solo miembros", "Members only") + '</h3><p class="s2">' + T("Inicia sesión en el Área de Miembros para registrarte.", "Sign in to the Members Area to register.") + '</p><a class="btn gold" href="#/membership">' + T("Iniciar sesión", "Sign in") + "</a></div>";
     else {
-      var cp = couple(e), opts = "", mg = cp ? 0 : (e.max_guests || 0);   // por ahora sin opción de menores
+      var cp = couple(e), opts = "", mg = cp || MODE === "single" ? 0 : (e.max_guests || 0);   // por ahora sin opción de menores
       for (var i = 0; i <= mg; i++) opts += '<option value="' + i + '">' + (cp ? (i === 0 ? T("Sin hijos", "No children") : i + " " + T(i === 1 ? "hijo(a)" : "hijos", i === 1 ? "child" : "children")) : (i === 0 ? T("Solo yo", "Just me") : i + " " + T(i === 1 ? "invitado" : "invitados", i === 1 ? "guest" : "guests"))) + "</option>";
       var nm = m && m.full_name ? m.full_name.split(" ") : [];
       var nmF = nm.slice(0, Math.max(1, nm.length - 1)).join(" "), nmL = nm.length > 1 ? nm[nm.length - 1] : "";
@@ -271,7 +320,9 @@
         '<div class="cpw">' + T("Tu esposo(a)", "Your spouse") + '</div><div class="r2"><input id="sp-fn" placeholder="' + T("Nombre", "First name") + '"><input id="sp-ln" placeholder="' + T("Apellido", "Last name") + '"></div>' +
         '<div class="r2"><input id="sp-ph" type="tel" placeholder="' + T("Teléfono", "Phone") + '"><input id="sp-em" type="email" placeholder="' + T("Correo", "Email") + '"></div></div>';
       var coupleMore = '<div id="ev-cps"></div><button type="button" class="cp-add" id="cp-add">＋ ' + T("Agregar otra pareja", "Add another couple") + '</button><p class="fine" id="cp-lim" hidden>' + T("Llegaron al máximo de parejas para este registro.", "You reached the maximum number of couples for this registration.") + "</p>";
-      form = '<form class="rsvp" id="rsvp" novalidate><h3>' + T("Confirma tu asistencia", "RSVP") + '</h3><p class="s2">' + (e.reg_until ? T("Registro abierto hasta el ", "Registration open until ") + esc(fdate(e.reg_until + "T12:00:00", { day: "numeric", month: "long" })) + "." : "") + "</p>" +
+      var how = howPicker(e);
+      if (MODE === "vol") form = volForm(e, how, m, nmF, nmL);
+      else form = '<form class="rsvp" id="rsvp" novalidate><h3>' + T("Confirma tu asistencia", "RSVP") + '</h3><p class="s2">' + (e.reg_until ? T("Registro abierto hasta el ", "Registration open until ") + esc(fdate(e.reg_until + "T12:00:00", { day: "numeric", month: "long" })) + "." : "") + "</p>" + how +
         (cty && !cty.invalid ? '<div class="evx-cty">🎁 ' + T("Cortesía de <b>", "Courtesy of <b>") + esc(cty.by) + "</b> · " + T("tu registro no tiene costo", "no cost for you") + (cty.left != null ? " (" + cty.left + " " + T("lugares", "spots") + ")" : "") + "</div>" : "") +
         (cty && cty.invalid ? '<div class="evx-err">' + T("El enlace de cortesía no es válido; puedes registrarte normalmente.", "The courtesy link is not valid; you can register normally.") + "</div>" : "") +
         (ME ? '<div class="mem">✓ ' + T("Sesión iniciada; revisa tus datos.", "Signed in; please review your details.") + "</div>" : "") +
@@ -295,6 +346,8 @@
       var st = { draft: T("BORRADOR · el público todavía no ve este evento", "DRAFT · the public cannot see this event yet"), published: T("PUBLICADO · así lo ve el público", "PUBLISHED · this is what the public sees"), closed: T("REGISTRO CERRADO", "REGISTRATION CLOSED"), cancelled: T("CANCELADO · el público no lo ve", "CANCELLED · the public cannot see it") }[e.status] || e.status;
       var sec = $(".evd-s"); if (sec) sec.insertAdjacentHTML("afterbegin", '<div class="evx-prev"><b>👁 ' + T("Vista previa", "Preview") + "</b> · " + esc(st) + ". " + T("Cambia el idioma arriba para revisar las dos versiones. El formulario no guarda registros en esta vista.", "Switch the language at the top to check both versions. The form does not save registrations in this view.") + ' <a href="#" onclick="window.close();return false">' + T("Cerrar", "Close") + "</a></div>");
     }
+    $$("[data-how]").forEach(function (b) { b.onclick = function () { if (MODE === b.dataset.how) return; MODE = b.dataset.how; FORM = { guests: [], cps: [] }; renderEvent(); var c = $("#rsvp-col"); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }; });
+    var vf = $("#volf"); if (vf) { bindVol(vf); return; }
     var f = $("#rsvp"); if (!f) return;
     var ng = $("#ev-ng");
     function drawGuests() { var b = $("#ev-gs"); if (!b) return; var h = ""; for (var i = 0; i < FORM.guests.length; i++) h += guestCard(i); b.innerHTML = h; renderTotals(); }
@@ -320,7 +373,7 @@
       ev.preventDefault();
       var msg = $("#ev-msg"), btn = $("#ev-go"), fd = new FormData(f), p = {};
       ["first_name", "last_name", "phone", "email", "church", "city", "state", "comments"].forEach(function (k) { p[k] = String(fd.get(k) || "").trim(); });
-      p.lang = lang(); p.code = EV.code || ""; p.guests = FORM.guests.map(function (g) { var mn = couple(EV) || !!g.minor; return { first_name: (g.first_name || "").trim(), last_name: (g.last_name || "").trim(), email: mn ? "" : (g.email || "").trim(), minor: mn }; });
+      p.lang = lang(); p.code = EV.code || ""; if (MODE === "single" && evCouple(EV)) p.mode = "single"; p.guests = FORM.guests.map(function (g) { var mn = couple(EV) || !!g.minor; return { first_name: (g.first_name || "").trim(), last_name: (g.last_name || "").trim(), email: mn ? "" : (g.email || "").trim(), minor: mn }; });
       if (couple(EV)) {
         var spo = { first_name: ($("#sp-fn").value || "").trim(), last_name: ($("#sp-ln").value || "").trim(), phone: ($("#sp-ph").value || "").trim(), email: ($("#sp-em").value || "").trim(), minor: false };
         if (!p.first_name || !p.last_name) return (msg.textContent = errText("missing_name"));
@@ -404,9 +457,9 @@
       var memo = g.reg_no + " · " + g.first_name + " " + g.last_name, zto = e.zelle_to || "";
       function cpb(v) { return v ? '<button class="cpy" type="button" data-copy="' + esc(v) + '">' + T("Copiar", "Copy") + "</button>" : ""; }
       var who = "";
-      if (couple(e)) { var pp = []; for (var k2 = 0; k2 < act.length; k2 += 2) pp.push(act[k2].name + (act[k2 + 1] ? " " + T("y", "&") + " " + act[k2 + 1].name : "")); who = pp; }
+      if (evCouple(e)) { var pp = []; for (var k2 = 0; k2 < act.length; k2 += 2) pp.push(act[k2].name + (act[k2 + 1] ? " " + T("y", "&") + " " + act[k2 + 1].name : "")); who = pp; }
       else who = act.map(function (p) { return p.name; });
-      body += '<div class="paybox zp"><div class="zh"><div><small>' + T("Total a pagar por Zelle", "Total to pay by Zelle") + "</small><b>" + money(g.total) + "</b></div><span>" + who.length + " " + (couple(e) ? T(who.length === 1 ? "matrimonio" : "matrimonios", who.length === 1 ? "couple" : "couples") : T(who.length === 1 ? "persona" : "personas", who.length === 1 ? "person" : "people")) + "</span></div>" +
+      body += '<div class="paybox zp"><div class="zh"><div><small>' + T("Total a pagar por Zelle", "Total to pay by Zelle") + "</small><b>" + money(g.total) + "</b></div><span>" + who.length + " " + (evCouple(e) ? T(who.length === 1 ? "matrimonio" : "matrimonios", who.length === 1 ? "couple" : "couples") : T(who.length === 1 ? "persona" : "personas", who.length === 1 ? "person" : "people")) + "</span></div>" +
         '<ul class="zw">' + who.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" +
         '<h4>' + T("Cómo hacer tu pago", "How to pay") + '</h4><ol class="zs">' +
         "<li>" + T("Abre la app de tu banco y entra a <b>Zelle</b>.", "Open your bank's app and go to <b>Zelle</b>.") + "</li>" +
@@ -428,7 +481,7 @@
         (e.address ? '<a class="btn ol sm" target="_blank" rel="noopener" href="' + mapsUrl(e.address) + '">' + T("Cómo llegar", "Directions") + "</a>" : "") + "</div>";
     }
     if (act.length) {
-      if (x.mine && couple(e)) {
+      if (x.mine && evCouple(e)) {
         var prs = []; for (var k = 0; k < ppl.length; k += 2) prs.push([ppl[k], ppl[k + 1] || null]);
         body += '<div class="evx-mng"><h4>' + T("¿Cambio de planes?", "Change of plans?") + "</h4>" + prs.map(function (pr) {
           var a = pr[0], bb = pr[1], on = a.status === "active" || (bb && bb.status === "active"), nmx = a.name + (bb ? " " + T("y", "&") + " " + bb.name : "");
@@ -438,7 +491,7 @@
         body += '<div class="evx-mng"><h4>' + T("¿Cambio de planes?", "Change of plans?") + "</h4>" + ppl.map(function (p) {
           return '<div class="mrow' + (p.status !== "active" ? " off" : "") + '"><span>' + esc(p.name) + (p.status !== "active" ? " · " + T("cancelado", "cancelled") : "") + "</span>" + (p.status === "active" ? '<button class="lnkb" data-cancel="' + esc(p.id) + '">' + T("No podrá asistir", "Can't attend") + "</button>" : "") + "</div>";
         }).join("") + '<button class="lnkb" data-cancel="all">' + T("Cancelar todo el registro", "Cancel the whole registration") + "</button></div>";
-      } else body += '<div class="evx-mng"><button class="btn ol sm" data-cancel="me">' + (couple(e) ? T("No podremos asistir", "We can't attend") : T("No podré asistir", "I can't attend")) + "</button></div>";
+      } else body += '<div class="evx-mng"><button class="btn ol sm" data-cancel="me">' + (evCouple(e) ? T("No podremos asistir", "We can't attend") : T("No podré asistir", "I can't attend")) + "</button></div>";
     }
     put(hero("Kingdom Alliance International · E4:4", T("Eventos", "Events")) + '<section class="s"><div class="wrap"><div class="ok">' + head + tk + body +
       '<p class="fine" style="margin-top:22px">' + T("¿Preguntas? Escríbenos a ", "Questions? Write to ") + '<a href="mailto:info@kaie44.org">info@kaie44.org</a></p></div></div></section>');

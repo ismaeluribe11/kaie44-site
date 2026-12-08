@@ -227,8 +227,55 @@
         var url = SITE + "/ev/" + e.slug + "?c=" + c.code;
         return "<tr><td><b>" + esc(c.name) + "</b><small>" + esc(c.email || xx("sin correo registrado", "no email on file")) + "</small></td><td>" + (c.code ? c.used + xx(" de ", " of ") + c.max : "—") + "</td><td>" + (c.code ? '<button class="st-mini" data-copy="' + esc(url) + xx("\">Copiar enlace</button>", "\">Copy link</button>") : "") + "</td></tr>";
       }).join("") + "</table></div></div>" : "";
-    tabPut(xx("<div class=\"pe-two\"><div><div class=\"pe-sec\"><h3>Equipo asignado</h3><div class=\"in\">", "<div class=\"pe-two\"><div><div class=\"pe-sec\"><h3>Assigned team</h3><div class=\"in\">") + t + "</div></div>" + ci + "</div><div>" + cty + "</div></div>");
+    tabPut(xx("<div class=\"pe-two\"><div><div class=\"pe-sec\"><h3>Equipo asignado</h3><div class=\"in\">", "<div class=\"pe-two\"><div><div class=\"pe-sec\"><h3>Assigned team</h3><div class=\"in\">") + t + "</div></div>" + ci + "</div><div>" + cty + '<div id="pe-vols"></div></div></div>');
     $$("[data-copy]").forEach(function (b) { b.onclick = function () { copy(b.dataset.copy, b); }; });
+    volBox(e);
+  }
+  // Voluntarios del evento (se registran en la página del evento con «Voluntario» o los agrega el equipo)
+  var VOL_A = { "Recepción": "Welcome desk", "Cocina": "Kitchen", "Alabanza": "Worship", "Estacionamiento": "Parking", "Niños": "Children", "Otro": "Other" };
+  function volBox(e) {
+    var box = $("#pe-vols"); if (!box) return;
+    var paidEv = (+e.price_adult || 0) > 0 || (+e.price_child || 0) > 0, link = SITE + "/ev/" + e.slug + "?as=vol";
+    K.rpc("staff_volunteers", { p_event: e.id }).then(function (L) {
+      L = L || [];
+      if (!e.accept_vol && !L.length) { box.innerHTML = '<div class="pe-sec"><h3>' + xx("Voluntarios", "Volunteers") + '</h3><div class="in"><p class="st-muted" style="margin:0">' + xx("Este evento no recibe voluntarios. Si quiere que se registren, marque «Aceptar voluntarios» en Editar evento.", "This event is not accepting volunteers. To let them sign up, check “Accept volunteers” in Edit event.") + "</p></div></div>"; return; }
+      var nPend = L.filter(function (v) { return v.status === "pending"; }).length, nIn = L.filter(function (v) { return v.arrived; }).length;
+      L.sort(function (a, b) { return (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1) || String(a.name).localeCompare(String(b.name)); });
+      box.innerHTML = '<div class="pe-sec pe-vol"><h3>' + xx("Voluntarios", "Volunteers") + " <small>" + L.length + xx(L.length === 1 ? " registrado" : " registrados", " signed up") + (nIn ? " · " + nIn + xx(" llegaron", " arrived") : "") + (nPend ? ' · <em class="pv-p">' + nPend + xx(" por confirmar", " to confirm") + "</em>" : "") + '</small></h3><div class="in">' +
+        '<div class="pv-act">' + (e.accept_vol ? '<button class="st-mini" data-copy="' + esc(link) + '">' + xx("Copiar enlace para voluntarios", "Copy volunteer link") + "</button>" : "") + '<button class="st-mini" id="pv-add">+ ' + xx("Agregar voluntario", "Add volunteer") + "</button></div>" +
+        (paidEv && e.accept_vol ? '<p class="st-muted pv-tip">' + xx("Evento con costo: los que se registran en la página quedan «por confirmar» hasta que alguien del equipo los confirme. Al confirmar, les llega su correo.", "Paid event: people who sign up on the page stay “to confirm” until someone on the team confirms them. They get their email when confirmed.") + "</p>" : "") +
+        (L.length ? '<div class="pv-list">' + L.map(function (v) {
+          return '<div class="pv-r' + (v.status === "pending" ? " p" : "") + '" data-id="' + esc(v.id) + '"><div class="pv-n"><b>' + esc(v.name) + "</b><span>" + esc([v.area ? xx(v.area, VOL_A[v.area] || v.area) : "", v.church].filter(Boolean).join(" · ")) + "</span>" +
+            (v.phone || v.email ? '<span class="pv-c">' + (v.phone ? '<a href="tel:' + esc(String(v.phone).replace(/[^\d+]/g, "")) + '">' + esc(v.phone) + "</a>" : "") + (v.email ? '<a href="mailto:' + esc(v.email) + '">' + esc(v.email) + "</a>" : "") + "</span>" : "") + "</div>" +
+            '<div class="pv-s">' + (v.status === "pending" ? '<button class="btn gold sm" data-va="confirm">' + xx("Confirmar", "Confirm") + "</button>" :
+              v.arrived ? '<button class="pv-in" data-va="unarrive" title="' + xx("Quitar llegada", "Undo arrival") + '">✓ ' + xx("Llegó ", "Arrived ") + esc(la(v.arrived, { hour: "numeric", minute: "2-digit" })) + "</button>" : '<button class="st-mini" data-va="arrived">' + xx("Marcar llegada", "Mark arrived") + "</button>") +
+            '<button class="pv-x" data-va="remove" title="' + xx("Quitar", "Remove") + '" aria-label="' + xx("Quitar", "Remove") + '">×</button></div></div>';
+        }).join("") + "</div>" : '<p class="st-muted" style="margin:10px 0 0">' + xx("Todavía no hay voluntarios. Comparta el enlace o agréguelos aquí.", "No volunteers yet. Share the link or add them here.") + "</p>") + "</div></div>";
+      $$("[data-copy]", box).forEach(function (b) { b.onclick = function () { copy(b.dataset.copy, b); }; });
+      $$("[data-va]", box).forEach(function (b) {
+        b.onclick = function () {
+          var r = b.closest(".pv-r"), act = b.dataset.va, nm = $("b", r).textContent;
+          function go() { b.disabled = true; K.rpc("staff_volunteer_act", { p_id: r.dataset.id, p_act: act }).then(function () { K.toast(act === "confirm" ? xx("Confirmado. Le llegará su correo.", "Confirmed. They'll get their email.") : act === "remove" ? xx("Voluntario quitado", "Volunteer removed") : xx("Guardado", "Saved")); volBox(e); }).catch(function (er) { b.disabled = false; K.toast(K.errMsg(er), true); }); }
+          if (act !== "remove") return go();
+          var ov = K.modal("<h3>" + xx("Quitar voluntario", "Remove volunteer") + '</h3><div class="bd"><p style="margin:0 0 16px"><b>' + esc(nm) + "</b> " + xx("ya no aparecerá en la lista de voluntarios de este evento.", "will no longer appear in this event's volunteer list.") + '</p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="pv-rm">' + xx("Quitar", "Remove") + "</button></div></div>");
+          $("#pv-rm", ov).onclick = function () { ov.remove(); go(); };
+        };
+      });
+      $("#pv-add", box).onclick = function () {
+        var ov = K.modal("<h3>" + xx("Agregar voluntario", "Add volunteer") + '</h3><div class="bd pv-form"><div class="g2"><input class="st-in" name="first_name" placeholder="' + xx("Nombre", "First name") + '"><input class="st-in" name="last_name" placeholder="' + xx("Apellido", "Last name") + '"></div>' +
+          '<div class="g2"><input class="st-in" name="phone" type="tel" placeholder="' + xx("Teléfono (opcional)", "Phone (optional)") + '"><input class="st-in" name="email" type="email" placeholder="' + xx("Correo (opcional)", "Email (optional)") + '"></div>' +
+          '<input class="st-in" name="church" placeholder="' + xx("Iglesia (opcional)", "Church (optional)") + '"><select class="st-in" name="area"><option value="">' + xx("¿En qué va a servir?", "Where will they serve?") + "</option>" + Object.keys(VOL_A).map(function (a) { return '<option value="' + esc(a) + '">' + xx(a, VOL_A[a]) + "</option>"; }).join("") + "</select>" +
+          '<p class="st-muted" style="margin:0">' + xx("Queda confirmado. Si tiene correo, le llega su confirmación.", "They are confirmed right away. If they have an email, they get their confirmation.") + '</p><p class="st-msg" id="pv-m"></p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="pv-go">' + xx("Agregar", "Add") + "</button></div></div>");
+        $("#pv-go", ov).onclick = function () {
+          var g = function (n) { var el = $("[name=" + n + "]", ov); return el ? el.value.trim() : ""; }, bt = this;
+          if (!g("first_name") || !g("last_name")) { $("#pv-m", ov).textContent = xx("Escriba nombre y apellido.", "Enter first and last name."); return; }
+          bt.disabled = true;
+          K.rpc("staff_volunteer_add", { p_event: e.id, p: { first_name: g("first_name"), last_name: g("last_name"), phone: g("phone"), email: g("email"), church: g("church"), area: g("area"), lang: K.lang ? K.lang() : "es" } })
+            .then(function () { ov.remove(); K.toast(xx("Voluntario agregado", "Volunteer added")); volBox(e); })
+            .catch(function (er) { bt.disabled = false; $("#pv-m", ov).textContent = K.errMsg(er); });
+        };
+      };
+    }).catch(function () { box.innerHTML = ""; });
   }
 
   /* Reporte ejecutivo de una hoja (para el presidente del evento): se imprime o se guarda como PDF. */
@@ -496,7 +543,8 @@
     function close() { wrap.remove(); document.documentElement.classList.remove("xr-open"); }
     var closeD = new Date(new Date(e.starts_at).getTime() + 7 * 864e5);
     Promise.all([K.rpc("ev_report", { p_id: e.id }), K.rpc("ev_staff_regs", { p_id: e.id }), K.rpc("ev_eval_results", { p_id: e.id }).catch(function () { return null; }),
-      K.rpc("ev_staff_invited", { p_event: e.id }).catch(function () { return null; }), xrApps(e, closeD).catch(function () { return null; })]).then(function (res) { RES = res; draw(); }).catch(fail);
+      K.rpc("ev_staff_invited", { p_event: e.id }).catch(function () { return null; }), xrApps(e, closeD).catch(function () { return null; }),
+      K.rpc("staff_volunteers", { p_event: e.id }).catch(function () { return []; })]).then(function (res) { RES = res; draw(); }).catch(fail);
     function draw() {
       var res = RES;
       var r = res[0] || {}, G = res[1] || [], ev = res[2] || {}, att = ev.att || {}, INV = res[3], AP = res[4];
@@ -509,6 +557,7 @@
       var cities = (function () { var m = {}, o = []; (r.cities || []).forEach(function (c) { var nm = String(c.city || "").split(",")[0].trim().toLowerCase().replace(/\s+/g, " ").replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); }); if (!nm) return; if (!m[nm]) { m[nm] = { city: nm, n: 0 }; o.push(m[nm]); } m[nm].n += +c.n || 0; }); return o.sort(function (a, b) { return b.n - a.n; }); })(), ch = {}; G.forEach(function (g) { if (g.church && !g.walkin) ch[g.church.toLowerCase().trim()] = 1; });
       var nCh = Object.keys(ch).length, staff = {}; (x.staff || []).forEach(function (s2) { staff[s2.name] = 1; });
       var nStaff = Object.keys(staff).length, nInv = INV ? Object.keys(INV).length : 0;
+      var VOLS = (RES[5] || []).filter(function (v) { return v.status === "confirmed"; }), nVol = VOLS.length, nVolIn = VOLS.filter(function (v) { return v.arrived; }).length;
       var evSent = (+ev.sent || 0) + (+att.sent || 0), evIn = (+ev.n || 0) + (+att.n || 0), closed = ev.closed || nowS > closeD;
       var fd = function (d, o) { try { return new Date(d).toLocaleDateString(xx("es-US", "en-US"), Object.assign({ timeZone: TZ }, o || { weekday: "long", month: "long", day: "numeric", year: "numeric" })); } catch (z) { return ""; } };
       var short = function (d) { return fd(d, { month: "long", day: "numeric" }); };
@@ -561,6 +610,7 @@
           '<div class="xr-c"><h2>' + xx("Alcance", "Reach") + "</h2>" + (topC.length ? topC.map(function (c) { return '<div class="xr-hb"><span>' + esc(c.city) + '</span><i><b style="width:' + (100 * c.n / cMax) + '%"></b></i><em>' + nf(c.n) + "</em></div>"; }).join("") + (cities.length > 6 ? '<p class="xr-m">+' + (cities.length - 6) + xx(" ciudades más", " more cities") + "</p>" : "") : '<p class="xr-m">—</p>') + "</div>" +
           '<div class="xr-c"><h2>' + xx("Equipo y comunicación", "Team & outreach") + '</h2><ul class="xr-st">' +
             st(xx("Equipo de servicio", "Service team"), nf(nStaff)) +
+            (nVol ? st(xx("Voluntarios", "Volunteers"), nf(nVol), nVolIn && nVolIn !== nVol ? nf(nVolIn) + xx(" llegaron", " arrived") : "") : "") +
             st(xx("Confirmaciones con boleto", "Ticket confirmations"), nf(mailed)) +
             (INV ? st(xx("Invitaciones a membresía", "Membership invitations"), nf(nInv)) : "") +
             st(xx("Evaluaciones enviadas", "Evaluations sent"), nf(evSent)) +
@@ -701,14 +751,18 @@
         '<div class="pe-mapp" id="pe-map">' + (e.address ? '<iframe loading="lazy" src="https://maps.google.com/maps?q=' + encodeURIComponent(e.address) + '&output=embed"></iframe>' : xx("El mapa aparece cuando escriba la dirección", "The map appears when you type the address")) + "</div>" +
         pair(xx("Nota de llegada", "Arrival note"), inp("arrive_note_en", e.arrive_note_en, "text", "Please arrive 15 minutes early."), inp("arrive_note", e.arrive_note, "text", "Por favor llega 15 minutos antes.")) + "</div></div>" +
         xx("<div class=\"pe-sec\"><h3>Registro</h3><div class=\"in\">", "<div class=\"pe-sec\"><h3>Registration</h3><div class=\"in\">") + f(xx("¿Quién se puede registrar?", "Who can register?"), rad("audience", e.audience, [["open", xx("Abierto: miembros e invitados", "Open: members and guests")], ["members", xx("Solo miembros", "Members only")]])) +
-        f(xx("Tipo de evento", "Event type"), rad("price_mode", e.price_mode === "couple" ? "couple" : "person", [["person", xx("Personas", "Individuals")], ["couple", xx("Matrimonios", "Married couples")]]) +
-          '<span class="pe-hint" id="pe-chint"' + (e.price_mode === "couple" ? "" : " hidden") + ">" + xx("Evento para matrimonios: quien se registra agrega a su esposo(a) y puede agregar más parejas; se pide teléfono y correo de cada persona y cada quien recibe su QR. Si tiene costo, se cobra un precio por pareja (sin precio individual ni devoluciones parciales): si uno de los dos cancela, se cancela la pareja.", "Event for married couples: the person registering adds their spouse and can add more couples; each person's phone and email are requested and each receives their own QR. If there is a cost, one price is charged per couple (no individual price and no partial refunds): if one of them cancels, the couple is cancelled.") + "</span>") +
+        f(xx("Tipo de evento", "Event type"), rad("price_mode", e.price_mode === "couple" ? (e.mixed ? "mixed" : "couple") : "person", [["person", xx("Personas", "Individuals")], ["couple", xx("Matrimonios", "Married couples")], ["mixed", xx("Matrimonios y personas", "Couples and individuals")]]) +
+          '<span class="pe-hint" id="pe-mhint"' + (e.price_mode === "couple" ? "" : " hidden") + ">" + xx("Al registrarse, cada quien escoge <b>Con mi esposo(a)</b> o <b>Solo(a)</b>, así nadie se atora si viene sin cónyuge. «Matrimonios y personas» se anuncia abierto a los dos.", "When registering, each person picks <b>With my spouse</b> or <b>On my own</b>, so no one gets stuck if they come without a spouse. “Couples and individuals” is announced as open to both.") + "</span>" +
+          '<span class="pe-hint" id="pe-chint"' + (e.price_mode === "couple" ? "" : " hidden") + ">" + xx("Evento para matrimonios: quien se registra agrega a su esposo(a) y puede agregar más parejas; se pide teléfono y correo de cada persona y cada quien recibe su QR. Si tiene costo, se cobra un precio por pareja y otro por persona sola; si uno de los dos cancela, se cancela la pareja.", "Event for married couples: the person registering adds their spouse and can add more couples; each person's phone and email are requested and each receives their own QR. If there is a cost, there is one price per couple and another per individual; if one of them cancels, the couple is cancelled.") + "</span>") +
         '<div class="g3">' + f(xx("Registro abierto hasta", "Registration open until"), inp("reg_until", e.reg_until, "date") + xx("<span class=\"pe-hint\">Incluye todo ese día. Si se deja vacío, el registro se cierra cuando empieza el evento.</span>", "<span class=\"pe-hint\">Includes that whole day. If left empty, registration closes when the event starts.</span>")) + f(xx("Cupo máximo", "Maximum capacity"), inp("capacity", e.capacity, "number", xx("Sin límite", "No limit"))) + f(xx("Invitados por persona", "Guests per person"), '<select class="st-in" name="max_guests">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return "<option" + (+e.max_guests === n ? " selected" : "") + ' value="' + n + '">' + (n ? xx("Hasta ", "Up to ") + n : xx("Sin invitados", "No guests")) + "</option>"; }).join("") + "</select>") +
           f(xx("Parejas por registro", "Couples per registration"), '<select class="st-in" name="max_couples"><option value="">' + xx("Sin límite", "No limit") + "</option>" + [1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return "<option" + (+e.max_couples === n ? " selected" : "") + ' value="' + n + '">' + (n === 1 ? xx("Solo su matrimonio", "Only their own couple") : xx("Hasta ", "Up to ") + n) + "</option>"; }).join("") + "</select>" + xx("<span class=\"pe-hint\">Incluye su propio matrimonio. El cupo máximo siempre manda.</span>", "<span class=\"pe-hint\">Includes their own couple. The maximum capacity always applies.</span>")) + "</div>" +
+        f(xx("Voluntarios", "Volunteers"), '<label class="pe-chk"><input type="checkbox" name="accept_vol"' + (e.accept_vol ? " checked" : "") + "> " + xx("Aceptar voluntarios", "Accept volunteers") + "</label>" +
+          '<div id="pe-volx"' + (e.accept_vol ? "" : " hidden") + ">" + inp("vol_note", e.vol_note, "text", xx("Indicaciones para voluntarios (opcional). Ej. Llegada de voluntarios: 4:30 p.m.", "Volunteer instructions (optional). E.g. Volunteers arrive at 4:30 p.m.")) + "</div>" +
+          xx("<span class=\"pe-hint\">En la página del evento aparece la opción «Voluntario». No pagan y se cuentan aparte. En eventos con costo, alguien del equipo confirma a cada voluntario en Equipo y check-in. Se puede cambiar después.</span>", "<span class=\"pe-hint\">A “Volunteer” option appears on the event page. They don't pay and are counted separately. For paid events, someone on the team confirms each volunteer in Team and check-in. You can change this later.</span>")) +
         (e.status === "cancelled" ? xx("<div class=\"pe-cx\" style=\"margin-top:12px\"><b>Evento cancelado.</b> Ya no se puede volver a publicar; si se reprograma, cree un evento nuevo.</div>", "<div class=\"pe-cx\" style=\"margin-top:12px\"><b>Event cancelled.</b> It can no longer be published again; if it is rescheduled, create a new event.</div>") : f(xx("Estado", "Status"), rad("status", e.status, [["draft", xx("Borrador", "Draft")], ["published", xx("Publicado", "Published")], ["closed", xx("Registro cerrado", "Registration closed")]]) + xx("<span class=\"pe-hint\">Borrador: solo lo ve el equipo (use la vista previa). Publicado: aparece en la página de Eventos y se abre el registro.</span>", "<span class=\"pe-hint\">Draft: only the team can see it (use the preview). Published: it appears on the Events page and registration opens.</span>"))) + "</div></div>" +
         xx("<div class=\"pe-sec\"><h3>Costo</h3><div class=\"in\">", "<div class=\"pe-sec\"><h3>Cost</h3><div class=\"in\">") + f(xx("¿Tiene costo?", "Is there a cost?"), rad("paid", paidEv ? "1" : "0", [["0", xx("Gratis", "Free")], ["1", xx("Con costo", "Paid")]])) +
         '<div id="pe-cost"' + (paidEv ? "" : " hidden") + '>' + "" +
-        '<div class="g2">' + f('<span id="pe-pal">' + (e.price_mode === "couple" ? xx("Precio por matrimonio", "Price per couple") : xx("Precio por adulto", "Price per adult")) + "</span>", inp("price_adult", paidEv ? e.price_adult : "", "number", "20")) + "</div>" +
+        '<div class="g2">' + f('<span id="pe-pal">' + (e.price_mode === "couple" ? xx("Precio por matrimonio", "Price per couple") : xx("Precio por adulto", "Price per adult")) + "</span>", inp("price_adult", paidEv ? e.price_adult : "", "number", "20")) + f(xx("Precio por persona sola", "Price per individual"), inp("price_single", paidEv && e.price_single != null ? e.price_single : "", "number", "30") + xx("<span class=\"pe-hint\">Para quien escoge «Solo(a)».</span>", "<span class=\"pe-hint\">For people who choose “On my own”.</span>")).replace('class="pe-f"', 'class="pe-f" id="pe-psf"') + "</div>" +
         f(xx("Formas de pago al registrarse", "Payment methods at registration"), '<label class="pe-chk"><input type="checkbox" name="pay_zelle"' + (e.pay_zelle !== false ? " checked" : "") + xx("> Zelle</label><label class=\"pe-chk off\"><input type=\"checkbox\" name=\"pay_card\" disabled> Tarjeta (Stripe) · próximamente</label>", "> Zelle</label><label class=\"pe-chk off\"><input type=\"checkbox\" name=\"pay_card\" disabled> Card (Stripe) · coming soon</label>")) +
         f(xx("Enlace de cortesía · personas por miembro del Board", "Courtesy link · people per Board member"), inp("courtesy_per_board", e.courtesy_per_board, "number")) +
         xx("<div class=\"note2\"><b>Board de KAI:</b> los 10 miembros del Board se registran sin costo automáticamente. <b>Pago en la puerta:</b> no se ofrece al registrarse; si alguien llega con un pago pendiente, el equipo lo cobra en el check-in.</div></div></div></div>", "<div class=\"note2\"><b>KAI Board:</b> the 10 Board members register at no cost automatically. <b>Pay at the door:</b> not offered at registration; if someone arrives with a pending payment, the team collects it at check-in.</div></div></div></div>") +
@@ -718,13 +772,14 @@
         xx("<div class=\"pe-sec\"><h3>Correos automáticos</h3><div class=\"in\"><div class=\"rem\"><span>Confirmación al registrarse</span><span class=\"pe-pill g\">Activo</span></div><div class=\"rem\"><span>Recordatorio · 4 días antes</span><span class=\"pe-pill g\">Activo</span></div><div class=\"rem\"><span>Recordatorio · 2 días antes</span><span class=\"pe-pill g\">Activo</span></div><div class=\"rem\"><span>Recordatorio · el mismo día, 9:00 a.m.</span><span class=\"pe-pill g\">Activo</span></div><p class=\"st-muted\" style=\"margin:8px 0 0\">Cada persona recibe los correos en el idioma en que se registró.</p></div></div>", "<div class=\"pe-sec\"><h3>Automatic emails</h3><div class=\"in\"><div class=\"rem\"><span>Confirmation at registration</span><span class=\"pe-pill g\">Active</span></div><div class=\"rem\"><span>Reminder · 4 days before</span><span class=\"pe-pill g\">Active</span></div><div class=\"rem\"><span>Reminder · 2 days before</span><span class=\"pe-pill g\">Active</span></div><div class=\"rem\"><span>Reminder · same day, 9:00 a.m.</span><span class=\"pe-pill g\">Active</span></div><p class=\"st-muted\" style=\"margin:8px 0 0\">Each person receives the emails in the language they registered in.</p></div></div>") +
         '<p class="st-msg" id="pe-m"></p><div class="pe-save"><a class="btn navy" href="' + (ED ? "#/staff/event/" + e.id : "#/staff/events") + xx("\">Cancelar</a><button class=\"btn ol\" type=\"button\" id=\"pe-prev\">Guardar y ver vista previa</button><button class=\"btn gold\" type=\"submit\">", "\">Cancel</a><button class=\"btn ol\" type=\"button\" id=\"pe-prev\">Save and preview</button><button class=\"btn gold\" type=\"submit\">") + (ED ? xx("Guardar cambios", "Save changes") : xx("Crear evento", "Create event")) + "</button></div></div></form>";
       K.put(K.hero(null, ED ? xx("Editar evento", "Edit event") : xx("Eventos", "Events"), ED ? ttl(e) : CP ? xx("Nuevo evento (copia)", "New event (copy)") : xx("Nuevo evento", "New event"), null, [ED ? "#/staff/event/" + e.id : "#/staff/events", ED ? xx("Evento", "Event") : xx("Eventos", "Events")]) + K.body(html));
-      var F = $("#pe-form"), R = { audience: e.audience, status: e.status, paid: paidEv ? "1" : "0", price_mode: e.price_mode === "couple" ? "couple" : "person" };
+      var F = $("#pe-form"), R = { audience: e.audience, status: e.status, paid: paidEv ? "1" : "0", price_mode: e.price_mode === "couple" ? (e.mixed ? "mixed" : "couple") : "person" };
+      F.elements.accept_vol.onchange = function () { $("#pe-volx").hidden = !this.checked; };
       $$("[data-r]", F).forEach(function (g) { $$("button", g).forEach(function (b) { b.onclick = function () { R[g.dataset.r] = b.dataset.v; $$("button", g).forEach(function (z) { z.classList.toggle("on", z === b); }); if (g.dataset.r === "paid") $("#pe-cost").hidden = b.dataset.v !== "1";
         if (g.dataset.r === "price_mode" || g.dataset.r === "paid") mgSync(); }; }); });
       function mgSync() {
-        var cp = R.price_mode === "couple";
-        $("#pe-pal").textContent = R.price_mode === "couple" ? xx("Precio por matrimonio", "Price per couple") : xx("Precio por adulto", "Price per adult");
-        $("#pe-chint").hidden = R.price_mode !== "couple";
+        var cp = R.price_mode !== "person";
+        $("#pe-pal").textContent = cp ? xx("Precio por matrimonio", "Price per couple") : xx("Precio por adulto", "Price per adult");
+        $("#pe-chint").hidden = !cp; $("#pe-mhint").hidden = !cp; $("#pe-psf").hidden = !cp;
         F.elements.max_guests.closest(".pe-f").hidden = cp; F.elements.max_couples.closest(".pe-f").hidden = !cp;
       }
       mgSync();
@@ -757,12 +812,13 @@
         var v = function (n) { return (F.elements[n] && F.elements[n].value || "").trim(); }, m = $("#pe-m");
         if (!v("title_en") || !v("title")) return (m.textContent = xx("Escriba el título del evento en inglés y en español.", "Enter the event title in English and in Spanish."));
         if (!v("date") || !v("time")) return (m.textContent = xx("Escriba la fecha y la hora de inicio.", "Enter the date and start time."));
-        if (R.paid === "1" && !(+v("price_adult") > 0)) return (m.textContent = R.price_mode === "couple" ? xx("Escriba el precio por matrimonio o elija Gratis.", "Enter the price per couple, or choose Free.") : xx("Escriba el precio por adulto o elija Gratis.", "Enter the price per adult, or choose Free."));
+        if (R.paid === "1" && !(+v("price_adult") > 0)) return (m.textContent = R.price_mode !== "person" ? xx("Escriba el precio por matrimonio o elija Gratis.", "Enter the price per couple, or choose Free.") : xx("Escriba el precio por adulto o elija Gratis.", "Enter the price per adult, or choose Free."));
+        if (R.paid === "1" && R.price_mode !== "person" && !(+v("price_single") > 0)) return (m.textContent = xx("Escriba el precio por persona sola (para quien viene sin su esposo(a)).", "Enter the price per individual (for people coming without their spouse)."));
         var staff = []; Object.keys(S).forEach(function (t) { S[t].forEach(function (em) { staff.push({ task: t, email: em }); }); });
         var p = { id: ED ? e.id : "", title: v("title"), title_en: v("title_en"), series: v("series"), starts_at: toIso(v("date"), v("time")), ends_at: v("end") ? toIso(v("date"), v("end")) : "",
           venue: v("venue"), address: v("address"), description: v("description"), description_en: v("description_en"), photo_url: v("photo_url"), photo_orig: v("photo_orig"), photo_pos: v("photo_pos"), arrive_note: v("arrive_note"), arrive_note_en: v("arrive_note_en"),
           audience: R.audience, status: R.status, reg_until: v("reg_until"), capacity: v("capacity"), max_guests: v("max_guests"),
-          price_adult: R.paid === "1" ? v("price_adult") : "0", price_child: "0", price_mode: R.price_mode, max_couples: F.elements.max_couples.value,
+          price_adult: R.paid === "1" ? v("price_adult") : "0", price_child: "0", price_mode: R.price_mode === "person" ? "person" : "couple", max_couples: F.elements.max_couples.value,
           pay_zelle: F.elements.pay_zelle.checked, pay_card: false, courtesy_per_board: v("courtesy_per_board") || "4", eval_enabled: F.elements.eval_enabled.checked, eval_attendees: F.elements.eval_attendees.checked, staff: staff };
         var prev = F._prev; F._prev = false;
         var changed = ED && (e.status === "published" || e.status === "closed") && (x.people_active || 0) > 0 &&
@@ -778,7 +834,8 @@
         p.notify = !!F._notify; F._notify = null;
         var win = prev ? window.open("about:blank", "_blank") : null;
         var b = $("button[type=submit]", F); b.disabled = true; m.textContent = xx("Guardando…", "Saving…");
-        K.rpc("ev_staff_save", { p: p }).then(function (id) {
+        var more = { price_single: R.paid === "1" ? v("price_single") : "", mixed: R.price_mode === "mixed", accept_vol: F.elements.accept_vol.checked, vol_note: v("vol_note") };
+        K.rpc("ev_staff_save", { p: p }).then(function (id) { return K.rpc("ev_staff_save_more", { p_id: id, p: more }).then(function () { return id; }); }).then(function (id) {
           if (prev) {
             return K.rpc("ev_staff_get", { p_id: id }).then(function (y) {
               var u = SITE + "/ev/" + y.event.slug + "?preview=1";

@@ -685,3 +685,30 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fu-ra-g i{align-self:center;font-style:normal;font-size:20px;color:#c9a23a}
 .fu-ra-n{margin:14px 0 16px;font-size:12.5px;color:#6b7488}
 @media (max-width:560px){.fu-ra-g{grid-template-columns:1fr}.fu-ra-g i{transform:rotate(90deg);justify-self:center}}
+/* ¿Cómo asiste? (Con mi esposo(a) / Solo(a) / Voluntario) y forma de voluntario */
+.evx-how{display:grid;gap:8px;margin:0 0 18px}.evx-how.c2{grid-template-columns:1fr 1fr}.evx-how.c3{grid-template-columns:1fr 1fr 1fr}
+.evx-how button{padding:10px 6px;border:1.5px solid #cfd7e6;background:#fff;color:#0b1f4b;border-radius:6px;font:600 13.5px var(--sans,Inter,Arial);line-height:1.2;cursor:pointer}
+.evx-how button span{display:block;font-weight:400;font-size:11.5px;opacity:.8;margin-top:3px}
+.evx-how button.on{border:2px solid #0b1f4b;background:#0b1f4b;color:#fff}
+.evx-how button:focus-visible{outline:3px solid #c9a23a;outline-offset:2px}
+.evx-area{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.evx-area button{padding:8px 12px;border:1.5px solid #cfd7e6;background:#fff;color:#0b1f4b;border-radius:6px;font:600 13px var(--sans,Inter,Arial);cursor:pointer}
+.evx-area button.on{border-color:#0b1f4b;background:#0b1f4b;color:#fff}
+.evx-vol-in{margin:0 0 12px}
+.evx-vol-ok{text-align:center}.evx-vol-ok .ck{width:54px;height:54px;margin:4px auto 10px;border-radius:50%;background:#e7f6ee;color:#15803d;display:flex;align-items:center;justify-content:center;font:700 24px Arial}
+.evx-vol-ok p{color:#4a5366;line-height:1.6}
+@media (max-width:420px){.evx-how.c3 button{font-size:12.5px;padding:9px 4px}}
+/* Voluntarios en Equipo y check-in */
+.pe-vol h3 small{font:500 12.5px var(--sans);color:#6b7488;margin-left:6px}
+.pe-vol .pv-p{font-style:normal;color:#b45309;font-weight:700}
+.pv-act{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.pv-tip{margin:0 0 10px;font-size:12.5px}
+.pv-list{border-top:1px solid var(--line)}
+.pv-r{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pv-r.p{background:#fffaf1;margin:0 -10px;padding:10px}
+.pv-n b{display:block;font-size:14px;color:var(--navy)}.pv-n span{display:block;font-size:12.5px;color:#6b7488}
+.pv-c a{margin-right:10px;color:var(--blue);font-size:12.5px}
+.pv-s{display:flex;align-items:center;gap:6px;flex:none}
+.pv-in{border:0;background:#e7f6ee;color:#15803d;font:700 12.5px var(--sans);padding:6px 10px;border-radius:6px;cursor:pointer}
+.pv-x{border:0;background:none;color:#9aa3b5;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px}.pv-x:hover{color:#b3261e}
+.pv-form .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.pv-form>.st-in{margin-bottom:8px;width:100%}
