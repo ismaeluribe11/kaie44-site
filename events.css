@@ -713,7 +713,7 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .pv-x{border:0;background:none;color:#9aa3b5;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px}.pv-x:hover{color:#b3261e}
 .pv-form .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.pv-form>.st-in{margin-bottom:8px;width:100%}
 /* Galería de fotos del evento (desde Google Drive) */
-.pf-gal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+.pf-gal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0 0}
 .pf-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 12px}
 .pf-gh h3{margin:0;font:700 18px var(--serif,Georgia);color:var(--navy)}
 .pf-gh span{font-size:13px;color:#6b7488}

@@ -536,7 +536,6 @@
         bd.innerHTML = '<div class="pf">' +
           '<div class="pf-head"><h2>' + xx("Subir fotos · ", "Upload photos · ") + esc(ttl(e)) + "</h2>" +
             '<p class="pf-where">' + xx("Se guardan en su Google Drive: ", "Saved to Google Drive: ") + "<b>KAI / Event Pics / " + esc(r.folder || "") + "</b>" + (tot ? " · " + tot + xx(" fotos hasta ahora", " photos so far") : "") + "</p></div>" +
-          '<div class="pf-gal" id="pf-gal"><p class="pf-hint">' + xx("Cargando las fotos del evento…", "Loading the event photos…") + "</p></div>" +
           '<div class="pf-g">' +
             '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Seleccionar fotografías", "Select photographs") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
             '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento (no necesita cuenta ni ve el panel). Después podrá copiar el enlace para mandárselo también por mensaje de texto.", "They get an email with a link only to upload photos for this event (no account needed, no access to the panel). You can then copy the link to also send it by text message.") + "</p>" +
@@ -551,7 +550,8 @@
                 }).join("") +
                 S.map(function (s) { return "<li><div><b>" + esc(s.name) + "</b><span>" + xx("Equipo · desde el panel", "Team · from the panel") + "</span></div><em>" + (+s.photos || 0) + ((+s.photos === 1) ? xx(" foto", " photo") : xx(" fotos", " photos")) + "</em></li>"; }).join("") + "</ul>"
                 : '<p class="pf-hint">' + xx("Todavía nadie ha subido fotos.", "No one has uploaded photos yet.") + "</p>") +
-            "</div></div></div>";
+            "</div></div>" +
+          '<div class="pf-gal" id="pf-gal"><p class="pf-hint">' + xx("Cargando las fotos del evento…", "Loading the event photos…") + "</p></div></div>";
         gallery();
         var LG = "es";
         $$("#pf-l button", bd).forEach(function (b) { b.onclick = function () { LG = b.dataset.v; $$("#pf-l button", bd).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
