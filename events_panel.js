@@ -273,14 +273,17 @@
     { k: "uribe", n: "Ismael y María Uribe", en: "Ismael & María Uribe", e: ["ismael@kaie44.org", "mariau@kaie44.org"] },
     { k: "ballon", n: "Andy y Laura Ballon", en: "Andy & Laura Ballon", e: ["andy@kaie44.org", "sweetlady_619@icloud.com"] }
   ];
-  var FU_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["No por ahora", "Not now", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"] };
+  var FU_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["Más adelante", "Later", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"], noanswer: ["No contestó", "No answer", "n"] };
+  var FU_OUT = [["interested", "Contestó · Interesado", "Answered · Interested"], ["later", "Contestó · Más adelante", "Answered · Later"], ["declined", "No le interesa", "Not interested"], ["noanswer", "No contestó / dejé mensaje", "No answer / left message"]];
+  function fuToday() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   var FU_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
   var FU_CAT = [["unpaid", "Aplicaron y falta su pago", "Applied, payment pending", "Llamar para ayudarles a completar su pago.", "Call to help them complete their payment."], ["guest", "Vinieron y no han aplicado", "Attended, have not applied", "Agradecer su visita e invitarles a ser miembros.", "Thank them for coming and invite them to become members."], ["paid", "Ya aplicaron y pagaron", "Applied and paid", "Solo una llamada de bienvenida.", "Just a welcome call."], ["noshow", "Se registraron y no llegaron", "Registered, did not attend", "Decirles que les extrañamos e invitarles al próximo evento.", "Tell them we missed them and invite them to the next event."]];
   var FUF = null, FUS = "pend";
   // Etapa de cada familia: por contactar, ya contactada o ya aplicó (los que aplicaron sin pagar siguen "por contactar" hasta que alguien anote la llamada).
   function fuStage(i) {
     if (i.cat === "paid") return "app";
-    if ((i.notes || []).length || /^(contacted|interested|later|declined)$/.test(i.status)) return "done";
+    if (i.callback_on && String(i.callback_on).slice(0, 10) <= fuToday()) return "pend";
+    if ((i.notes || []).some(function (n) { return n.status !== "noanswer"; }) || /^(contacted|interested|later|declined)$/.test(i.status)) return "done";
     if (i.cat === "unpaid") return "pend";
     return i.status === "applied" ? "app" : "pend";
   }
@@ -293,6 +296,14 @@
     var dl = new Date(new Date(e.starts_at).getTime() + 48 * 3600e3);
     var fdt = function (d) { return la(d, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); };
     var tel = function (p) { return String(p || "").replace(/[^\d+]/g, ""); };
+    var myName = String(((K.me && K.me()) || {}).name || "").trim();
+    function smsText(i, first) {
+      var en = String(i.lang || "").slice(0, 2) === "en", ev = en ? (e.title_en || e.title) : (e.title || e.title_en), who = myName ? (en ? "this is " + myName + " from KAI" : "le saluda " + myName + " de KAI") : (en ? "this is the KAI team" : "le saluda el equipo de KAI");
+      var hi = (en ? "Hi " : "Hola ") + (first || "") + ", " + who + ". ";
+      if (i.cat === "unpaid") return hi + (en ? "Thank you for submitting your membership application! I'm reaching out to help you complete your payment. Do you have a moment to talk? Blessings!" : "¡Gracias por llenar su aplicación de membresía! Le escribo para ayudarle a completar su pago. ¿Tiene un momento para hablar? ¡Bendiciones!");
+      if (i.cat === "noshow") return hi + (en ? "We missed you at " + ev + ". We hope to see you at our next event. Blessings!" : "Le extrañamos en " + ev + ". Esperamos verle en nuestro próximo evento. ¡Bendiciones!");
+      return hi + (en ? "Thank you for joining us at " + ev + ". It was a blessing to have you! If you'd like to be part of Kingdom Alliance International, you can apply here: https://kaie44.org/apply Blessings!" : "Gracias por acompañarnos en " + ev + ". ¡Fue una bendición tenerle! Si desea ser parte de Kingdom Alliance International, puede aplicar aquí: https://kaie44.org/apply ¡Bendiciones!");
+    }
     function load() {
       K.rpc("staff_followup_list", { p_event: e.id }).then(function (L) {
         L = L || [];
@@ -311,18 +322,28 @@
           var phones = [], seen = {}; [i.phone].concat(ppl.map(function (p) { return p.phone; })).forEach(function (p) { var t = tel(p); if (t && !seen[t]) { seen[t] = 1; phones.push(p); } });
           var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
           var st = FU_ST[i.status] || FU_ST.pending;
+          var tries = (i.notes || []).filter(function (n) { return n.status === "noanswer"; }).length;
+          var cb = i.callback_on ? String(i.callback_on).slice(0, 10) : "";
+          var extra = (tries ? '<i class="warn">' + tries + xx(tries === 1 ? " intento sin respuesta" : " intentos sin respuesta", tries === 1 ? " try, no answer" : " tries, no answer") + "</i>" : "") +
+            (cb ? '<i class="' + (cb <= fuToday() ? "due" : "cb") + '">' + (cb <= fuToday() ? xx("📅 Volver a llamar hoy", "📅 Call back today") : xx("📅 Volver a llamar el ", "📅 Call back on ") + esc(la(cb + "T12:00:00", { weekday: "short", day: "numeric", month: "short" }))) + "</i>" : "");
           return '<div class="fu-c" data-k="' + esc(i.key) + '"><div class="fu-h" data-open="1" title="' + xx("Anotar llamada o mensaje", "Log a call or message") + '"><div><b>' + esc(names) + "</b><span>" + esc([i.church, i.city, i.walkin ? xx("llegó sin registro", "walk-in") : ""].filter(Boolean).join(" · ")) + '</span></div><em class="fu-s ' + st[2] + '">' + stl(i.status) + "</em></div>" +
-            '<div class="fu-ct">' + phones.map(function (p) { return '<a href="tel:' + esc(tel(p)) + '">📞 ' + esc(p) + '</a><a href="sms:' + esc(tel(p)) + '">' + xx("Texto", "Text") + "</a>"; }).join("") + emails.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("") + (phones.length || emails.length ? "" : '<span class="fu-no">' + xx("Sin teléfono ni correo", "No phone or email") + "</span>") + "</div>" +
-            '<div class="fu-b">' + (i.invited ? "<i>" + xx("Invitación a membresía enviada ", "Membership invitation sent ") + esc(la(i.invited, { day: "numeric", month: "short" })) + "</i>" : "") + (i.apps || []).map(function (a) { return '<i class="' + (a.paid ? "ok" : "warn") + '">' + xx("Aplicó ", "Applied ") + esc(a.app_no) + (a.paid ? xx(" · pagó", " · paid") : xx(" · falta pago", " · payment pending")) + "</i>"; }).join("") + "</div>" +
+            '<div class="fu-ct">' + phones.map(function (p, k) { var pp = ppl.filter(function (z) { return tel(z.phone) === tel(p); })[0] || ppl[k] || ppl[0] || {}; return '<a href="tel:' + esc(tel(p)) + '">📞 ' + esc(p) + '</a><a class="fu-sms" title="' + xx("Abre Mensajes con un saludo ya escrito", "Opens Messages with a greeting already written") + '" href="sms:' + esc(tel(p)) + "?&body=" + encodeURIComponent(smsText(i, pp.first || String(pp.name || "").split(" ")[0])) + '">💬 ' + xx("Texto listo", "Ready text") + "</a>"; }).join("") + emails.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("") + (phones.length || emails.length ? "" : '<span class="fu-no">' + xx("Sin teléfono ni correo", "No phone or email") + "</span>") + "</div>" +
+            '<div class="fu-b">' + extra + (i.invited ? "<i>" + xx("Invitación a membresía enviada ", "Membership invitation sent ") + esc(la(i.invited, { day: "numeric", month: "short" })) + "</i>" : "") + (i.apps || []).map(function (a) { return '<i class="' + (a.paid ? "ok" : "warn") + '">' + xx("Aplicó ", "Applied ") + esc(a.app_no) + (a.paid ? xx(" · pagó", " · paid") : xx(" · falta pago", " · payment pending")) + "</i>"; }).join("") + "</div>" +
             (i.cat === "paid" ? "" : '<div class="fu-own"><label>' + xx("Le toca a", "Assigned to") + '</label><select data-own="' + esc(i.key) + '"><option value="">' + xx("Sin asignar", "Unassigned") + "</option>" + FU_COUPLES.map(function (c) { return '<option value="' + c.k + '"' + (i.owner === c.k ? " selected" : "") + ">" + esc(xx(c.n, c.en)) + "</option>"; }).join("") + "</select></div>" +
               '<ul class="fu-n">' + (i.notes || []).map(function (n) { return "<li><time>" + esc(la(n.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</time><b>" + esc(n.by || "") + "</b> · " + esc(xx((FU_KIND[n.kind] || FU_KIND.note)[0], (FU_KIND[n.kind] || FU_KIND.note)[1])) + (n.status ? ' <em class="fu-s ' + (FU_ST[n.status] || FU_ST.pending)[2] + '">' + stl(n.status) + "</em>" : "") + (n.note ? "<p>" + esc(n.note) + "</p>" : "") + "</li>"; }).join("") + "</ul>" +
               '<button type="button" class="fu-add" data-add="' + esc(i.key) + '">+ ' + xx("Anotar llamada o mensaje", "Log a call or message") + "</button>" +
-              '<div class="fu-f" hidden><div class="rad fu-k">' + Object.keys(FU_KIND).map(function (k, j) { return '<button type="button" data-v="' + k + '"' + (j ? "" : ' class="on"') + ">" + xx(FU_KIND[k][0], FU_KIND[k][1]) + "</button>"; }).join("") + '</div><textarea class="st-in" rows="2" placeholder="' + xx("¿Qué le dijeron?", "What did they say?") + '"></textarea><div class="fu-fr"><select class="fu-r"><option value="">' + xx("Resultado (opcional)", "Outcome (optional)") + "</option>" + ["contacted", "interested", "later", "declined"].map(function (s) { return '<option value="' + s + '">' + stl(s) + "</option>"; }).join("") + '</select><button type="button" class="btn navy sm fu-go">' + xx("Guardar", "Save") + "</button></div></div>") + "</div>";
+              '<div class="fu-f" hidden><small class="fu-lb">' + xx("¿Cómo le contactó?", "How did you reach them?") + '</small><div class="rad fu-k">' + ["call", "text", "email", "visit"].map(function (k, j) { return '<button type="button" data-v="' + k + '"' + (j ? "" : ' class="on"') + ">" + xx(FU_KIND[k][0], FU_KIND[k][1]) + "</button>"; }).join("") + "</div>" +
+                '<textarea class="st-in" rows="2" placeholder="' + xx("¿Qué le dijeron? (opcional)", "What did they say? (optional)") + '"></textarea>' +
+                '<label class="fu-cbk"><span>' + xx("Volver a llamar el (opcional)", "Call back on (optional)") + '</span><input type="date" class="fu-cbd" min="' + fuToday() + '"></label>' +
+                '<label class="fu-ndck"><input type="checkbox" class="fu-nd"> ' + xx("Compartió una petición de oración o una necesidad", "They shared a prayer request or a need") + "</label>" +
+                '<div class="fu-ndb" hidden><div class="rad fu-ndk"><button type="button" data-v="prayer" class="on">' + xx("Petición de oración", "Prayer request") + '</button><button type="button" data-v="care">' + xx("Necesidad (confidencial)", "Need (confidential)") + '</button></div><textarea class="st-in fu-ndt" rows="2" placeholder="' + xx("¿Qué compartió? Se manda a Concierge para que el equipo le dé seguimiento.", "What did they share? It goes to Concierge so the team can follow up.") + '"></textarea></div>' +
+                '<small class="fu-lb">' + xx("Resultado · toque uno para guardar", "Outcome · tap one to save") + '</small><div class="fu-out">' + FU_OUT.map(function (o) { return '<button type="button" class="fu-o ' + o[0] + '" data-st="' + o[0] + '">' + xx(o[1], o[2]) + "</button>"; }).join("") + '<button type="button" class="fu-o note" data-st="">' + xx("Solo guardar el comentario", "Just save the note") + "</button></div></div>") + "</div>";
         }
         var html = '<div class="fu"><div class="fu-top"><div><h2>' + xx("Seguimiento · ", "Follow-up · ") + esc(ttl(e)) + "</h2><p>" + xx("Llamar a cada persona dentro de las 48 horas del evento.", "Call each person within 48 hours of the event.") + "</p></div>" +
           '<div class="fu-dl' + (left < 0 ? " late" : "") + '"><small>' + xx("Meta", "Goal") + "</small><b>" + esc(fdt(dl)) + "</b><span>" + (left > 0 ? xx("Faltan ", "") + hrs + xx(" horas", " hours left") : xx("Venció hace ", "Overdue by ") + hrs + xx(" horas", " hours")) + "</span></div></div>" +
           '<div class="fu-bar"><div class="pe-flt">' + [["mine", xx("Mis llamadas", "My calls"), nMine], ["all", xx("Todos los matrimonios", "All couples"), act.length], ["none", xx("Sin asignar", "Unassigned"), nUn]].filter(function (f) { return f[0] !== "mine" || mine; }).map(function (f) { return '<a href="#" data-fu="' + f[0] + '"' + (FUF === f[0] ? ' class="on"' : "") + ">" + f[1] + " <i>" + f[2] + "</i></a>"; }).join("") + "</div>" +
           (nUn ? '<button type="button" class="btn gold sm" id="fu-split">' + xx("Repartir entre los 4 matrimonios", "Split among the 4 couples") + "</button>" : "") + "</div>" +
+          (FUF === "all" ? '<small class="fu-lb fu-plb">' + xx("Avance por matrimonio", "Progress by couple") + '</small><div class="fu-prog">' + FU_COUPLES.map(function (c) { var mineL = act.filter(function (i) { return i.owner === c.k; }), d = mineL.filter(function (i) { return fuStage(i) !== "pend"; }).length, t = mineL.length; if (!t) return ""; return '<div class="' + (d === t ? "ok" : "") + '"><span>' + esc(xx(c.n, c.en)) + "</span><i><em style=\"width:" + Math.round(d / t * 100) + '%"></em></i><b>' + d + xx(" de ", " of ") + t + (d === t ? " ✓" : "") + "</b></div>"; }).join("") + "</div>" : "") +
           '<div class="fu-k4" role="tablist">' + [["pend", nPend, xx("Por contactar", "To contact"), xx("Falta llamarles", "Still to call")], ["done", nDone, xx("Ya contactados", "Contacted"), nInt ? nInt + xx(nInt === 1 ? " interesado" : " interesados", " interested") : xx("Con notas de la llamada", "With call notes")], ["app", nApp, xx("Aplicaron", "Applied"), xx("Ya llenaron su aplicación", "Already applied")], ["all", inScope.length, xx("Todos", "All"), xx("Toda la lista", "The whole list")]].map(function (t) { return '<button type="button" role="tab" data-fs="' + t[0] + '" class="fu-t ' + t[0] + (FUS === t[0] ? " on" : "") + '"><b>' + t[1] + "</b><span>" + t[2] + "</span><small>" + esc(t[3]) + "</small></button>"; }).join("") + "</div>" +
           FU_CAT.map(function (c) {
             var items = L.filter(function (i) { return i.cat === c[0] && show(i); });
@@ -340,12 +361,21 @@
         $$(".fu-f", bd).forEach(function (f) {
           var kind = "call";
           $$(".fu-k button", f).forEach(function (b) { b.onclick = function () { kind = b.dataset.v; $$(".fu-k button", f).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
-          $(".fu-go", f).onclick = function () {
-            var key = f.closest(".fu-c").dataset.k, txt = $("textarea", f).value.trim(), res = $(".fu-r", f).value || null, bt = this;
-            if (!txt && !res) { K.toast(xx("Escriba qué le dijeron o escoja un resultado.", "Write what they said or choose an outcome."), true); return; }
-            bt.disabled = true;
-            K.rpc("staff_followup_note", { p_event: e.id, p_key: key, p_kind: kind, p_note: txt || null, p_status: res }).then(function () { K.toast(xx("Guardado", "Saved")); load(); }).catch(function (er) { bt.disabled = false; K.toast(K.errMsg(er), true); });
-          };
+          var nd = $(".fu-nd", f), ndb = $(".fu-ndb", f), ndk = "prayer";
+          nd.onchange = function () { ndb.hidden = !nd.checked; if (nd.checked) $(".fu-ndt", f).focus(); };
+          $$(".fu-ndk button", f).forEach(function (b) { b.onclick = function () { ndk = b.dataset.v; $$(".fu-ndk button", f).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
+          $$(".fu-o", f).forEach(function (bt) {
+            bt.onclick = function () {
+              var key = f.closest(".fu-c").dataset.k, txt = $("textarea", f).value.trim(), res = bt.dataset.st || null, cbd = $(".fu-cbd", f).value || null, ndt = $(".fu-ndt", f).value.trim();
+              if (!txt && !res) { K.toast(xx("Escriba un comentario o toque un resultado.", "Write a note or tap an outcome."), true); $("textarea", f).focus(); return; }
+              if (nd.checked && ndt.length < 5) { K.toast(xx("Escriba la petición o necesidad que compartió.", "Write the request or need they shared."), true); $(".fu-ndt", f).focus(); return; }
+              $$(".fu-o", f).forEach(function (z) { z.disabled = true; });
+              (nd.checked ? K.rpc("staff_followup_need", { p_event: e.id, p_key: key, p_kind: ndk, p_body: ndt }) : Promise.resolve())
+                .then(function () { return K.rpc("staff_followup_note", { p_event: e.id, p_key: key, p_kind: kind, p_note: txt || null, p_status: res, p_callback: cbd }); })
+                .then(function () { K.toast(res === "noanswer" ? xx("Anotado. Sigue en «Por contactar».", "Saved. It stays in “To contact”.") : nd.checked ? xx("Guardado y enviado a Concierge", "Saved and sent to Concierge") : xx("Guardado · pasó a «Ya contactados»", "Saved · moved to “Contacted”")); load(); })
+                .catch(function (er) { $$(".fu-o", f).forEach(function (z) { z.disabled = false; }); K.toast(K.errMsg(er), true); });
+            };
+          });
         });
         var sp = $("#fu-split", bd);
         if (sp) sp.onclick = function () {

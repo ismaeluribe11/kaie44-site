@@ -681,3 +681,8 @@ a.st-mrow:hover{background:#f8fafd}
 .st-prepaid{border:1px solid #bfe3cb;background:#eaf6ee}
 .st-prepaid h3{color:#0f7a3d}
 .st-prepay{border:1px solid #e3cf9a;background:#fffaf0}
+/* Historial: eventos y llamadas de seguimiento dentro del registro de acompañamiento */
+.st-ent.st-hist.ev .st-ico{background:#e7f6ee;color:#15803d;font-size:16px}
+.st-ent.st-hist.ev.miss .st-ico{background:#f3f4f6;color:#6b7280}
+.st-ent.st-hist.fu .st-ico{background:#eef3ff;color:#1d4ed8;font-size:16px}
+.st-ent.st-hist .by a{color:var(--blue)}

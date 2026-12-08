@@ -426,6 +426,11 @@
       if (files.photo) signed(files.photo).then(function (u) { if (u) { var p = $("#st-photo", ROOT); if (p) p.innerHTML = '<img src="' + esc(u) + '" alt="">'; } });
       bindApp(a, name);
       if (!a.limited) ivCard(a);
+      rpc("staff_person_history", { p_app: id }).then(function (h) {
+        if (!h || !h.length) return;
+        var lg = $(".st-log", ROOT), card = lg && lg.closest(".st-card");
+        if (card) card.insertAdjacentHTML("afterend", xx("<div class=\"st-card\"><h3>Eventos y seguimiento <small>Desde antes de aplicar</small></h3><div class=\"st-tl\">", "<div class=\"st-card\"><h3>Events and follow-up <small>Including before applying</small></h3><div class=\"st-tl\">") + h.map(histEnt).join("") + "</div></div>");
+      }).catch(function () {});
     });
   }
   function kv(l, v) { return v ? "<div><small>" + esc(l) + "</small><p>" + esc(v) + "</p></div>" : ""; }
@@ -641,7 +646,9 @@
   function chipVals(name) { return $$('[data-chips="' + name + '"] span.on', ROOT).map(function (s) { return s.dataset.v; }); }
   function memDetail(kid) {
     loading("members", xx("Miembro", "Member"));
-    return rpc("staff_member", { p_member: kid }).then(function (m) {
+    return Promise.all([rpc("staff_member", { p_member: kid }), rpc("staff_person_history", { p_member: kid }).catch(function () { return []; })]).then(function (rr) {
+      var m = rr[0], tm = function (x) { var t = new Date(x.d).getTime(); return isNaN(t) ? 0 : t; };
+      m.log = (m.log || []).concat(rr[1] || []).sort(function (a, b) { return tm(b) - tm(a); });
       var s = M_ST[m.state_k] || ["no", m.state_k];
       var lastLog = (m.log || []).filter(function (x) { return x.src === "log"; })[0];
       var team = (ST.team || []).map(function (t) { return [t.name || t.email, t.name || t.email]; });
@@ -656,6 +663,7 @@
         xx("<div class=\"ft\"><span class=\"st-msg\" id=\"lg-msg\"></span><button class=\"btn gold\" data-act=\"log\">Guardar en el registro</button></div></div></div>", "<div class=\"ft\"><span class=\"st-msg\" id=\"lg-msg\"></span><button class=\"btn gold\" data-act=\"log\">Save to the log</button></div></div></div>");
       var whoN = { pastor: "Pastor", matrimonio: xx("Matrimonio", "Couple"), familia: xx("Familia", "Family"), congregacion: xx("Congregación", "Congregation") };
       var entries = (m.log || []).map(function (x) {
+        if (x.src === "ev" || x.src === "fu") return histEnt(x);
         if (x.src === "event") {
           var t = x.kind === "decide" ? xx("Aprobada por el Presidente", "Approved by the President") : x.kind === "pay" ? (x.note || xx("Pago registrado", "Payment recorded")) : x.kind === "print" ? x.note : x.kind === "renew_claim" ? xx("Indicó que envió su renovación por Zelle", "Said they sent their renewal by Zelle") : x.note;
           return '<div class="st-ent sys" data-who=""><div class="st-ico">✓</div><div><div class="st-eh"><b>' + esc(dbt(t)) + "</b><time>" + fd(x.d) + '</time></div><div class="by">' + esc(x.actor || "") + "</div></div></div>";
@@ -863,6 +871,20 @@
   }
 
   /* ---------- 5) Necesidades (Parte B) ---------- */
+  // Historial de la persona: eventos a los que vino y llamadas de seguimiento (por correo; incluye lo de antes de ser miembro)
+  var HFU_K = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
+  var HFU_S = { contacted: ["Contactado", "Contacted"], interested: ["Interesado", "Interested"], later: ["Más adelante", "Later"], declined: ["No le interesa", "Not interested"], noanswer: ["No contestó", "No answer"] };
+  function histTitle(x) { var t = xx(x.title || x.title_en, x.title_en || x.title) || ""; return '<a class="st-link" href="#/staff/event/' + esc(x.event_id) + (x.src === "fu" ? "/follow" : "") + '">' + esc(t) + "</a>"; }
+  function histHead(x) {
+    if (x.src === "ev") return x.cancelled ? xx("Canceló su registro", "Cancelled their registration") : x.future ? xx("Registrado para un evento", "Registered for an event") : x.came ? xx("Asistió a un evento", "Attended an event") : xx("Se registró y no llegó", "Registered, did not attend");
+    var k = HFU_K[x.kind] || HFU_K.note, st = HFU_S[x.status];
+    return xx("Seguimiento · ", "Follow-up · ") + xx(k[0], k[1]) + (st ? " · " + xx(st[0], st[1]) : "");
+  }
+  function histEnt(x) {
+    var ico = x.src === "ev" ? (x.cancelled ? "—" : x.future ? "📅" : x.came ? "✓" : "✕") : "📞";
+    return '<div class="st-ent sys st-hist ' + x.src + (x.src === "ev" && !x.came && !x.future ? " miss" : "") + '" data-who=""><div class="st-ico">' + ico + '</div><div><div class="st-eh"><b>' + esc(histHead(x)) + "</b><time>" + fd(x.d) + "</time></div>" +
+      (x.note ? "<p>" + esc(x.note) + "</p>" : "") + '<div class="by">' + histTitle(x) + (x.by ? " · " + esc(x.by) : "") + "</div></div></div>";
+  }
   function needs() {
     loading("needs", xx("Necesidades", "Needs"));
     return rpc("staff_needs").then(function (n) {

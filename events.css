@@ -646,3 +646,29 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fu-h[data-open]{cursor:pointer}
 .fu-h[data-open]:hover b{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
 .fu-empty{background:#f0f9f3;border:1px solid #cfe9d8;color:#14532d;border-radius:10px;padding:16px 18px}
+/* Seguimiento v2: resultado en un toque, texto listo, volver a llamar, necesidad, avance por matrimonio */
+.fu-lb{display:block;margin:2px 0 6px;font:700 11.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:#6b7488}
+.fu-f textarea{margin-bottom:8px}
+.fu-cbk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:#4a5366}
+.fu-cbk input{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:13px var(--sans);background:#fff}
+.fu-ndck{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#4a5366;cursor:pointer}
+.fu-ndb{margin:0 0 10px;padding:10px;border:1px dashed #c9a23a;border-radius:8px;background:#fffdf6}
+.fu-out{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fu-o{border:0;border-radius:8px;padding:11px 10px;font:700 13.5px var(--sans);color:#fff;cursor:pointer;line-height:1.25}
+.fu-o:disabled{opacity:.55;cursor:default}
+.fu-o.interested{background:#15803d}.fu-o.later{background:#1d4ed8}.fu-o.declined{background:#8a1f1f}.fu-o.noanswer{background:#6b7280}
+.fu-o.note{grid-column:1/-1;background:#fff;color:var(--navy);border:1.5px solid #cfd7e6}
+.fu-o:not(:disabled):hover{filter:brightness(1.08)}
+.fu-s.n{background:#eef0f3;color:#4b5563}
+.fu-b i.cb{background:#eef3ff;color:#1d4ed8}.fu-b i.due{background:#b3261e;color:#fff}
+.fu-sms{font-weight:600}
+.fu-prog{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 0}
+.fu-prog>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center}
+.fu-prog span{font:600 13px var(--sans);color:var(--navy)}
+.fu-prog b{font:700 13px var(--sans);color:#b3261e}
+.fu-prog i{grid-column:1/-1;grid-row:2;display:block;height:7px;border-radius:9px;background:#eef0f4;overflow:hidden}
+.fu-prog em{display:block;height:100%;background:#c9a23a;border-radius:9px}
+.fu-prog .ok b{color:#15803d}.fu-prog .ok em{background:#15803d}
+@media (max-width:900px){.fu-prog{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.fu-out{grid-template-columns:1fr}.fu-prog{grid-template-columns:1fr}}
+.fu-plb{margin:14px 0 0}
