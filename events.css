@@ -712,3 +712,23 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .pv-in{border:0;background:#e7f6ee;color:#15803d;font:700 12.5px var(--sans);padding:6px 10px;border-radius:6px;cursor:pointer}
 .pv-x{border:0;background:none;color:#9aa3b5;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px}.pv-x:hover{color:#b3261e}
 .pv-form .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.pv-form>.st-in{margin-bottom:8px;width:100%}
+/* Galería de fotos del evento (desde Google Drive) */
+.pf-gal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+.pf-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 12px}
+.pf-gh h3{margin:0;font:700 18px var(--serif,Georgia);color:var(--navy)}
+.pf-gh span{font-size:13px;color:#6b7488}
+.pf-gh a{margin-left:auto;font:600 13px var(--sans);color:var(--blue)}
+.pf-gg{margin-top:14px}
+.pf-gg h4{margin:0 0 8px;font:500 13.5px var(--sans);color:#4a5366}.pf-gg h4 b{color:var(--navy)}.pf-gg h4 small{margin-left:8px;color:#8a93a6}
+.pf-th{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.pf-th button{border:0;padding:0;background:#eef1f6;border-radius:6px;overflow:hidden;aspect-ratio:1;cursor:zoom-in}
+.pf-th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}.pf-th button:hover img{transform:scale(1.04)}
+.pf-more{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;font:600 13px var(--sans);color:var(--navy);cursor:pointer}
+.pf-lb{position:fixed;inset:0;z-index:9999;background:rgba(8,14,30,.94);display:flex;align-items:center;justify-content:center}
+.pf-lb img{max-width:92vw;max-height:84vh;object-fit:contain;border-radius:4px}
+.pf-lb-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#fff;font:500 14px var(--sans)}
+.pf-lb-top div{display:flex;align-items:center;gap:14px}.pf-lb-top a{color:#e3bf63;font-weight:600;text-decoration:none}
+.pf-lb-top button{border:0;background:none;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+.pf-lb-nav{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.12);color:#fff;width:48px;height:64px;font-size:34px;border-radius:8px;cursor:pointer}
+.pf-lb-nav.p{left:12px}.pf-lb-nav.n{right:12px}.pf-lb-nav:hover{background:rgba(255,255,255,.22)}
+@media (max-width:560px){.pf-th{grid-template-columns:repeat(3,1fr)}.pf-gh a{margin-left:0}}

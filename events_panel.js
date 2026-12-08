@@ -466,6 +466,44 @@
     var e = x.event, PH = window.KAIPHOTO, bd = $("#pe-tab");
     function ago(d) { return d ? la(d, { day: "numeric", month: "short" }) : ""; }
     var READY = null;
+    // Galería: las fotos que están en Google Drive, agrupadas por quién las subió
+    function gallery() {
+      var box = $("#pf-gal", bd); if (!box || !PH || !PH.api()) { if (box) box.remove(); return; }
+      var th = function (id, w) { return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + w; };
+      window.KAI.sb.auth.getSession().then(function (s) {
+        var jwt = s && s.data && s.data.session && s.data.session.access_token;
+        return fetch(PH.api(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "list", event: e.id, jwt: jwt }) }).then(function (r) { return r.json(); });
+      }).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || "error");
+        var G = j.groups || [], all = [], n = 0;
+        G.forEach(function (g) { g.files.forEach(function (f) { f.who = g.who; f.k = n++; all.push(f); }); });
+        if (!all.length) { box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + '</h3></div><p class="pf-hint">' + xx("Todavía no hay fotos. Cuando alguien suba, aparecen aquí.", "No photos yet. When someone uploads, they show up here.") + "</p>"; return; }
+        var LIM = 18;
+        box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + "</h3><span>" + all.length + xx(all.length === 1 ? " foto" : " fotos", all.length === 1 ? " photo" : " photos") + " · " + G.length + xx(G.length === 1 ? " persona compartió" : " personas compartieron", G.length === 1 ? " person shared" : " people shared") + "</span>" +
+          (j.url ? '<a href="' + esc(j.url) + '" target="_blank" rel="noopener">' + xx("Abrir carpeta en Drive ↗", "Open folder in Drive ↗") + "</a>" : "") + "</div>" +
+          G.map(function (g, gi) {
+            return '<div class="pf-gg"><h4>' + xx("Compartidas por ", "Shared by ") + "<b>" + esc(g.who || xx("el equipo", "the team")) + "</b><small>" + g.files.length + xx(g.files.length === 1 ? " foto" : " fotos", g.files.length === 1 ? " photo" : " photos") + '</small></h4><div class="pf-th">' +
+              g.files.map(function (f, i) { return '<button type="button" data-k="' + f.k + '"' + (i >= LIM ? " hidden" : "") + '><img loading="lazy" alt="" src="' + th(f.id, 400) + '"></button>'; }).join("") + "</div>" +
+              (g.files.length > LIM ? '<button type="button" class="pf-more" data-g="' + gi + '">' + xx("Ver las ", "See all ") + g.files.length + "</button>" : "") + "</div>";
+          }).join("");
+        $$(".pf-more", box).forEach(function (b) { b.onclick = function () { $$("button[hidden]", b.previousElementSibling).forEach(function (z) { z.hidden = false; }); b.remove(); }; });
+        $$(".pf-th button", box).forEach(function (b) { b.onclick = function () { lightbox(all, +b.dataset.k); }; });
+      }).catch(function (er) {
+        box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + '</h3></div><p class="pf-hint">' + (/forbidden/.test(String(er && er.message)) ? xx("No tiene permiso para ver las fotos de este evento.", "You don't have permission to see this event's photos.") : xx("No se pudieron cargar las fotos. Intente de nuevo en un momento.", "The photos could not be loaded. Try again in a moment.")) + "</p>";
+      });
+      function lightbox(all, k) {
+        var ov = document.createElement("div"); ov.className = "pf-lb"; document.body.appendChild(ov);
+        function draw() {
+          var f = all[k];
+          ov.innerHTML = '<div class="pf-lb-top"><span>' + esc(f.who || xx("Equipo", "Team")) + " · " + (k + 1) + xx(" de ", " of ") + all.length + '</span><div><a href="https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">' + xx("Descargar", "Download") + '</a><a href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view" target="_blank" rel="noopener">Drive ↗</a><button type="button" data-x="close" aria-label="' + xx("Cerrar", "Close") + '">×</button></div></div>' +
+            '<button type="button" class="pf-lb-nav p" data-x="prev" aria-label="' + xx("Anterior", "Previous") + '"' + (k ? "" : " hidden") + '>‹</button><img src="' + th(f.id, 2000) + '" alt=""><button type="button" class="pf-lb-nav n" data-x="next" aria-label="' + xx("Siguiente", "Next") + '"' + (k < all.length - 1 ? "" : " hidden") + ">›</button>";
+        }
+        function close() { ov.remove(); document.removeEventListener("keydown", key); }
+        function key(ev) { if (ev.key === "Escape") close(); else if (ev.key === "ArrowRight" && k < all.length - 1) { k++; draw(); } else if (ev.key === "ArrowLeft" && k > 0) { k--; draw(); } }
+        ov.addEventListener("click", function (ev) { var x = ev.target.closest("[data-x]"); if (x) { if (x.dataset.x === "close") close(); else if (x.dataset.x === "prev" && k > 0) { k--; draw(); } else if (x.dataset.x === "next" && k < all.length - 1) { k++; draw(); } } else if (ev.target === ov) close(); });
+        document.addEventListener("keydown", key); draw();
+      }
+    }
     function load() {
       K.rpc("staff_photo_links", { p_event: e.id }).then(function (r) {
         var L = r.links || [], S = r.staff || [];
@@ -473,6 +511,7 @@
         bd.innerHTML = '<div class="pf">' +
           '<div class="pf-head"><h2>' + xx("Subir fotos · ", "Upload photos · ") + esc(ttl(e)) + "</h2>" +
             '<p class="pf-where">' + xx("Se guardan en su Google Drive: ", "Saved to Google Drive: ") + "<b>KAI / Event Pics / " + esc(r.folder || "") + "</b>" + (tot ? " · " + tot + xx(" fotos hasta ahora", " photos so far") : "") + "</p></div>" +
+          '<div class="pf-gal" id="pf-gal"><p class="pf-hint">' + xx("Cargando las fotos del evento…", "Loading the event photos…") + "</p></div>" +
           '<div class="pf-g">' +
             '<div class="pf-card"><h4>' + xx("Subir mis fotos", "Upload my photos") + '</h4><label class="pf-drop" id="pf-drop"><input type="file" id="pf-in" accept="image/*,.heic,.heif" multiple hidden><b>' + xx("Seleccionar fotografías", "Select photographs") + "</b><span>" + xx("Hasta ", "Up to ") + PH_MAX + xx(" a la vez", " at a time") + '</span></label><div class="pf-bar" id="pf-bar" hidden><i></i></div><p class="pf-st" id="pf-st"></p>' + photoRules() + "</div>" +
             '<div class="pf-card"><h4>' + xx("Invitar a un fotógrafo", "Invite a photographer") + '</h4><p class="pf-hint">' + xx("Le llega un correo con un enlace solo para subir fotos de este evento (no necesita cuenta ni ve el panel). Después podrá copiar el enlace para mandárselo también por mensaje de texto.", "They get an email with a link only to upload photos for this event (no account needed, no access to the panel). You can then copy the link to also send it by text message.") + "</p>" +
@@ -488,6 +527,7 @@
                 S.map(function (s) { return "<li><div><b>" + esc(s.name) + "</b><span>" + xx("Equipo · desde el panel", "Team · from the panel") + "</span></div><em>" + (+s.photos || 0) + ((+s.photos === 1) ? xx(" foto", " photo") : xx(" fotos", " photos")) + "</em></li>"; }).join("") + "</ul>"
                 : '<p class="pf-hint">' + xx("Todavía nadie ha subido fotos.", "No one has uploaded photos yet.") + "</p>") +
             "</div></div></div>";
+        gallery();
         var LG = "es";
         $$("#pf-l button", bd).forEach(function (b) { b.onclick = function () { LG = b.dataset.v; $$("#pf-l button", bd).forEach(function (z) { z.classList.toggle("on", z === b); }); }; });
         function invite(n, em, lg, btn) {
