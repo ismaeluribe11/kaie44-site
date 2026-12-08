@@ -501,6 +501,14 @@
         function close() { ov.remove(); document.removeEventListener("keydown", key); }
         function key(ev) { if (ev.key === "Escape") close(); else if (ev.key === "ArrowRight" && k < all.length - 1) { k++; draw(); } else if (ev.key === "ArrowLeft" && k > 0) { k--; draw(); } }
         ov.addEventListener("click", function (ev) { var x = ev.target.closest("[data-x]"); if (x) { if (x.dataset.x === "close") close(); else if (x.dataset.x === "prev" && k > 0) { k--; draw(); } else if (x.dataset.x === "next" && k < all.length - 1) { k++; draw(); } } else if (ev.target === ov) close(); });
+        // Deslizar con el dedo en el celular: izquierda = siguiente, derecha = anterior
+        var tx = null, ty = null;
+        ov.addEventListener("touchstart", function (ev) { if (ev.touches.length === 1) { tx = ev.touches[0].clientX; ty = ev.touches[0].clientY; } }, { passive: true });
+        ov.addEventListener("touchend", function (ev) {
+          if (tx == null) return; var t = ev.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty; tx = null;
+          if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+          if (dx < 0 && k < all.length - 1) { k++; draw(); } else if (dx > 0 && k > 0) { k--; draw(); }
+        });
         document.addEventListener("keydown", key); draw();
       }
     }

@@ -732,3 +732,4 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .pf-lb-nav{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.12);color:#fff;width:48px;height:64px;font-size:34px;border-radius:8px;cursor:pointer}
 .pf-lb-nav.p{left:12px}.pf-lb-nav.n{right:12px}.pf-lb-nav:hover{background:rgba(255,255,255,.22)}
 @media (max-width:560px){.pf-th{grid-template-columns:repeat(3,1fr)}.pf-gh a{margin-left:0}}
+.pf-lb{touch-action:pan-y}.pf-lb img{user-select:none;-webkit-user-drag:none}
