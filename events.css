@@ -672,3 +672,4 @@ html.xr-open,html.xr-open body{overflow:hidden}
 @media (max-width:900px){.fu-prog{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.fu-out{grid-template-columns:1fr}.fu-prog{grid-template-columns:1fr}}
 .fu-plb{margin:14px 0 0}
+.fu-n li.fu-re{border-left-color:#cbd5e1;color:#4a5366;font-size:12.5px}.fu-n li.fu-re b{color:var(--navy);font-weight:600}
