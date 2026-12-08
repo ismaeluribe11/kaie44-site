@@ -119,7 +119,7 @@
   function fuNudge(x, tab) {
     var e = x.event;
     K.rpc("staff_followup_list", { p_event: e.id }).then(function (L) {
-      var n = (L || []).filter(function (i) { return i.cat !== "paid" && i.status === "pending"; }).length;
+      var n = (L || []).filter(function (i) { return fuStage(i) === "pend"; }).length;
       var b = $(".fu-tab .fu-badge"); if (b) { b.textContent = n; b.hidden = !n; }
       if (!n || tab === "follow" || $(".fu-nudge")) return;
       var dl = new Date(e.starts_at).getTime() + 48 * 3600e3, left = dl - Date.now(), hrs = Math.round(Math.abs(left) / 3600e3);
@@ -276,7 +276,14 @@
   var FU_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["No por ahora", "Not now", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"] };
   var FU_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
   var FU_CAT = [["unpaid", "Aplicaron y falta su pago", "Applied, payment pending", "Llamar para ayudarles a completar su pago.", "Call to help them complete their payment."], ["guest", "Vinieron y no han aplicado", "Attended, have not applied", "Agradecer su visita e invitarles a ser miembros.", "Thank them for coming and invite them to become members."], ["paid", "Ya aplicaron y pagaron", "Applied and paid", "Solo una llamada de bienvenida.", "Just a welcome call."], ["noshow", "Se registraron y no llegaron", "Registered, did not attend", "Decirles que les extrañamos e invitarles al próximo evento.", "Tell them we missed them and invite them to the next event."]];
-  var FUF = "all";
+  var FUF = null, FUS = "pend";
+  // Etapa de cada familia: por contactar, ya contactada o ya aplicó (los que aplicaron sin pagar siguen "por contactar" hasta que alguien anote la llamada).
+  function fuStage(i) {
+    if (i.cat === "paid") return "app";
+    if ((i.notes || []).length || /^(contacted|interested|later|declined)$/.test(i.status)) return "done";
+    if (i.cat === "unpaid") return "pend";
+    return i.status === "applied" ? "app" : "pend";
+  }
   function followTab(x) {
     var e = x.event, bd = $("#pe-tab");
     var me = String(((K.me && K.me()) || {}).email || "").toLowerCase();
@@ -291,18 +298,20 @@
         L = L || [];
         var act = L.filter(function (i) { return i.cat !== "paid"; });
         var cnt = function (f) { return act.filter(f).length; };
-        var nPend = cnt(function (i) { return i.status === "pending"; }), nDone = cnt(function (i) { return /^(contacted|interested|later|declined)$/.test(i.status); });
-        var nInt = cnt(function (i) { return i.status === "interested"; }), nApp = L.filter(function (i) { return i.apps; }).length;
         var nUn = cnt(function (i) { return !i.owner; }), nMine = mine ? cnt(function (i) { return i.owner === mine.k; }) : 0;
+        if (FUF === null) FUF = nMine ? "mine" : "all";
+        var who = function (i) { return FUF === "mine" ? mine && i.owner === mine.k : FUF === "none" ? !i.owner && i.cat !== "paid" : true; };
+        var inScope = L.filter(who), sc = function (st) { return inScope.filter(function (i) { return fuStage(i) === st; }).length; };
+        var nPend = sc("pend"), nDone = sc("done"), nApp = sc("app"), nInt = inScope.filter(function (i) { return fuStage(i) === "done" && i.status === "interested"; }).length;
         var left = dl.getTime() - Date.now(), hrs = Math.round(Math.abs(left) / 3600e3);
-        var show = function (i) { return FUF === "mine" ? mine && i.owner === mine.k : FUF === "none" ? !i.owner && i.cat !== "paid" : true; };
+        var show = function (i) { return who(i) && (FUS === "all" || fuStage(i) === FUS); };
         function card(i) {
           var ppl = (i.people || []).filter(function (p) { return !p.minor; });
           var names = ppl.map(function (p) { return p.name; }).join(xx(" y ", " & "));
           var phones = [], seen = {}; [i.phone].concat(ppl.map(function (p) { return p.phone; })).forEach(function (p) { var t = tel(p); if (t && !seen[t]) { seen[t] = 1; phones.push(p); } });
           var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
           var st = FU_ST[i.status] || FU_ST.pending;
-          return '<div class="fu-c" data-k="' + esc(i.key) + '"><div class="fu-h"><div><b>' + esc(names) + "</b><span>" + esc([i.church, i.city, i.walkin ? xx("llegó sin registro", "walk-in") : ""].filter(Boolean).join(" · ")) + '</span></div><em class="fu-s ' + st[2] + '">' + stl(i.status) + "</em></div>" +
+          return '<div class="fu-c" data-k="' + esc(i.key) + '"><div class="fu-h" data-open="1" title="' + xx("Anotar llamada o mensaje", "Log a call or message") + '"><div><b>' + esc(names) + "</b><span>" + esc([i.church, i.city, i.walkin ? xx("llegó sin registro", "walk-in") : ""].filter(Boolean).join(" · ")) + '</span></div><em class="fu-s ' + st[2] + '">' + stl(i.status) + "</em></div>" +
             '<div class="fu-ct">' + phones.map(function (p) { return '<a href="tel:' + esc(tel(p)) + '">📞 ' + esc(p) + '</a><a href="sms:' + esc(tel(p)) + '">' + xx("Texto", "Text") + "</a>"; }).join("") + emails.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("") + (phones.length || emails.length ? "" : '<span class="fu-no">' + xx("Sin teléfono ni correo", "No phone or email") + "</span>") + "</div>" +
             '<div class="fu-b">' + (i.invited ? "<i>" + xx("Invitación a membresía enviada ", "Membership invitation sent ") + esc(la(i.invited, { day: "numeric", month: "short" })) + "</i>" : "") + (i.apps || []).map(function (a) { return '<i class="' + (a.paid ? "ok" : "warn") + '">' + xx("Aplicó ", "Applied ") + esc(a.app_no) + (a.paid ? xx(" · pagó", " · paid") : xx(" · falta pago", " · payment pending")) + "</i>"; }).join("") + "</div>" +
             (i.cat === "paid" ? "" : '<div class="fu-own"><label>' + xx("Le toca a", "Assigned to") + '</label><select data-own="' + esc(i.key) + '"><option value="">' + xx("Sin asignar", "Unassigned") + "</option>" + FU_COUPLES.map(function (c) { return '<option value="' + c.k + '"' + (i.owner === c.k ? " selected" : "") + ">" + esc(xx(c.n, c.en)) + "</option>"; }).join("") + "</select></div>" +
@@ -312,18 +321,20 @@
         }
         var html = '<div class="fu"><div class="fu-top"><div><h2>' + xx("Seguimiento · ", "Follow-up · ") + esc(ttl(e)) + "</h2><p>" + xx("Llamar a cada persona dentro de las 48 horas del evento.", "Call each person within 48 hours of the event.") + "</p></div>" +
           '<div class="fu-dl' + (left < 0 ? " late" : "") + '"><small>' + xx("Meta", "Goal") + "</small><b>" + esc(fdt(dl)) + "</b><span>" + (left > 0 ? xx("Faltan ", "") + hrs + xx(" horas", " hours left") : xx("Venció hace ", "Overdue by ") + hrs + xx(" horas", " hours")) + "</span></div></div>" +
-          '<div class="fu-k4"><div><b>' + nPend + "</b><span>" + xx("Por contactar", "To contact") + "</span></div><div><b>" + nDone + "</b><span>" + xx("Contactados", "Contacted") + "</span></div><div><b>" + nInt + "</b><span>" + xx("Interesados", "Interested") + "</span></div><div><b>" + nApp + "</b><span>" + xx("Aplicaron", "Applied") + "</span></div></div>" +
-          '<div class="fu-bar"><div class="pe-flt">' + [["all", xx("Todos", "All"), act.length], ["mine", xx("Mis llamadas", "My calls"), nMine], ["none", xx("Sin asignar", "Unassigned"), nUn]].filter(function (f) { return f[0] !== "mine" || mine; }).map(function (f) { return '<a href="#" data-fu="' + f[0] + '"' + (FUF === f[0] ? ' class="on"' : "") + ">" + f[1] + " <i>" + f[2] + "</i></a>"; }).join("") + "</div>" +
+          '<div class="fu-bar"><div class="pe-flt">' + [["mine", xx("Mis llamadas", "My calls"), nMine], ["all", xx("Todos los matrimonios", "All couples"), act.length], ["none", xx("Sin asignar", "Unassigned"), nUn]].filter(function (f) { return f[0] !== "mine" || mine; }).map(function (f) { return '<a href="#" data-fu="' + f[0] + '"' + (FUF === f[0] ? ' class="on"' : "") + ">" + f[1] + " <i>" + f[2] + "</i></a>"; }).join("") + "</div>" +
           (nUn ? '<button type="button" class="btn gold sm" id="fu-split">' + xx("Repartir entre los 4 matrimonios", "Split among the 4 couples") + "</button>" : "") + "</div>" +
+          '<div class="fu-k4" role="tablist">' + [["pend", nPend, xx("Por contactar", "To contact"), xx("Falta llamarles", "Still to call")], ["done", nDone, xx("Ya contactados", "Contacted"), nInt ? nInt + xx(nInt === 1 ? " interesado" : " interesados", " interested") : xx("Con notas de la llamada", "With call notes")], ["app", nApp, xx("Aplicaron", "Applied"), xx("Ya llenaron su aplicación", "Already applied")], ["all", inScope.length, xx("Todos", "All"), xx("Toda la lista", "The whole list")]].map(function (t) { return '<button type="button" role="tab" data-fs="' + t[0] + '" class="fu-t ' + t[0] + (FUS === t[0] ? " on" : "") + '"><b>' + t[1] + "</b><span>" + t[2] + "</span><small>" + esc(t[3]) + "</small></button>"; }).join("") + "</div>" +
           FU_CAT.map(function (c) {
             var items = L.filter(function (i) { return i.cat === c[0] && show(i); });
             if (!items.length) return "";
             return '<div class="fu-sec fu-' + c[0] + '"><h3><span>' + xx(c[1], c[2]) + " <i>" + items.length + "</i></span><small>" + xx(c[3], c[4]) + '</small></h3><div class="fu-g">' + items.map(card).join("") + "</div></div>";
           }).join("") +
           (L.length ? "" : '<p class="pe-empty">' + xx("No hay a quién darle seguimiento en este evento.", "No one to follow up with for this event.") + "</p>") +
-          (FUF !== "all" && !L.some(show) ? '<p class="pe-empty">' + xx("No hay personas en esta lista.", "No one in this list.") + "</p>" : "") + "</div>";
+          (L.length && !L.some(show) ? '<p class="pe-empty fu-empty">' + (FUS === "pend" ? xx("Ya se contactó a todas las familias de esta lista. Las encuentra en «Ya contactados».", "Every family in this list has been contacted. You'll find them under “Contacted”.") : xx("No hay familias en esta lista.", "No families in this list.")) + "</p>" : "") + "</div>";
         bd.innerHTML = html;
         $$("[data-fu]", bd).forEach(function (a) { a.onclick = function (ev2) { ev2.preventDefault(); FUF = a.dataset.fu; load(); }; });
+        $$("[data-fs]", bd).forEach(function (a) { a.onclick = function () { FUS = a.dataset.fs; load(); }; });
+        $$("[data-open]", bd).forEach(function (h) { h.onclick = function (ev2) { if (ev2.target.closest("a")) return; var b = $("[data-add]", h.closest(".fu-c")); if (b) b.click(); }; });
         $$("[data-own]", bd).forEach(function (s) { s.onchange = function () { s.disabled = true; K.rpc("staff_followup_set", { p_event: e.id, p_key: s.dataset.own, p_owner: s.value || null, p_status: null, p_clear_owner: !s.value }).then(function () { K.toast(s.value ? xx("Asignado a ", "Assigned to ") + cn(s.value) : xx("Sin asignar", "Unassigned")); load(); }).catch(function (er) { s.disabled = false; K.toast(K.errMsg(er), true); }); }; });
         $$("[data-add]", bd).forEach(function (b) { b.onclick = function () { var f = b.nextElementSibling; f.hidden = !f.hidden; if (!f.hidden) $("textarea", f).focus(); }; });
         $$(".fu-f", bd).forEach(function (f) {
