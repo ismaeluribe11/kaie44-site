@@ -356,7 +356,18 @@
         $$("[data-fu]", bd).forEach(function (a) { a.onclick = function (ev2) { ev2.preventDefault(); FUF = a.dataset.fu; load(); }; });
         $$("[data-fs]", bd).forEach(function (a) { a.onclick = function () { FUS = a.dataset.fs; load(); }; });
         $$("[data-open]", bd).forEach(function (h) { h.onclick = function (ev2) { if (ev2.target.closest("a")) return; var b = $("[data-add]", h.closest(".fu-c")); if (b) b.click(); }; });
-        $$("[data-own]", bd).forEach(function (s) { s.onchange = function () { s.disabled = true; K.rpc("staff_followup_set", { p_event: e.id, p_key: s.dataset.own, p_owner: s.value || null, p_status: null, p_clear_owner: !s.value }).then(function () { K.toast(s.value ? xx("Asignado a ", "Assigned to ") + cn(s.value) : xx("Sin asignar", "Unassigned")); load(); }).catch(function (er) { s.disabled = false; K.toast(K.errMsg(er), true); }); }; });
+        $$("[data-own]", bd).forEach(function (s) {
+          var prev = s.value;
+          function save() { s.disabled = true; K.rpc("staff_followup_set", { p_event: e.id, p_key: s.dataset.own, p_owner: s.value || null, p_status: null, p_clear_owner: !s.value }).then(function () { K.toast(s.value ? xx("Asignado a ", "Assigned to ") + cn(s.value) : xx("Sin asignar", "Unassigned")); load(); }).catch(function (er) { s.disabled = false; s.value = prev; K.toast(K.errMsg(er), true); }); }
+          s.onchange = function () {
+            if (!prev) { save(); return; }
+            var nv = s.value, fam = $("b", s.closest(".fu-c")).textContent; s.value = prev;
+            var ov = K.modal("<h3>" + xx("¿Reasignar esta familia?", "Reassign this family?") + '</h3><div class="bd"><p style="margin:0 0 10px"><b>' + esc(fam) + "</b></p>" +
+              '<p style="margin:0 0 14px">' + xx("Ahora le toca a ", "Currently assigned to ") + "<b>" + esc(cn(prev)) + "</b>. " + (nv ? xx("¿Seguro que quiere pasársela a ", "Are you sure you want to give it to ") + "<b>" + esc(cn(nv)) + "</b>?" : xx("¿Seguro que quiere dejarla sin asignar?", "Are you sure you want to leave it unassigned?")) + "</p>" +
+              '<div class="ft"><button class="btn navy" data-close>' + xx("No, dejar a ", "No, keep ") + esc(cn(prev)) + '</button><button class="btn gold" id="fu-re">' + xx("Sí, reasignar", "Yes, reassign") + "</button></div></div>");
+            $("#fu-re", ov).onclick = function () { ov.remove(); s.value = nv; save(); };
+          };
+        });
         $$("[data-add]", bd).forEach(function (b) { b.onclick = function () { var f = b.nextElementSibling; f.hidden = !f.hidden; if (!f.hidden) $("textarea", f).focus(); }; });
         $$(".fu-f", bd).forEach(function (f) {
           var kind = "call";
