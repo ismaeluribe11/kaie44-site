@@ -27,6 +27,8 @@ const PAGES = {
                 en: ["Events · KAI", "Dinners, workshops and gatherings for pastors and their spouses."] },
   instalar:   { es: ["Instale la app de KAI", "Su credencial, eventos, avisos y Concierge en su teléfono. Se instala en un minuto, sin tiendas de apps."],
                 en: ["Install the KAI app", "Your credential, events, notices and Concierge on your phone. Installs in a minute, no app store."] },
+  app:        { es: ["La app de KAI · Instálela en su teléfono", "Abra este enlace en su teléfono (Safari en iPhone, Chrome en Android) y toque «Agregar a inicio». Su credencial, eventos, avisos y Concierge."],
+                en: ["The KAI app · Install it on your phone", "Open this link on your phone (Safari on iPhone, Chrome on Android) and tap “Add to Home Screen”. Your credential, events, notices and Concierge."] },
   contact:    { es: ["Contacto · KAI", "Escríbanos o llámenos. Con gusto le atendemos."],
                 en: ["Contact · KAI", "Write or call us. We are glad to help."] },
 };
@@ -140,5 +142,5 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/checkin/*", "/fotos/*", "/staff/event/*"],
+  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/app", "/app/*", "/checkin/*", "/fotos/*", "/staff/event/*"],
 };
