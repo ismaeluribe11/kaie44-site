@@ -363,10 +363,12 @@
           function save() { s.disabled = true; K.rpc("staff_followup_set", { p_event: e.id, p_key: s.dataset.own, p_owner: s.value || null, p_status: null, p_clear_owner: !s.value }).then(function () { K.toast(s.value ? xx("Asignado a ", "Assigned to ") + cn(s.value) : xx("Sin asignar", "Unassigned")); load(); }).catch(function (er) { s.disabled = false; s.value = prev; K.toast(K.errMsg(er), true); }); }
           s.onchange = function () {
             if (!prev) { save(); return; }
-            var nv = s.value, fam = $("b", s.closest(".fu-c")).textContent; s.value = prev;
-            var ov = K.modal("<h3>" + xx("¿Reasignar esta familia?", "Reassign this family?") + '</h3><div class="bd"><p style="margin:0 0 10px"><b>' + esc(fam) + "</b></p>" +
-              '<p style="margin:0 0 14px">' + xx("Ahora le toca a ", "Currently assigned to ") + "<b>" + esc(cn(prev)) + "</b>. " + (nv ? xx("¿Seguro que quiere pasársela a ", "Are you sure you want to give it to ") + "<b>" + esc(cn(nv)) + "</b>?" : xx("¿Seguro que quiere dejarla sin asignar?", "Are you sure you want to leave it unassigned?")) + "</p>" +
-              '<div class="ft"><button class="btn navy" data-close>' + xx("No, dejar a ", "No, keep ") + esc(cn(prev)) + '</button><button class="btn gold" id="fu-re">' + xx("Sí, reasignar", "Yes, reassign") + "</button></div></div>");
+            var nv = s.value, cd = s.closest(".fu-c"), fam = $("b", cd).textContent, sub = ($(".fu-h span", cd) || {}).textContent || ""; s.value = prev;
+            var ov = K.modal("<h3>" + xx("Reasignar familia", "Reassign family") + '</h3><div class="bd fu-ra">' +
+              '<div class="fu-ra-f"><small>' + xx("Familia", "Family") + "</small><b>" + esc(fam) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + "</div>" +
+              '<div class="fu-ra-g"><div><small>' + xx("Responsable actual", "Current owner") + "</small><b>" + esc(cn(prev)) + '</b></div><i aria-hidden="true">→</i><div class="to"><small>' + xx("Nuevo responsable", "New owner") + "</small><b>" + (nv ? esc(cn(nv)) : xx("Sin asignar", "Unassigned")) + "</b></div></div>" +
+              '<p class="fu-ra-n">' + xx("El cambio queda registrado en el historial de la familia con su nombre, la fecha y la hora.", "The change is recorded in the family history with your name, date and time.") + "</p>" +
+              '<div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="fu-re">' + xx("Confirmar reasignación", "Confirm reassignment") + "</button></div></div>");
             $("#fu-re", ov).onclick = function () { ov.remove(); s.value = nv; save(); };
           };
         });
