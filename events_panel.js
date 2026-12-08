@@ -470,11 +470,23 @@
     function gallery() {
       var box = $("#pf-gal", bd); if (!box || !PH || !PH.api()) { if (box) box.remove(); return; }
       var th = function (id, w) { return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w" + w; };
+      // Tamaños según la pantalla: miniatura pequeña y foto grande a la medida del celular o la computadora
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), TW = Math.round((window.innerWidth < 600 ? 130 : 160) * dpr / 10) * 10, BW = Math.min(2000, Math.round(Math.max(window.innerWidth, window.innerHeight) * dpr / 100) * 100);
+      var CK = "kai-gal-" + e.id, shown = "";
+      try { var c0 = localStorage.getItem(CK); if (c0) { shown = c0; draw(JSON.parse(c0)); } } catch (z) {}
       window.KAI.sb.auth.getSession().then(function (s) {
         var jwt = s && s.data && s.data.session && s.data.session.access_token;
         return fetch(PH.api(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "list", event: e.id, jwt: jwt }) }).then(function (r) { return r.json(); });
       }).then(function (j) {
         if (!j || !j.ok) throw new Error((j && j.error) || "error");
+        var js = JSON.stringify({ ok: true, url: j.url, groups: j.groups });
+        try { localStorage.setItem(CK, js); } catch (z) {}
+        if (js !== shown && document.body.contains(box)) draw(j);
+      }).catch(function (er) {
+        if (shown) return;   // ya se ven las fotos guardadas
+        box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + '</h3></div><p class="pf-hint">' + (/forbidden/.test(String(er && er.message)) ? xx("No tiene permiso para ver las fotos de este evento.", "You don't have permission to see this event's photos.") : xx("No se pudieron cargar las fotos. Intente de nuevo en un momento.", "The photos could not be loaded. Try again in a moment.")) + "</p>";
+      });
+      function draw(j) {
         var G = j.groups || [], all = [], n = 0;
         G.forEach(function (g) { g.files.forEach(function (f) { f.who = g.who; f.k = n++; all.push(f); }); });
         if (!all.length) { box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + '</h3></div><p class="pf-hint">' + xx("Todavía no hay fotos. Cuando alguien suba, aparecen aquí.", "No photos yet. When someone uploads, they show up here.") + "</p>"; return; }
@@ -483,21 +495,26 @@
           (j.url ? '<a href="' + esc(j.url) + '" target="_blank" rel="noopener">' + xx("Abrir carpeta en Drive ↗", "Open folder in Drive ↗") + "</a>" : "") + "</div>" +
           G.map(function (g, gi) {
             return '<div class="pf-gg"><h4>' + xx("Compartidas por ", "Shared by ") + "<b>" + esc(g.who || xx("el equipo", "the team")) + "</b><small>" + g.files.length + xx(g.files.length === 1 ? " foto" : " fotos", g.files.length === 1 ? " photo" : " photos") + '</small></h4><div class="pf-th">' +
-              g.files.map(function (f, i) { return '<button type="button" data-k="' + f.k + '"' + (i >= LIM ? " hidden" : "") + '><img loading="lazy" alt="" src="' + th(f.id, 400) + '"></button>'; }).join("") + "</div>" +
+              g.files.map(function (f, i) { return '<button type="button" data-k="' + f.k + '"' + (i >= LIM ? " hidden" : "") + '><img loading="lazy" decoding="async" alt="" src="' + th(f.id, TW) + '"></button>'; }).join("") + "</div>" +
               (g.files.length > LIM ? '<button type="button" class="pf-more" data-g="' + gi + '">' + xx("Ver las ", "See all ") + g.files.length + "</button>" : "") + "</div>";
           }).join("");
         $$(".pf-more", box).forEach(function (b) { b.onclick = function () { $$("button[hidden]", b.previousElementSibling).forEach(function (z) { z.hidden = false; }); b.remove(); }; });
         $$(".pf-th button", box).forEach(function (b) { b.onclick = function () { lightbox(all, +b.dataset.k); }; });
-      }).catch(function (er) {
-        box.innerHTML = '<div class="pf-gh"><h3>' + xx("Fotos del evento", "Event photos") + '</h3></div><p class="pf-hint">' + (/forbidden/.test(String(er && er.message)) ? xx("No tiene permiso para ver las fotos de este evento.", "You don't have permission to see this event's photos.") : xx("No se pudieron cargar las fotos. Intente de nuevo en un momento.", "The photos could not be loaded. Try again in a moment.")) + "</p>";
-      });
+      }
       function lightbox(all, k) {
         var ov = document.createElement("div"); ov.className = "pf-lb"; document.body.appendChild(ov);
         function draw() {
           var f = all[k];
           ov.innerHTML = '<div class="pf-lb-top"><span>' + esc(f.who || xx("Equipo", "Team")) + " · " + (k + 1) + xx(" de ", " of ") + all.length + '</span><div><a href="https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">' + xx("Descargar", "Download") + '</a><a href="https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view" target="_blank" rel="noopener">Drive ↗</a><button type="button" data-x="close" aria-label="' + xx("Cerrar", "Close") + '">×</button></div></div>' +
-            '<button type="button" class="pf-lb-nav p" data-x="prev" aria-label="' + xx("Anterior", "Previous") + '"' + (k ? "" : " hidden") + '>‹</button><img src="' + th(f.id, 2000) + '" alt=""><button type="button" class="pf-lb-nav n" data-x="next" aria-label="' + xx("Siguiente", "Next") + '"' + (k < all.length - 1 ? "" : " hidden") + ">›</button>";
+            '<button type="button" class="pf-lb-nav p" data-x="prev" aria-label="' + xx("Anterior", "Previous") + '"' + (k ? "" : " hidden") + '>‹</button><img src="' + th(f.id, TW) + '" data-big="' + th(f.id, BW) + '" alt=""><button type="button" class="pf-lb-nav n" data-x="next" aria-label="' + xx("Siguiente", "Next") + '"' + (k < all.length - 1 ? "" : " hidden") + ">›</button>";
         }
+        var _draw = draw;
+        draw = function () {
+          _draw();
+          // primero se ve la miniatura (ya cargada) y enseguida la foto grande; se adelantan la anterior y la siguiente
+          var im = $("img", ov), big = new Image(); big.onload = function () { if (im.isConnected) im.src = big.src; }; big.src = im.dataset.big;
+          [k - 1, k + 1].forEach(function (q) { if (all[q]) { var pre = new Image(); pre.src = th(all[q].id, BW); } });
+        };
         function close() { ov.remove(); document.removeEventListener("keydown", key); }
         function key(ev) { if (ev.key === "Escape") close(); else if (ev.key === "ArrowRight" && k < all.length - 1) { k++; draw(); } else if (ev.key === "ArrowLeft" && k > 0) { k--; draw(); } }
         ov.addEventListener("click", function (ev) { var x = ev.target.closest("[data-x]"); if (x) { if (x.dataset.x === "close") close(); else if (x.dataset.x === "prev" && k > 0) { k--; draw(); } else if (x.dataset.x === "next" && k < all.length - 1) { k++; draw(); } } else if (ev.target === ov) close(); });
