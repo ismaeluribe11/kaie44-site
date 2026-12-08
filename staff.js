@@ -56,6 +56,7 @@
   }
   function daysTo(s) { var d = d8(s); if (!d) return null; var t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((d - t) / 864e5); }
   function ini(n) { return String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "—"; }
+  function firstName(s) { var w = String(s || "").trim().split(/\s+/), two = /^(luis|manuel|antonio|carlos|pablo|miguel|angel|ángel|alberto|eduardo|francisco|javier|ramon|ramón|enrique|daniel|david|josé|jose|maría|maria|elena|isabel|teresa|fernanda|guadalupe|luisa|cristina|eugenia|alejandra|andrea|gabriela|del)$/i; return w.length >= 3 && two.test(w[1]) && /^(josé|jose|juan|luis|maría|maria|ana|jesús|jesus|miguel|carlos|francisco|josé|rosa|martha|marta|luz)$/i.test(w[0]) ? w[0] + " " + (/^del$/i.test(w[1]) && w.length >= 4 ? w[1] + " " + w[2] : w[1]) : w[0] || ""; }
   function has() { var r = (ST.me && ST.me.roles) || []; for (var i = 0; i < arguments.length; i++) if (r.indexOf(arguments[i]) >= 0) return true; return false; }
   function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   var ERR = {
@@ -135,7 +136,7 @@
       '<div class="eyebrow">' + esc(eyebrow) + "</div><h1>" + esc(title) + '</h1><div class="st-who">' + (sub != null ? sub : (back ? "" : '<span class="sx-hi">' + sxHello() + "</span>") + '<span class="sx-roles">' + roles + "</span>") + "</div>" + (back ? "" : tabs(cur)) + "</div></div>";
   }
   function sxHello() {
-    var h = new Date().getHours(), n = String((ST.me && ST.me.name) || "").split(" ")[0];
+    var h = new Date().getHours(), n = firstName(ST.me && ST.me.name);
     return (h < 12 ? xx("Buenos días", "Good morning") : h < 19 ? xx("Buenas tardes", "Good afternoon") : xx("Buenas noches", "Good evening")) + (n ? ", " + esc(n) : "") + ".";
   }
   function body(html) { return '<section class="st-body"><div class="wrap">' + html + "</div></section>"; }

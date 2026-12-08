@@ -127,11 +127,12 @@
   function todayLong() { return cap(new Date().toLocaleDateString(L_() === "es" ? "es-MX" : "en-US", { weekday: "long", day: "numeric", month: "long" })); }
 
   function greet() { var h = new Date().getHours(); return h < 12 ? T("Buenos días", "Good morning") : h < 19 ? T("Buenas tardes", "Good afternoon") : T("Buenas noches", "Good evening"); }
-  function first(m) { return String((m && m.full_name) || "").trim().split(/\s+/)[0] || ""; }
+  function first(m) { return firstName(m && m.full_name); }
+  function firstName(s) { var w = String(s || "").trim().split(/\s+/), two = /^(luis|manuel|antonio|carlos|pablo|miguel|angel|ángel|alberto|eduardo|francisco|javier|ramon|ramón|enrique|daniel|david|josé|jose|maría|maria|elena|isabel|teresa|fernanda|guadalupe|luisa|cristina|eugenia|alejandra|andrea|gabriela|del)$/i; return w.length >= 3 && two.test(w[1]) && /^(josé|jose|juan|luis|maría|maria|ana|jesús|jesus|miguel|carlos|francisco|josé|rosa|martha|marta|luz)$/i.test(w[0]) ? w[0] + " " + (/^del$/i.test(w[1]) && w.length >= 4 ? w[1] + " " + w[2] : w[1]) : w[0] || ""; }
 
   function homeHTML() {
     var m = A.m;
-    var h = hero({ cls: "home", eb: greet(), title: esc(first(m) || myName().split(/\s+/)[0] || T("Bienvenido", "Welcome")), sub: todayLong(), side: '<a href="/app/profile" class="avl" aria-label="' + T("Mi perfil", "My profile") + '">' + avatar(m || { full_name: myName() || (A.user && A.user.email) }) + "</a>" });
+    var h = hero({ cls: "home", eb: greet(), title: esc(first(m) || firstName(myName()) || T("Bienvenido", "Welcome")), sub: todayLong(), side: '<a href="/app/profile" class="avl" aria-label="' + T("Mi perfil", "My profile") + '">' + avatar(m || { full_name: myName() || (A.user && A.user.email) }) + "</a>" });
     if (m && window.KAI && window.KAI.cred) {
       var c = window.KAI.cred(m), st = state(m);
       h += '<div class="ka-credw"><div class="ka-cred' + (A.flip ? " back" : "") + '" data-a="flip" role="button" tabindex="0" aria-label="' + T("Voltear credencial", "Flip credential") + '"><div class="kc">' + (A.flip ? c.back : c.front) + "</div></div>" +
@@ -708,7 +709,7 @@
   function teamHTML() {
     var t = A.team || { st: "load" };
     var name = (A.me && A.me.name) || first(A.m);
-    var h = hero({ cls: "team", eb: T("Equipo KAI", "KAI team"), title: T("Hola, ", "Hello, ") + esc(String(name || "").split(" ")[0]), sub: todayLong(),
+    var h = hero({ cls: "team", eb: T("Equipo KAI", "KAI team"), title: T("Hola, ", "Hello, ") + esc(firstName(name)), sub: todayLong(),
       extra: '<div class="kt-roles">' + A.roles.map(function (r) { return esc((ROLE_N[r] || [r, r])[L_() === "es" ? 0 : 1]); }).join(" · ") + "</div>" });
     if (t.st === "load") return h + '<div class="ka-load"><div class="ka-sp"></div></div>';
     if (t.st === "err") return h + '<div class="ka-card"><h3>' + T("No pudimos cargar el equipo", "We couldn't load the team") + '</h3><p>' + T("Revise su internet e intente de nuevo.", "Check your internet and try again.") + '</p><button class="ka-btn navy" data-a="tretry">' + T("Intentar de nuevo", "Try again") + "</button></div>";
@@ -856,7 +857,7 @@
     if (p.id) return ccThreadHTML(p.id);
     if (p.kind === "visit") return visitFormHTML();
     if (p.kind) return ccFormHTML(p.kind);
-    var nm = String((A.m && A.m.full_name) || myName() || "").split(" ")[0];
+    var nm = firstName((A.m && A.m.full_name) || myName());
     var h = '<div class="ka-hero cc-hero">' + rings() + '<i class="glow"></i><div class="hb"><img class="lw" src="images/logo.png" alt="Kingdom Alliance International"></div>' +
       '<div class="cc-emb">' + cci("bellsvc") + "</div><small>Concierge KAI</small><h1>" + (nm ? T("¿En qué le servimos, ", "How can we serve you, ") + esc(nm) + "?" : T("¿En qué le servimos?", "How can we serve you?")) + "</h1><p>" +
       T("Un equipo de pastores listo para acompañarle. Escríbanos y alguien le dará seguimiento personal.", "A team of pastors ready to walk with you. Write to us and someone will follow up personally.") + "</p></div>";

@@ -5,6 +5,7 @@
    by row level security in Supabase. */
 (function () {
   "use strict";
+  function firstName(s) { var w = String(s || "").trim().split(/\s+/), two = /^(luis|manuel|antonio|carlos|pablo|miguel|angel|ángel|alberto|eduardo|francisco|javier|ramon|ramón|enrique|daniel|david|josé|jose|maría|maria|elena|isabel|teresa|fernanda|guadalupe|luisa|cristina|eugenia|alejandra|andrea|gabriela|del)$/i; return w.length >= 3 && two.test(w[1]) && /^(josé|jose|juan|luis|maría|maria|ana|jesús|jesus|miguel|carlos|francisco|josé|rosa|martha|marta|luz)$/i.test(w[0]) ? w[0] + " " + (/^del$/i.test(w[1]) && w.length >= 4 ? w[1] + " " + w[2] : w[1]) : w[0] || ""; }
 
   var SB_URL = "https://mejypcqqpejsxackkngb.supabase.co";
   var SB_KEY = "sb_publishable_l8led4zWMBxUVnCY06WJzQ_GPPMcBke";
@@ -145,7 +146,7 @@
 
   function paintMember() {
     var m = S.member, lg = lang(), st = eff(m), cls = stCls(st);
-    var first = String(m.full_name || "").trim().split(/\s+/)[0] || "";
+    var first = firstName(m.full_name);
     $("m-hello").textContent = T("m_hello") + first;
     $("m-photo").innerHTML = photoHtml(m);
     $("m-name").textContent = m.full_name || "";
