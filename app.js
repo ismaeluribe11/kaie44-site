@@ -88,7 +88,7 @@
   function paint() {
     var root = $("kapp"); if (!root) return;
     var tab = sub(); A.tab = tab;
-    var key = tab + "/" + sub2(); if (key !== A.lastKey) { if (sub2()) A.cmp = null; A.lastKey = key; }
+    var key = tab + "/" + sub2(); if (key !== A.lastKey) { if (sub2()) A.cmp = null; if (A.lastKey && A.lastKey.split("/")[0] === tab) setTimeout(function () { window.scrollTo(0, 0); }, 0); A.lastKey = key; }
     var html = "";
     if (A.st === "load") html = '<div class="ka-load"><div class="ka-sp"></div>' + T("Cargando…", "Loading…") + "</div>";
     else if (A.st === "out") html = loginHTML();
@@ -119,7 +119,7 @@
   function rings() { return '<svg class="rg" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="#e3bf63"><circle cx="200" cy="200" r="190" stroke-opacity=".10"/><circle cx="200" cy="200" r="150" stroke-opacity=".14"/><circle cx="200" cy="200" r="110" stroke-opacity=".18"/><circle cx="200" cy="200" r="70" stroke-opacity=".22"/></g></svg>'; }
   function hero(o) {
     var l = L_();
-    return '<div class="ka-hero ' + (o.cls || "") + '">' + rings() + '<i class="glow"></i><div class="hb"><img class="lw" src="images/logo.png" alt="Kingdom Alliance International">' + (o.top || "") + "</div>" +
+    return '<div class="ka-hero ' + (o.cls || "") + '">' + rings() + '<i class="glow"></i><div class="hb"><img class="lw" src="images/app-logo-h.png" alt="Kingdom Alliance International">' + (o.top || "") + "</div>" +
       '<div class="ht"><div class="tx">' + (o.eb ? "<small>" + o.eb + "</small>" : "") + "<h1>" + o.title + "</h1>" + (o.sub ? "<p>" + o.sub + "</p>" : "") + "</div>" + (o.side || "") + "</div>" + (o.extra || "") + "</div>";
   }
   function avatar(m, cls) {
@@ -1507,7 +1507,7 @@
     if (p.kind === "visit") return visitFormHTML();
     if (p.kind) return ccFormHTML(p.kind);
     var nm = firstName((A.m && A.m.full_name) || myName());
-    var h = '<div class="ka-hero cc-hero">' + rings() + '<i class="glow"></i><div class="hb"><img class="lw" src="images/logo.png" alt="Kingdom Alliance International"></div>' +
+    var h = '<div class="ka-hero cc-hero">' + rings() + '<i class="glow"></i><div class="hb"><img class="lw" src="images/app-logo-h.png" alt="Kingdom Alliance International"></div>' +
       '<div class="cc-emb">' + cci("bellsvc") + "</div><small>Concierge KAI</small><h1>" + (nm ? T("¿En qué le servimos, ", "How can we serve you, ") + esc(nm) + "?" : T("¿En qué le servimos?", "How can we serve you?")) + "</h1><p>" +
       T("Un equipo de pastores listo para acompañarle. Escríbanos y alguien le dará seguimiento personal.", "A team of pastors ready to walk with you. Write to us and someone will follow up personally.") + "</p></div>";
     if (!A.cc) return h + '<div class="ka-load"><div class="ka-sp"></div></div>';
@@ -2210,7 +2210,7 @@
   /* ---------- Pantalla de bienvenida al abrir la app instalada ---------- */
   (function () {
     if (!standalone() || !/^\/app/.test(location.pathname)) return;
-    var sp = document.createElement("div"); sp.className = "ka-splash"; sp.innerHTML = '<img src="images/logo.png" alt="Kingdom Alliance International"><i></i>';
+    var sp = document.createElement("div"); sp.className = "ka-splash"; sp.innerHTML = '<img src="images/app-logo-full.png" alt="Kingdom Alliance International"><i></i>';
     (document.body || document.documentElement).appendChild(sp);
     var t0 = Date.now();
     function done() { var w = Math.max(0, 650 - (Date.now() - t0)); setTimeout(function () { sp.classList.add("out"); setTimeout(function () { sp.remove(); }, 450); }, w); }
@@ -2233,7 +2233,7 @@
     if (!b) { b = document.createElement("div"); b.id = "ka-appbar"; b.className = "ka-appbar"; document.body.insertBefore(b, document.body.firstChild); }
     var p = location.pathname.replace(/\/+$/, ""), deep = /^\/staff\/(app|member|interview|event)\//.test(p);
     b.innerHTML = '<a class="bk" href="' + (deep ? "javascript:history.back()" : "/app/team") + '">' + svg("back") + "<span>" + (deep ? T("Atrás", "Back") : T("Equipo", "Team")) + "</span></a>" +
-      '<img src="images/logo.png" alt="KAI"><span class="sp"></span>';
+      '<img src="images/app-logo-h.png" alt="Kingdom Alliance International"><span class="sp"></span>';
   }
   /* ---------- enganche con el router del sitio ---------- */
   window.KAIAPPX = {
