@@ -228,7 +228,7 @@
     var h = (KR() || "").replace(/^#\/?/, ""), seq = ++ST.seq;
     ROOT = $("#stx"); if (!ROOT) return;
     if (/^pago\//.test(h)) { payPage(decodeURIComponent(h.slice(5))); return; }
-    var p = h.split("/").slice(1);
+    var p = h.split("?")[0].split("/").slice(1);
     gate().then(function (ok) {
       if (!ok || seq !== ST.seq) return;
       return Promise.all([rpc("staff_overview"), ST.team ? ST.team : rpc("staff_team")]).then(function (r) {
