@@ -124,6 +124,7 @@
     var ov = ST.ov || {}, apps = ov.apps || {}, t = [];
     if (has("president")) t.push(["inbox", xx("Para su aprobación", "For your approval"), apps.recommended]);
     if (has("admin", "membership", "president", "care")) t.push(["apps", xx("Aplicaciones", "Applications"), (apps["new"] || 0) || null]);
+    t.push(["interviews", xx("Entrevistas", "Interviews"), ST.ivN || null]);
     t.push(["members", xx("Miembros", "Members"), null]);
     if (has("admin", "membership", "president", "care")) t.push(["needs", xx("Necesidades", "Needs"), null]);
     if (has("care")) t.push(["care", xx("Cuidado pastoral", "Pastoral care"), ov.care || null]);
@@ -146,10 +147,10 @@
     inbox: "M4 13h4l2 3h4l2-3h4M4 13l2.5-8h11l2.5 8v6H4z", apps: "M9 12h6M9 16h6M7 3h7l5 5v13H7z",
     members: "M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c-.4-2.6-1.9-4.3-4-5",
     needs: "M4 19V9M10 19V5M16 19v-7M22 19H2", care: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
-    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", follow: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4"
+    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", follow: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4", interviews: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18M8.5 15l2.5 2.5 4.5-5"
   };
   function sxCur() {
-    var p = (KR() || "").replace(/^#\/?/, "").split("/"), v = p[1] || "";
+    var p = (KR() || "").replace(/^#\/?/, "").split("?")[0].split("/"), v = p[1] || "";
     return { app: "apps", member: "members", event: "events" }[v] || v || (has("president") ? "inbox" : has("admin", "membership", "care") ? "apps" : "members");
   }
   function shell(html) {
@@ -158,6 +159,7 @@
     var m = "";
     if (has("president")) m += it("inbox", xx("Para su aprobación", "For your approval"), apps.recommended);
     if (has("admin", "membership", "president", "care")) m += it("apps", xx("Aplicaciones", "Applications"), apps["new"] || 0);
+    m += it("interviews", xx("Entrevistas", "Interviews"), ST.ivN || null);
     m += it("members", xx("Miembros", "Members"), ov.members_total);
     if (has("admin", "membership", "president", "care")) m += it("needs", xx("Necesidades", "Needs"), null);
     if (has("care")) m += it("care", xx("Cuidado pastoral", "Pastoral care"), ov.care);
@@ -228,6 +230,7 @@
     var h = (KR() || "").replace(/^#\/?/, ""), seq = ++ST.seq;
     ROOT = $("#stx"); if (!ROOT) return;
     if (/^pago\//.test(h)) { payPage(decodeURIComponent(h.slice(5))); return; }
+    if (/^entrevista\//.test(h)) { ivTokenPage(decodeURIComponent(h.slice(11).split("?")[0])); return; }
     var p = h.split("?")[0].split("/").slice(1);
     gate().then(function (ok) {
       if (!ok || seq !== ST.seq) return;
@@ -245,6 +248,8 @@
         if (v === "needs") return needs();
         if (v === "care") return care(p[1]);
         if (window.KAIEVP && KAIEVP.fuCount && !ST.fuAsk) { ST.fuAsk = 1; KAIEVP.fuCount().then(function (n) { ST.fuN = n; setTimeout(function () { ST.fuAsk = 0; }, 60e3); $$('a[href="#/staff/follow"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = n; }); }).catch(function () { ST.fuAsk = 0; }); }
+        if (!ST.ivAsk) { ST.ivAsk = 1; rpc("staff_iv_list").then(function (L) { ST.ivN = ivCount(L); setTimeout(function () { ST.ivAsk = 0; }, 60e3); $$('a[href="#/staff/interviews"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!ST.ivN) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = ST.ivN; }); }).catch(function () { ST.ivAsk = 0; }); }
+        if (v === "interviews") return interviews(p[1]);
         if (v === "follow" && window.KAIEVP && KAIEVP.board) return KAIEVP.board();
         if (v === "events" && window.KAIEVP) return KAIEVP.list(p[1]);
         if (v === "event" && window.KAIEVP) return KAIEVP.detail(p[1], p[2]);
@@ -408,7 +413,7 @@
       var idcard = '<div class="st-card"><div class="st-cb st-id"><div><div class="st-ph" id="st-photo">' + esc(ini(name)) + '</div>' + (!files.photo ? xx("<p class=\"st-nophoto\">Sin foto todavía. El pastor puede enviarla después.</p>", "<p class=\"st-nophoto\">No photo yet. The pastor can send it later.</p>") : "") + (canAppPhoto(a) ? (files.photo ? xx("<button class=\"st-phbtn\" data-act=\"photo\">📷 Cambiar foto</button>", "<button class=\"st-phbtn\" data-act=\"photo\">📷 Change photo</button>") : xx("<button class=\"st-phbtn\" data-act=\"photo\">📷 Agregar foto</button>", "<button class=\"st-phbtn\" data-act=\"photo\">📷 Add photo</button>")) : "") + '</div><div><div class="st-kv">' +
         kv(xx("Título en credencial", "Title on credential"), a.title) + kv(xx("Nombre en credencial", "Name on credential"), a.cred_name) + kv(xx("Membresía", "Membership"), a.tier === "ministro" ? xx("Ministro · $75 / año", "Minister · $75 / year") : xx("Pastor · $100 / año", "Pastor · $100 / year")) +
         kv(xx("Correo", "Email"), a.email) + kv(xx("Teléfono", "Phone"), KPH(a.phone)) + kv(xx("Ciudad", "City"), [a.city, a.state].filter(Boolean).join(", ")) + kv(xx("Iglesia", "Church"), a.church) + kv(xx("Dirección postal", "Mailing address"), [d.address, d.zip].filter(Boolean).join(" · ")) + kv(xx("Firmó", "Signed"), (a.signed_name || "") + " · " + fd(a.signed_at)) +
-        "</div>" + (spouse ? '<div style="margin-top:12px">' + spouse + "</div>" : "") + "</div></div></div>";
+        "</div>" + (spouse ? '<div style="margin-top:12px">' + spouse + "</div>" : "") + (d.iv_date1 && ["new", "in_review", "recommended", "returned"].indexOf(a.status) >= 0 ? '<a class="st-ivl" href="#/staff/interviews">' + xx("Pidió su entrevista: ", "Requested interview: ") + "<b>" + esc(ivWhen(ivIso(d.iv_date1, d.iv_time1))) + "</b>" + (d.iv_date2 ? xx(" · o ", " · or ") + esc(ivWhen(ivIso(d.iv_date2, d.iv_time2))) : "") + xx(" · Ver en Entrevistas →", " · See in Interviews →") + "</a>" : "") + "</div></div></div>";
       var partA = SC.A.map(function (s) { return secHTML(s, d, ["tier", "email", "phone", "city", "state", "address", "zip"]); }).join("");
       var nb = (a.needs && a.needs.data) || {}, pr = (a.needs && a.needs.priorities) || [];
       var partB = (pr.length ? xx("<div class=\"st-sec\"><h4>Sus prioridades</h4><div class=\"st-prio\">", "<div class=\"st-sec\"><h4>Their priorities</h4><div class=\"st-prio\">") + pr.map(function (p, i) { return "<span>" + (i + 1) + ". " + esc(ben(p)) + "</span>"; }).join("") + "</div></div>" : "") + SC.B.map(function (s) { return secHTML(s, nb); }).join("");
@@ -1028,6 +1033,153 @@
   }
 
   /* ---------- enganche con el sitio ---------- */
+  /* ---------- ENTREVISTAS (conversaciones de bienvenida) · #/staff/interviews ---------- */
+  var IVT = null, IVZ = null;
+  var IVTZ = "America/Los_Angeles";
+  function ivIso(date, hour) { // fecha y hora del Pacífico → ISO
+    if (!date) return null; var hh = String(hour == null || hour === "" ? 10 : hour), hm = hh.indexOf(":") > 0 ? hh : ("0" + hh).slice(-2) + ":00";
+    var g = new Date(date + "T" + hm + ":00Z"), off = (new Date(g.toLocaleString("en-US", { timeZone: IVTZ })) - new Date(g.toLocaleString("en-US", { timeZone: "UTC" }))) / 60000;
+    return new Date(g.getTime() - off * 60000).toISOString();
+  }
+  function ivFmt(iso, o) { try { return new Date(iso).toLocaleString(lang() === "en" ? "en-US" : "es-US", Object.assign({ timeZone: IVTZ }, o)); } catch (e) { return ""; } }
+  function ivWhen(iso) { if (!iso) return ""; var d = ivFmt(iso, { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""), h = ivFmt(iso, { hour: "numeric", minute: "2-digit" }).replace(/\s?a\.?\s?m\.?/i, " a.m.").replace(/\s?p\.?\s?m\.?/i, " p.m."); return d + " · " + h.replace(":00", ""); }
+  function ivCal(iso, gray) { return '<div class="fb-cal' + (gray ? " g" : "") + '"><small>' + (iso ? esc(ivFmt(iso, { month: "short" }).replace(".", "").toUpperCase()) : "—") + "</small><b>" + (iso ? esc(ivFmt(iso, { day: "numeric" })) : "?") + "</b></div>"; }
+  function ivReqIso(r) { return r && r.date ? ivIso(r.date, r.time) : null; }
+  function ivName(x) { var A = x.apps || []; if (A.length > 1) { var l0 = A[0].name.split(" ").slice(1).join(" "), l1 = A[1].name.split(" ").slice(1).join(" "); return l0 === l1 ? A.map(function (a) { return a.first || a.name.split(" ")[0]; }).join(xx(" y ", " & ")) + " " + l0 : A.map(function (a) { return a.name; }).join(xx(" y ", " & ")); } return A[0] ? A[0].name : ""; }
+  function ivMode(m) { return { zoom: "Zoom", person: xx("En persona", "In person"), phone: xx("Teléfono", "Phone") }[m] || ""; }
+  function ivCount(L) { return (L || []).filter(function (x) { return x.status === "unassigned"; }).length; }
+  function interviews(tab) {
+    loading("interviews", xx("Entrevistas", "Interviews"));
+    return Promise.all([rpc("staff_iv_list"), rpc("staff_zoom_get").catch(function () { return null; })]).then(function (r) { IVZ = r[1] || { all: {} }; ivPaint(r[0] || [], tab); })
+      .catch(function (e) { put(hero0(xx("No pudimos cargar las entrevistas", "We couldn't load the interviews"), esc(errMsg(e)))); });
+  }
+  function ivPaint(L, tab) {
+    ST.ivN = ivCount(L);
+    var me = String((ST.me || {}).email || "").toLowerCase(), boss = has("admin", "president", "membership"), now = Date.now();
+    var G = { unassigned: [], waiting: [], confirmed: [], done: [] };
+    L.forEach(function (x) { (G[x.status] || G.unassigned).push(x); });
+    var first = function (x) { return x.starts_at || ivReqIso((x.req || [])[0]) || ""; };
+    ["unassigned", "waiting", "confirmed"].forEach(function (k) { G[k].sort(function (a, b) { return String(first(a)).localeCompare(String(first(b))); }); });
+    G.done.sort(function (a, b) { return String(first(b)).localeCompare(String(first(a))); });
+    var myPend = L.filter(function (x) { return x.status !== "done" && (x.people || []).some(function (p) { return p.email === me && p.ans === "pending"; }); });
+    IVT = tab || IVT || (G.unassigned.length && boss ? "unassigned" : myPend.length ? "waiting" : G.unassigned.length ? "unassigned" : G.waiting.length ? "waiting" : "confirmed");
+    var T = [["unassigned", xx("Sin asignar", "Unassigned"), "#C0392B"], ["waiting", xx("Esperando respuesta", "Waiting for reply"), "#C9A23A"], ["confirmed", xx("Confirmadas", "Confirmed"), "#0B1F4D"], ["done", xx("Hechas", "Done"), "#1E8449"]];
+    var tiles = '<div class="iv-tabs">' + T.map(function (t) { var n = G[t[0]].length, on = IVT === t[0]; return '<button data-ivt="' + t[0] + '" class="fb-t' + (on ? " on" : "") + (on && t[0] === "unassigned" && n ? " r" : "") + '" style="border-top-color:' + t[2] + '"><b style="color:' + (on && t[0] === "unassigned" && n ? "#fff" : t[2]) + '">' + n + "</b><span>" + t[1] + "</span></button>"; }).join("") + "</div>";
+    var pills = function (x) { return (x.people || []).map(function (p, i) { var c = p.ans === "yes" ? "g" : p.ans === "no" ? "r" : "y", ic = p.ans === "yes" ? "✓ " : p.ans === "no" ? "✗ " : "… "; return '<span class="fb-pill ' + c + '">' + ic + esc(p.name) + (i === 0 && x.mode === "zoom" ? xx(" · su Zoom", " · their Zoom") : "") + "</span>"; }).join(" "); };
+    var row = function (x) {
+      var k = x.status, req = x.req || [], r0 = ivReqIso(req[0]), at = k === "unassigned" ? r0 : x.starts_at, gray = k === "done";
+      var sub = (x.couple ? xx("Matrimonio", "Couple") : xx("Persona", "Individual")) + " · " + (x.apps || []).map(function (a) { return a.app_no; }).join(", ") + " · " + ((x.apps || []).every(function (a) { return a.paid; }) ? xx("ya pagó", "paid") : xx("falta pago", "payment pending"));
+      var mid = "", flag = "", act = "";
+      if (k === "unassigned") {
+        mid = req.length ? req.map(function (q, i) { return (i ? xx("2ª ", "2nd ") : xx("1ª ", "1st ")) + esc(ivWhen(ivReqIso(q))); }).join("<br>") : '<span class="fb-pill y">' + xx("Sin fecha · llamar para agendar", "No date · call to schedule") + "</span>";
+        var no = (x.people || []).filter(function (p) { return p.ans === "no"; });
+        if (no.length) flag = '<span class="fb-pill r">' + esc(no.map(function (p) { return p.name.split(" ")[0]; }).join(", ")) + xx(" no puede · reasignar", " can't · reassign") + "</span>";
+        else if (r0 && new Date(r0).getTime() < now && !(req[1] && new Date(ivReqIso(req[1])).getTime() > now)) flag = '<span class="fb-pill rr">' + xx("La fecha que pidió ya pasó · llamar para escoger otra", "Requested date has passed · call to pick another") + "</span>";
+        act = boss ? '<button class="btn sm gold" data-iva="' + x.id + '">' + xx("Asignar", "Assign") + "</button>" : "";
+      } else {
+        mid = "<b>" + esc(ivWhen(x.starts_at)) + "</b><br>" + esc(ivMode(x.mode)) + (x.mode === "zoom" && x.link && k !== "done" ? ' · <a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + xx("Unirse", "Join") + " ↗</a>" : x.mode === "person" && x.place ? " · " + esc(x.place) : "");
+        flag = pills(x);
+        var mine = (x.people || []).filter(function (p) { return p.email === me; })[0];
+        if (k !== "done" && mine && mine.ans === "pending") act = '<button class="btn sm gold" data-ivy="' + x.id + '">' + xx("Sí puedo", "I can") + '</button> <button class="btn sm ol" data-ivn="' + x.id + '">' + xx("No puedo", "I can't") + "</button>";
+        else if (k !== "done" && boss) act = '<button class="btn sm ol" data-iva="' + x.id + '">' + xx("Cambiar", "Change") + "</button>";
+        if (k !== "done" && (x.people || []).some(function (p) { return p.ans === "no"; })) flag += ' <span class="fb-pill r">' + xx("Falta 1 persona", "1 person missing") + "</span>";
+      }
+      return '<div class="fb-r iv-r' + (gray ? " g" : "") + '"><div class="fb-ev">' + ivCal(at, gray) + '<div><a class="fb-nm" href="#/staff/app/' + (x.apps[0] || {}).id + '">' + esc(ivName(x)) + '</a><div class="fb-sub">' + esc(sub) + "</div></div></div>" +
+        '<div class="fb-sub iv-mid">' + mid + '</div><div class="iv-fl">' + flag + '</div><div class="iv-act">' + act + "</div></div>";
+    };
+    var heads = { unassigned: [xx("QUIÉN", "WHO"), xx("PIDIÓ", "REQUESTED"), "", ""], waiting: [xx("QUIÉN", "WHO"), xx("FECHA", "DATE"), xx("EQUIPO", "TEAM"), ""], confirmed: [xx("QUIÉN", "WHO"), xx("FECHA", "DATE"), xx("EQUIPO", "TEAM"), ""], done: [xx("QUIÉN", "WHO"), xx("FECHA", "DATE"), xx("EQUIPO", "TEAM"), ""] }[IVT];
+    var list = G[IVT];
+    var tbl = '<div class="fb-tb"><div class="fb-h iv-r">' + heads.map(function (h) { return "<b>" + h + "</b>"; }).join("") + "</div>" +
+      (list.length ? list.map(row).join("") : '<p class="fb-empty">' + ({ unassigned: xx("No hay entrevistas por asignar. Cuando llegue una aplicación nueva, aparece aquí con la fecha que pidió.", "No interviews to assign. New applications show up here with the date they requested."), waiting: xx("Nadie está esperando respuesta.", "Nothing is waiting for a reply."), confirmed: xx("No hay entrevistas confirmadas.", "No confirmed interviews."), done: xx("Todavía no hay entrevistas hechas.", "No interviews done yet.") }[IVT]) + "</p>") + "</div>";
+    var myZ = IVZ && IVZ.url;
+    var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><button class="fb-mine iv-zb" id="iv-zoom">' + (myZ ? xx("Mi Zoom ✓", "My Zoom ✓") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
+    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + tiles + tbl + "</div>"));
+    $$("[data-ivt]").forEach(function (b) { b.onclick = function () { ivPaint(L, b.dataset.ivt); }; });
+    $$("[data-iva]").forEach(function (b) { b.onclick = function () { ivAssign(L.filter(function (x) { return x.id === b.dataset.iva; })[0], L); }; });
+    var ans = function (id, a, b) { b.disabled = true; rpc("staff_iv_answer", { p_app: id, p_ans: a }).then(function () { toast(a === "yes" ? xx("Confirmado. Gracias.", "Confirmed. Thank you.") : xx("Listo. Avisamos para reasignarla.", "Done. We'll reassign it.")); interviews(); }).catch(function (e) { b.disabled = false; toast(errMsg(e), true); }); };
+    $$("[data-ivy]").forEach(function (b) { b.onclick = function () { ans(b.dataset.ivy, "yes", b); }; });
+    $$("[data-ivn]").forEach(function (b) { b.onclick = function () { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = xx("¿Seguro? No puedo", "Sure? I can't"); return; } ans(b.dataset.ivn, "no", b); }; });
+    $("#iv-zoom").onclick = function () { ivZoomModal(function () { interviews(); }); };
+    var nav = $('a[href="#/staff/interviews"] i'); if (nav) nav.textContent = ST.ivN || ""; 
+  }
+  function ivZoomModal(done) {
+    var ov = modal("<h3>" + xx("Mi Zoom", "My Zoom") + '</h3><div class="bd"><p style="margin:0 0 12px">' + xx("Pegue el enlace de su sala personal de Zoom (el que trae <b>?pwd=</b>). Cuando le asignen una entrevista, se usa este enlace.", "Paste your Zoom personal room link (the one with <b>?pwd=</b>). It's used when you're assigned an interview.") + '</p>' +
+      '<input class="st-in" id="zm-url" placeholder="https://us06web.zoom.us/j/…?pwd=…" value="' + esc((IVZ && IVZ.url) || "") + '"><p class="st-msg" id="zm-m"></p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="zm-go">' + xx("Guardar", "Save") + "</button></div></div>");
+    $("#zm-go", ov).onclick = function () {
+      var u = $("#zm-url", ov).value.trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+      this.disabled = true; var b = this;
+      rpc("staff_zoom_set", { p_url: u }).then(function () { ov.remove(); toast(xx("Zoom guardado", "Zoom saved")); if (done) done(); }).catch(function (e) { b.disabled = false; $("#zm-m", ov).textContent = errMsg(e); });
+    };
+  }
+  function ivAssign(x, L) {
+    if (!x) return;
+    var req = x.req || [], team = (ST.team || []).filter(function (t) { return t.email; }), Z = (IVZ && IVZ.all) || {};
+    var sel = (x.people || []).filter(function (p) { return p.ans !== "no"; }).map(function (p) { return p.email; });
+    if (!sel.length && team.some(function (t) { return t.email === "alan@kaie44.org"; })) sel = ["alan@kaie44.org"];
+    var opts = req.map(function (q, i) { return [String(i), ivReqIso(q)]; });
+    var cur = x.starts_at ? (opts.filter(function (o) { return o[1] === new Date(x.starts_at).toISOString(); })[0] || ["other"])[0] : (opts.length ? "0" : "other");
+    var mode = x.mode || "zoom";
+    var pd = x.starts_at ? new Date(x.starts_at) : null, p2 = function (n) { return ("0" + n).slice(-2); };
+    var oDate = pd ? ivFmt(x.starts_at, { year: "numeric" }) + "-" + p2(+ivFmt(x.starts_at, { month: "numeric" })) + "-" + p2(+ivFmt(x.starts_at, { day: "numeric" })) : "", oTime = pd ? p2(+ivFmt(x.starts_at, { hour: "numeric", hour12: false }) % 24) + ":" + p2(+ivFmt(x.starts_at, { minute: "numeric" })) : "19:00";
+    var ov = modal("<h3>" + xx("Asignar entrevista · ", "Assign interview · ") + esc(ivName(x)) + '</h3><div class="bd iv-as">' +
+      '<div class="iv-lb">' + xx("Fecha", "Date") + '</div><div class="iv-opts">' + opts.map(function (o, i) { return '<label class="iv-op"><input type="radio" name="ivd" value="' + o[0] + '"' + (cur === o[0] ? " checked" : "") + "><span><b>" + (i ? xx("2ª opción", "2nd choice") : xx("1ª opción", "1st choice")) + "</b>" + esc(ivWhen(o[1])) + "</span></label>"; }).join("") +
+      '<label class="iv-op"><input type="radio" name="ivd" value="other"' + (cur === "other" ? " checked" : "") + "><span><b>" + xx("Otra fecha", "Other date") + '</b><span class="iv-oth"><input type="date" id="iv-od" value="' + oDate + '"> <input type="time" id="iv-ot" step="900" value="' + oTime + '"></span></span></label></div>' +
+      '<div class="iv-lb">' + xx("Quién va", "Who goes") + ' <small>' + xx("La primera persona que marque es la anfitriona (su Zoom).", "The first person you tick is the host (their Zoom).") + '</small></div><div class="iv-ppl">' + team.map(function (t) { return '<label><input type="checkbox" value="' + esc(t.email) + '"' + (sel.indexOf(t.email) >= 0 ? " checked" : "") + "><span>" + esc(t.name || t.email) + (Z[t.email] ? ' <i title="Zoom">Zoom ✓</i>' : "") + "</span><em></em></label>"; }).join("") + "</div>" +
+      '<div class="iv-lb">' + xx("Cómo", "How") + '</div><div class="iv-seg">' + [["zoom", "Zoom"], ["person", xx("En persona", "In person")], ["phone", xx("Por teléfono", "By phone")]].map(function (m) { return '<label><input type="radio" name="ivm" value="' + m[0] + '"' + (mode === m[0] ? " checked" : "") + "><span>" + m[1] + "</span></label>"; }).join("") + "</div>" +
+      '<div id="iv-mx"></div>' +
+      '<div class="iv-lb">' + xx("Nota para el equipo (opcional)", "Note for the team (optional)") + '</div><input class="st-in" id="iv-nt" value="' + esc(x.note || "") + '">' +
+      '<ul class="iv-what"><li>' + xx("Cada persona del equipo recibe un correo con el archivo de calendario y los botones <b>Sí puedo / No puedo</b>.", "Each team member gets an email with the calendar file and <b>I can / I can't</b> buttons.") + "</li><li>" + xx("Cuando todos confirman, la familia recibe su correo con la fecha, el Zoom y el calendario, en su idioma.", "When everyone confirms, the family gets their email with the date, Zoom and calendar, in their language.") + "</li><li>" + xx("Recordatorios: un día antes y 4 horas antes.", "Reminders: one day before and 4 hours before.") + "</li></ul>" +
+      '<p class="st-msg" id="iv-m"></p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="iv-go">' + xx("Asignar y enviar invitaciones", "Assign and send invitations") + "</button></div></div>");
+    var order = sel.slice();
+    var host = function () { return order[0] || ""; };
+    var mx = function () {
+      var m = ($("input[name=ivm]:checked", ov) || {}).value, h = host(), hn = (team.filter(function (t) { return t.email === h; })[0] || {}).name || "", box = $("#iv-mx", ov), keep = $("#iv-lk", ov), kv0 = keep ? keep.value : null;
+      if (m === "zoom") { var z = Z[h] || ""; box.innerHTML = '<input class="st-in" id="iv-lk" placeholder="https://zoom.us/j/…" value="' + esc(kv0 != null && box.dataset.h === h ? kv0 : (x.mode === "zoom" && x.link && (x.people || [])[0] && x.people[0].email === h ? x.link : z)) + '">' + (!z && h ? '<p class="iv-warn">' + esc(hn) + xx(" no tiene Zoom guardado · pegue un enlace.", " has no saved Zoom · paste a link.") + "</p>" : h ? '<p class="iv-ok">' + xx("Zoom de ", "Zoom of ") + esc(hn) + "</p>" : ""); }
+      else if (m === "person") box.innerHTML = '<input class="st-in" id="iv-pl" placeholder="' + xx("Dirección o lugar", "Address or place") + '" value="' + esc(x.place || "") + '">';
+      else box.innerHTML = '<p class="iv-ok">' + (hn ? esc(hn) + xx(" le llama a la familia a la hora acordada.", " calls the family at the agreed time.") : xx("Escoja quién llama.", "Choose who calls.")) + "</p>";
+      box.dataset.h = h;
+      $$(".iv-ppl label", ov).forEach(function (l) { var e = $("input", l).value, i = order.indexOf(e); $("em", l).textContent = i === 0 ? xx("Anfitrión", "Host") : i > 0 ? xx("Acompaña", "Joins") : ""; });
+    };
+    $$(".iv-ppl input", ov).forEach(function (c) { c.onchange = function () { if (c.checked) { if (order.indexOf(c.value) < 0) order.push(c.value); } else order = order.filter(function (e) { return e !== c.value; }); mx(); }; });
+    $$("input[name=ivm]", ov).forEach(function (r) { r.onchange = mx; });
+    $$("#iv-od,#iv-ot", ov).forEach(function (i) { i.onfocus = function () { $("input[value=other]", ov).checked = true; }; });
+    mx();
+    $("#iv-go", ov).onclick = function () {
+      var msg = $("#iv-m", ov), d = ($("input[name=ivd]:checked", ov) || {}).value, m = ($("input[name=ivm]:checked", ov) || {}).value, iso;
+      if (d === "other") { var od = $("#iv-od", ov).value, ot = $("#iv-ot", ov).value; if (!od || !ot) { msg.textContent = xx("Escoja el día y la hora.", "Pick the day and time."); return; } iso = ivIso(od, ot); }
+      else if (d != null && opts[+d]) iso = opts[+d][1]; else { msg.textContent = xx("Escoja la fecha.", "Pick the date."); return; }
+      if (new Date(iso).getTime() < Date.now()) { msg.textContent = xx("Esa fecha ya pasó. Escoja otra.", "That date has passed. Pick another."); return; }
+      if (!order.length) { msg.textContent = xx("Marque quién va.", "Tick who goes."); return; }
+      var lk = $("#iv-lk", ov), pl = $("#iv-pl", ov), link = lk ? lk.value.trim() : "", place = pl ? pl.value.trim() : "";
+      if (m === "zoom" && !link) { msg.textContent = xx("Pegue el enlace de Zoom.", "Paste the Zoom link."); return; }
+      if (m === "zoom" && !/^https?:\/\//i.test(link)) link = "https://" + link;
+      if (m === "person" && !place) { msg.textContent = xx("Escriba la dirección.", "Write the address."); return; }
+      var clash = (L || []).filter(function (y) { return y.id !== x.id && y.status !== "done" && y.starts_at && Math.abs(new Date(y.starts_at) - new Date(iso)) < 60 * 60e3 && (y.people || []).some(function (p) { return p.ans !== "no" && order.indexOf(p.email) >= 0; }); })[0];
+      var b = this;
+      if (clash && !b.dataset.armed) { b.dataset.armed = 1; msg.textContent = xx("Ojo: ", "Heads up: ") + ivName(clash) + xx(" tiene entrevista a esa hora con la misma persona. Toque otra vez para asignar de todos modos.", " has an interview at that time with the same person. Tap again to assign anyway."); return; }
+      b.disabled = true; msg.textContent = "";
+      rpc("staff_iv_assign", { p_app: x.id, p_starts: iso, p_mode: m, p_link: m === "zoom" ? link : null, p_place: m === "person" ? place : null, p_people: order, p_note: $("#iv-nt", ov).value.trim() || null })
+        .then(function () { ov.remove(); toast(xx("Asignada. Las invitaciones van en camino.", "Assigned. Invitations are on their way.")); IVT = "waiting"; interviews("waiting"); })
+        .catch(function (e) { b.disabled = false; msg.textContent = errMsg(e); });
+    };
+  }
+  /* Página del correo para el Board: kaie44.org/entrevista/<token>?r=yes|no */
+  function ivTokenPage(token) {
+    var c = sb(); if (!c) return;
+    var r = (location.search.match(/[?&]r=(yes|no)/) || [])[1];
+    put('<div class="hero sm st-hero"><div class="wrap"><div class="eyebrow">' + xx("Entrevista de bienvenida", "Welcome conversation") + "</div><h1>" + xx("Cargando…", "Loading…") + '</h1><div style="height:40px"></div></div></div>' + body(""));
+    var show = function (i) {
+      if (!i) { put(hero0(xx("Enlace no válido", "Invalid link"), xx("Este enlace ya no es válido. Revise el correo más reciente o escriba a info@kaie44.org.", "This link is no longer valid. Check the latest email or write to info@kaie44.org."))); return; }
+      var st = i.ans === "yes" ? '<p class="st-okmsg">' + xx("✓ Confirmó que puede ir. Gracias.", "✓ You confirmed you'll be there. Thank you.") + "</p>" : i.ans === "no" ? '<p class="st-okmsg" style="background:#fdecea;color:#8f1f1f">' + xx("Avisó que no puede. Vamos a reasignarla.", "You let us know you can't make it. We'll reassign it.") + "</p>" : "";
+      put('<div class="hero sm st-hero"><div class="wrap"><div class="eyebrow">' + xx("Entrevista de bienvenida", "Welcome conversation") + "</div><h1>" + esc(i.family_short || i.family || "") + '</h1><div class="st-who"><span>' + esc(i.me || "") + '</span></div><div style="height:30px"></div></div></div>' +
+        body('<div class="st-paybox"><div class="st-card"><div class="st-cb">' + kv(xx("Cuándo", "When"), ivWhen(i.starts_at)) + kv(xx("Cómo", "How"), ivMode(i.mode) + (i.mode === "person" && i.place ? " · " + i.place : "")) + kv(xx("Equipo", "Team"), i.board) + kv(xx("Teléfono", "Phone"), i.phones) + kv(xx("Aplicación", "Application"), i.app_nos) +
+          (i.mode === "zoom" && i.link ? '<p><a class="btn navy" href="' + esc(i.link) + '" target="_blank" rel="noopener">' + xx("Abrir el Zoom", "Open the Zoom") + "</a></p>" : "") + st +
+          '<div class="iv-tk"><button class="btn gold" data-r="yes">' + xx("Sí puedo", "Yes, I'll be there") + '</button><button class="btn ol" data-r="no">' + xx("No puedo", "I can't make it") + "</button></div></div></div></div>"));
+      $$("[data-r]").forEach(function (b) { b.onclick = function () { b.disabled = true; c.rpc("iv_token_answer", { p_token: token, p_ans: b.dataset.r }).then(function (x) { if (x.error) throw x.error; show(x.data); }).catch(function () { b.disabled = false; toast(xx("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), true); }); }; });
+    };
+    (r ? c.rpc("iv_token_answer", { p_token: token, p_ans: r }) : c.rpc("iv_token_get", { p_token: token })).then(function (x) { show(x.error ? null : x.data); }).catch(function () { show(null); });
+  }
+
   function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }
   setTimeout(evInit, 0); document.addEventListener("DOMContentLoaded", evInit);
   window.KAISTAFF = {
