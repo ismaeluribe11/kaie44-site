@@ -128,6 +128,7 @@
     if (has("admin", "membership", "president", "care")) t.push(["needs", xx("Necesidades", "Needs"), null]);
     if (has("care")) t.push(["care", xx("Cuidado pastoral", "Pastoral care"), ov.care || null]);
     t.push(["events", xx("Eventos", "Events"), null]);
+    t.push(["follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null]);
     return '<div class="st-tabs" role="navigation">' + t.map(function (x) { return '<a class="' + (cur === x[0] ? "on" : "") + '" href="#/staff/' + x[0] + '">' + x[1] + (x[2] ? ' <span class="ct">' + x[2] + "</span>" : "") + "</a>"; }).join("") + xx("<a href=\"#/membership\">Mi credencial</a></div>", "<a href=\"#/membership\">My credential</a></div>");
   }
   function hero(cur, eyebrow, title, sub, back) {
@@ -145,7 +146,7 @@
     inbox: "M4 13h4l2 3h4l2-3h4M4 13l2.5-8h11l2.5 8v6H4z", apps: "M9 12h6M9 16h6M7 3h7l5 5v13H7z",
     members: "M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c-.4-2.6-1.9-4.3-4-5",
     needs: "M4 19V9M10 19V5M16 19v-7M22 19H2", care: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
-    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4"
+    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", follow: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4"
   };
   function sxCur() {
     var p = (KR() || "").replace(/^#\/?/, "").split("/"), v = p[1] || "";
@@ -163,7 +164,7 @@
     var roles = (me.roles || []).map(function (r) { return String(ROLE_N[r] || r); }).join(" · ");
     return '<div class="sx"><aside class="sx-side"><div class="sx-in"><div class="sx-me"><div class="sx-av">' + esc(ini(me.name)) + '</div><div><b>' + esc(me.name || "") + "</b><span>" + esc(roles) + "</span></div></div>" +
       '<div class="sx-nav"><div class="sx-lbl">' + xx("Membresía", "Membership") + "</div>" + m +
-      '<div class="sx-lbl">' + xx("Actividades", "Activities") + "</div>" + it("events", xx("Eventos", "Events"), null) +
+      '<div class="sx-lbl">' + xx("Actividades", "Activities") + "</div>" + it("events", xx("Eventos", "Events"), null) + it("follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null) +
       '<div class="sx-lbl">' + xx("Yo", "Me") + '</div><a href="#/membership"><svg viewBox="0 0 24 24"><path d="' + SX_ICO.cred + '"/></svg><span>' + xx("Mi credencial", "My credential") + "</span></a></div></div></aside>" +
       '<div class="sx-main">' + html + "</div></div>";
   }
@@ -243,6 +244,8 @@
         if (v === "member") return memDetail(p[1]);
         if (v === "needs") return needs();
         if (v === "care") return care(p[1]);
+        if (window.KAIEVP && KAIEVP.fuCount && !ST.fuAsk) { ST.fuAsk = 1; KAIEVP.fuCount().then(function (n) { ST.fuN = n; setTimeout(function () { ST.fuAsk = 0; }, 60e3); $$('a[href="#/staff/follow"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = n; }); }).catch(function () { ST.fuAsk = 0; }); }
+        if (v === "follow" && window.KAIEVP && KAIEVP.board) return KAIEVP.board();
         if (v === "events" && window.KAIEVP) return KAIEVP.list(p[1]);
         if (v === "event" && window.KAIEVP) return KAIEVP.detail(p[1], p[2]);
         put(denied());

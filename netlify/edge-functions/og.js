@@ -117,6 +117,7 @@ export default async (request, context) => {
     if ((parts[0] === "events" || parts[0] === "ev") && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L);
     if (parts[0] === "checkin" && parts[1]) meta = await eventMeta(decodeURIComponent(parts[1]), L, true);
     if (parts[0] === "fotos" && parts[1]) meta = await photoMeta("token", parts[1], L);
+    if (parts[0] === "staff" && parts[1] === "follow") meta = { title: L === "es" ? "Seguimiento · Panel del equipo de KAI" : "Follow-ups · KAI team panel", desc: L === "es" ? "Todos los eventos con llamadas pendientes, el avance de cada matrimonio y los indicadores de las 48 horas." : "Every event with pending calls, each couple's progress and the 48-hour indicators.", img: `${SITE}/images/og/followup-${L}.jpg`, dims: true };
     if (parts[0] === "staff" && parts[1] === "event" && /^[0-9a-f-]{36}$/i.test(parts[2] || "") && !parts[4]) meta = await photoMeta(parts[3] || "panel", parts[2], L);
   } catch (_) { /* si Supabase no responde, se usa la tarjeta de Eventos */ }
   if (!meta) {
@@ -142,5 +143,5 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/app", "/app/*", "/checkin/*", "/fotos/*", "/staff/event/*"],
+  path: ["/", "/home", "/vision", "/leadership", "/faith", "/join", "/apply", "/membership", "/events", "/events/*", "/ev/*", "/contact", "/instalar", "/app", "/app/*", "/checkin/*", "/fotos/*", "/staff/event/*", "/staff/follow"],
 };

@@ -101,7 +101,7 @@
       var e = x.event, tabs = [["regs", xx("Registrados", "Registered")], ["team", xx("Equipo y check-in", "Team and check-in")], ["report", xx("Reporte", "Report")], ["eval", xx("Evaluación", "Evaluation")]];
       if (fuOn) { tabs.splice(fuHot ? 0 : 1, 0, ["follow", xx("Seguimiento", "Follow-up")]); tabs.splice(4, 0, ["photos", xx("Fotos", "Photos")]); }
       if (x.can_edit) tabs.push(["edit", xx("Editar evento", "Edit event")]);
-      var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, ["#/staff/events", xx("Eventos", "Events")]);
+      var head = K.hero(null, ldate(e.starts_at) + " · " + ltime(e.starts_at), ttl(e), null, tab === "follow" ? ["#/staff/follow", xx("Seguimiento", "Follow-ups")] : ["#/staff/events", xx("Eventos", "Events")]);
       var nav = '<div class="pe-bar"><div class="pe-tabs2">' + tabs.map(function (t) { return '<a href="#/staff/event/' + e.id + "/" + t[0] + '"' + (t[0] === "follow" ? ' class="fu-tab' + (t[0] === tab ? " on" : "") + '"' : t[0] === tab ? ' class="on"' : "") + ">" + KTAB({ regs: "reg", team: "team", report: "rep", eval: "ev", photos: "cam", follow: "call", edit: "edit" }[t[0]]) + t[1] + (t[0] === "follow" ? '<i class="fu-badge" hidden></i>' : "") + "</a>"; }).join("") + "</div>" +
         '<div class="pe-acts">' + pill(e) + (e.status !== "draft" && e.status !== "cancelled" && new Date(e.starts_at).getTime() <= Date.now() - 6 * 3600e3 ? xx(" <button class=\"btn sm navy\" id=\"pe-brief\">Reporte ejecutivo</button>", " <button class=\"btn sm navy\" id=\"pe-brief\">Executive report</button>") : "") + (x.can_edit ? xx(" <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicar</button>", " <button class=\"btn sm ol\" id=\"pe-dup-ev\">⧉ Duplicate</button>") : "") + (x.can_edit ? (x.regs ? (e.status !== "cancelled" ? xx(" <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancelar evento</button>", " <button class=\"btn sm danger\" id=\"pe-cancel-ev\">Cancel event</button>") : "") : xx(" <button class=\"btn sm danger\" id=\"pe-del-ev\">Eliminar</button>", " <button class=\"btn sm danger\" id=\"pe-del-ev\">Delete</button>")) : "") + ' <a class="btn sm ol" target="_blank" rel="noopener" href="' + SITE + "/ev/" + esc(e.slug) + (e.status === "published" ? "" : "?preview=1") + '">' + (e.status === "published" ? xx("Ver página ↗", "View page ↗") : xx("Vista previa ↗", "Preview ↗")) + "</a></div></div>";
       K.put(head + K.body(nav + xx("<div id=\"pe-tab\"><p class=\"st-wait\">Cargando…</p></div>", "<div id=\"pe-tab\"><p class=\"st-wait\">Loading…</p></div>")));
@@ -1037,5 +1037,104 @@
     });
   }
 
-  window.KAIEVP = { init: function (k) { K = k; }, list: list, detail: detail };
+
+  /* ---------- SEGUIMIENTO: página propia (#/staff/follow) ---------- */
+  var FB = { at: 0, data: null }, FB_PER = "90";
+  function fbLoad(force) {
+    if (!force && FB.data && Date.now() - FB.at < 60e3) return Promise.resolve(FB.data);
+    return K.rpc("staff_followup_board").then(function (d) { FB.data = d || []; FB.at = Date.now(); return FB.data; });
+  }
+  function fbFirst(i) { var t = null; (i.notes || []).forEach(function (n) { if (n.kind !== "assign" && n.status !== "noanswer") { var d = new Date(n.at).getTime(); if (t === null || d < t) t = d; } }); return t; }
+  function fbEvent(e) {
+    var start = new Date(e.starts_at).getTime(), dl = start + 48 * 3600e3, now = Date.now();
+    var F = (e.list || []).map(function (i) { var st = fuStage(i); return { i: i, st: st, first: fbFirst(i), owner: i.owner, need: i.cat !== "paid", apps: !!(i.apps && i.apps.length), paid: i.cat === "paid", intr: i.status === "interested" || !!(i.apps && i.apps.length) }; });
+    var c = function (f) { return F.filter(f).length; };
+    var pend = c(function (f) { return f.st === "pend"; }), done = c(function (f) { return f.st === "done"; }), apps = c(function (f) { return f.apps; });
+    var last = F.reduce(function (m, f) { return f.first && f.first > m ? f.first : m; }, start);
+    var complete = F.length > 0 && pend === 0;
+    var archived = e.fu_state === "closed" || (e.fu_state !== "open" && complete && now - last > 3 * 864e5);
+    var days = Math.floor((now - start) / 864e5);
+    var status = complete ? "ok" : now < dl ? "in" : days > 30 ? "late30" : "late";
+    return { e: e, F: F, start: start, dl: dl, pend: pend, done: done, tot: pend + done, apps: apps, complete: complete, last: last, archived: archived, status: status, days: days };
+  }
+  function fbStats(E, from, to) {
+    var now = Date.now(), F = [];
+    E.forEach(function (x) { if (x.start >= from && x.start < to) x.F.forEach(function (f) { F.push({ f: f, x: x }); }); });
+    var meas = F.filter(function (o) { return o.f.need && (o.f.first || now > o.x.dl); });
+    var ontime = meas.filter(function (o) { return o.f.first && o.f.first <= o.x.dl; });
+    var firsts = F.filter(function (o) { return o.f.first; });
+    var cont = firsts.length, capp = firsts.filter(function (o) { return o.f.apps; }).length, cpaid = firsts.filter(function (o) { return o.f.paid; }).length;
+    var cp = {}; FU_COUPLES.forEach(function (k) { var m = meas.filter(function (o) { return o.f.owner === k.k; }); cp[k.k] = { t: m.length, ok: m.filter(function (o) { return o.f.first && o.f.first <= o.x.dl; }).length }; });
+    return {
+      n: F.length, meas: meas.length, ontime: ontime.length, rate: meas.length ? Math.round(100 * ontime.length / meas.length) : null,
+      avg: cont ? Math.round(firsts.reduce(function (s, o) { return s + (o.f.first - o.x.start); }, 0) / cont / 3600e3) : null,
+      cont: cont, capp: capp, cpaid: cpaid, conv: cont ? Math.round(100 * capp / cont) : null,
+      intr: F.filter(function (o) { return o.f.intr; }).length, apps: F.filter(function (o) { return o.f.apps; }).length, paid: F.filter(function (o) { return o.f.paid; }).length, cp: cp
+    };
+  }
+  function fbRange(p) {
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), now = Date.now();
+    if (p === "month") { var a = new Date(y, m, 1).getTime(); return [a, now + 1, new Date(y, m - 1, 1).getTime(), a]; }
+    if (p === "year") { var b = new Date(y, 0, 1).getTime(); return [b, now + 1, new Date(y - 1, 0, 1).getTime(), new Date(y - 1, d.getMonth(), d.getDate()).getTime()]; }
+    return [now - 90 * 864e5, now + 1, now - 180 * 864e5, now - 90 * 864e5];
+  }
+  function fbName(e) { var t = ttl(e), p = t.split(/\s+[-–·]\s+/); return { n: p[0], rest: p.slice(1).join(" · ") }; }
+  function fbCity(e) { var a = String(e.address || "").split(","); return a.length >= 3 ? a[a.length - 2].trim() : ""; }
+  function fbAgo(d) { return d <= 0 ? xx("hoy", "today") : d === 1 ? xx("ayer", "yesterday") : xx("hace " + d + " días", d + " days ago"); }
+  function fbCal(iso, gray) { return '<div class="fb-cal' + (gray ? " g" : "") + '"><small>' + esc(la(iso, { month: "short" }).replace(".", "").toUpperCase()) + "</small><b>" + esc(la(iso, { day: "numeric" })) + "</b></div>"; }
+  function fbCount() { return fbLoad().then(function (D) { return D.map(fbEvent).filter(function (x) { return !x.archived && x.F.length; }).reduce(function (s, x) { return s + x.pend; }, 0); }); }
+
+  function board() {
+    K.loading("follow", xx("Seguimiento", "Follow-ups"));
+    fbLoad(true).then(function (D) { fbPaint(D); }).catch(function (er) { K.put(K.hero0(xx("No pudimos cargar el seguimiento", "We couldn't load the follow-ups"), esc(K.errMsg(er)))); });
+  }
+  function fbPaint(D) {
+    var E = D.map(fbEvent).filter(function (x) { return x.F.length; });
+    var open = E.filter(function (x) { return !x.archived; }), arch = E.filter(function (x) { return x.archived; });
+    open.sort(function (a, b) { return (a.complete - b.complete) || (b.start - a.start); });
+    var me = String(((K.me && K.me()) || {}).email || "").toLowerCase(), mine = FU_COUPLES.filter(function (c) { return c.e.indexOf(me) >= 0; })[0];
+    var myN = mine ? open.reduce(function (s, x) { return s + x.F.filter(function (f) { return f.st === "pend" && f.owner === mine.k; }).length; }, 0) : null;
+    var boss = K.has("president", "admin");
+    var R = fbRange(FB_PER), S = fbStats(E, R[0], R[1]), P = fbStats(E, R[2], R[3]);
+    var sum = function (k) { return open.reduce(function (s, x) { return s + x[k]; }, 0); };
+    var lateN = open.reduce(function (s, x) { return s + (Date.now() > x.dl ? x.pend : 0); }, 0), late7 = open.reduce(function (s, x) { return s + (x.days > 9 ? x.pend : 0); }, 0);
+    var per = [["month", xx("Este mes", "This month")], ["90", xx("Últimos 90 días", "Last 90 days")], ["year", String(new Date().getFullYear())]];
+    var was = function (a, b, unit) { return a == null || b == null ? '<span class="fb-tr">' + xx("Primer periodo con datos", "First period with data") + "</span>" : '<span class="fb-tr">' + xx("Antes ", "Before ") + a + unit + " → " + xx("ahora ", "now ") + b + unit + "</span>"; };
+    var ring = function (v) { var C = 2 * Math.PI * 32, L = v == null ? 0 : C * v / 100; return '<svg class="fb-ring" viewBox="0 0 78 78"><circle cx="39" cy="39" r="32" fill="none" stroke="#E6E1D3" stroke-width="9"/><circle cx="39" cy="39" r="32" fill="none" stroke="' + (v >= 90 ? "#1E8449" : "#C9A23A") + '" stroke-width="9" stroke-dasharray="' + L.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 39 39)" stroke-linecap="round"/><text x="39" y="45" text-anchor="middle">' + (v == null ? "—" : v + "%") + "</text></svg>"; };
+    var fmax = Math.max(1, S.n);
+    var fun = [[xx("Por llamar", "To call"), S.n, "#0B1F4D"], [xx("Contactados", "Contacted"), S.cont, "#0B1F4D"], [xx("Interesados", "Interested"), S.intr, "#2E4A86"], [xx("Aplicaron", "Applied"), S.apps, "#C9A23A"], [xx("Pagaron", "Paid"), S.paid, "#1E8449"]];
+    var cps = FU_COUPLES.filter(function (c) { return boss || (mine && c.k === mine.k); }).map(function (c) { var v = S.cp[c.k], pc = v.t ? Math.round(100 * v.ok / v.t) : null; return '<div class="fb-cpr"><span>' + esc(xx(c.n, c.en).replace(/\s(Guerra|Ramírez|Uribe|Ballon)$/, "")) + '</span><div class="fb-tk"><i style="width:' + (pc || 0) + "%;background:" + (pc == null ? "transparent" : pc >= 90 ? "#1E8449" : pc >= 60 ? "#C9A23A" : "#C0392B") + '"></i><em></em></div><b>' + (pc == null ? "—" : pc + "%") + "</b></div>"; }).join("");
+    var ind = '<div class="fb-sec"><span>' + xx("Indicadores", "Indicators") + '</span><div class="fb-per">' + per.map(function (p) { return '<button data-per="' + p[0] + '"' + (FB_PER === p[0] ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="fb-top"><div class="fb-k fb-k1" style="border-top-color:#C9A23A">' + ring(S.rate) + '<div><div class="fb-lb">' + xx("LLAMADOS EN 48 HORAS", "CALLED WITHIN 48 HOURS") + "</div><div>" + S.ontime + xx(" de ", " of ") + S.meas + xx(" familias", " families") + '</div><span class="fb-tr">' + xx("Meta: 90%", "Goal: 90%") + "</span>" + was(P.rate, S.rate, "%") + "</div></div>" +
+      '<div class="fb-k" style="border-top-color:#0B1F4D"><div class="fb-lb">' + xx("PRIMERA LLAMADA", "FIRST CALL") + '</div><div class="fb-big" style="color:#0B1F4D">' + (S.avg == null ? "—" : S.avg + " h") + '</div><span class="fb-tr">' + xx("en promedio después del evento", "on average after the event") + "</span>" + was(P.avg, S.avg, " h") + "</div>" +
+      '<div class="fb-k" style="border-top-color:#C0392B"><div class="fb-lb">' + xx("ATRASADOS", "OVERDUE") + '</div><div class="fb-big" style="color:#C0392B">' + lateN + '</div><span class="fb-tr">' + xx("sin llamar después de 48 horas", "not called after 48 hours") + "</span>" + (late7 ? '<span class="fb-tr" style="color:#C0392B">' + late7 + xx(" con más de 7 días", " more than 7 days") + "</span>" : "") + "</div>" +
+      '<div class="fb-k" style="border-top-color:#1E8449"><div class="fb-lb">' + xx("DE LLAMADA A APLICACIÓN", "FROM CALL TO APPLICATION") + '</div><div class="fb-big" style="color:#1E8449">' + (S.conv == null ? "—" : S.conv + "%") + '</div><span class="fb-tr">' + S.capp + xx(" de ", " of ") + S.cont + xx(" contactados aplicaron", " contacted applied") + '</span><span class="fb-tr">' + S.cpaid + xx(" ya pagaron", " already paid") + "</span></div></div>" +
+      '<div class="fb-row"><div class="fb-k" style="border-top-color:#0B1F4D"><div class="fb-lb">' + xx("DEL EVENTO A LA MEMBRESÍA", "FROM EVENT TO MEMBERSHIP") + "</div>" + fun.map(function (f) { return '<div class="fb-fn"><span>' + f[0] + '</span><i style="width:' + Math.max(2, Math.round(100 * f[1] / fmax)) + "%;background:" + f[2] + '"></i><b>' + f[1] + "</b></div>"; }).join("") + "</div>" +
+      '<div class="fb-k" style="border-top-color:#C9A23A"><div class="fb-lb">' + (boss ? xx("LLAMADOS EN 48 HORAS POR MATRIMONIO", "CALLED WITHIN 48 HOURS BY COUPLE") : xx("SU CUMPLIMIENTO EN 48 HORAS", "YOUR 48-HOUR RATE")) + "</div>" + (cps || '<p class="fb-tr">' + xx("Sin familias asignadas en este periodo.", "No families assigned in this period.") + "</p>") + '<span class="fb-tr">' + xx("La rayita azul es la meta de 90%", "The blue mark is the 90% goal") + "</span></div></div>";
+    var tiles = '<div class="fb-sec"><span>' + xx("Eventos abiertos", "Open events") + "</span></div>" +
+      '<div class="fb-tiles"><div class="fb-t r"><b>' + sum("pend") + "</b><span>" + xx("Por contactar", "To contact") + '</span></div><div class="fb-t" style="border-top-color:#1E8449"><b style="color:#1E8449">' + sum("done") + "</b><span>" + xx("Ya contactados", "Contacted") + '</span></div><div class="fb-t" style="border-top-color:#C9A23A"><b style="color:#9A7520">' + sum("apps") + "</b><span>" + xx("Aplicaron", "Applied") + '</span></div><div class="fb-t" style="border-top-color:#0B1F4D"><b style="color:#0B1F4D">' + open.filter(function (x) { return !x.complete; }).length + "</b><span>" + xx("Eventos abiertos", "Open events") + "</span></div></div>";
+    var ST = { ok: ["g", xx("Completo", "Complete")], "in": ["y", xx("Dentro de 48 h", "Within 48 h")], late: ["r", xx("Atrasado", "Overdue")], late30: ["rr", xx("Atrasado · 30+ días", "Overdue · 30+ days")] };
+    var row = function (x) {
+      var e = x.e, nm = fbName(e), pc = x.tot ? Math.round(100 * x.done / x.tot) : 100, s = ST[x.status], left = Math.max(1, Math.ceil((x.last + 3 * 864e5 - Date.now()) / 864e5));
+      return '<a class="fb-r" href="#/staff/event/' + e.id + '/follow"><div class="fb-ev">' + fbCal(e.starts_at) + '<div><div class="fb-nm">' + esc(nm.n) + '</div><div class="fb-sub">' + esc([nm.rest, fbCity(e)].filter(Boolean).join(" · ")) + " · " + fbAgo(x.days) + "</div></div></div>" +
+        '<div class="fb-av"><span>' + x.done + xx(" de ", " of ") + x.tot + '</span><div class="fb-bar"><i style="width:' + pc + "%" + (x.complete ? ";background:#1E8449" : "") + '"></i></div></div>' +
+        '<div class="fb-n" data-l="' + xx("Por contactar", "To contact") + '"' + (x.pend ? ' style="color:#C0392B"' : "") + ">" + x.pend + '</div><div class="fb-n" data-l="' + xx("Aplicaron", "Applied") + '">' + x.apps + "</div>" +
+        '<div class="fb-st"><span class="fb-pill ' + s[0] + '">' + s[1] + "</span>" + (x.complete ? (e.fu_state === "open" ? "" : '<small>' + xx(left === 1 ? "Se archiva mañana" : "Se archiva en " + left + " días", left === 1 ? "Archives tomorrow" : "Archives in " + left + " days") + "</small>") + '<button data-close="' + e.id + '">' + xx("Cerrar ahora", "Close now") + "</button>" : x.status === "late30" ? '<button data-close="' + e.id + '">' + xx("Cerrar", "Close") + "</button>" : "") + "</div></a>";
+    };
+    var tbl = '<div class="fb-tb"><div class="fb-h"><b>' + xx("EVENTO", "EVENT") + "</b><b>" + xx("AVANCE", "PROGRESS") + '</b><b class="c">' + xx("POR CONTACTAR", "TO CONTACT") + '</b><b class="c">' + xx("APLICARON", "APPLIED") + "</b><b>" + xx("ESTADO", "STATUS") + "</b></div>" +
+      (open.length ? open.map(row).join("") : '<p class="fb-empty">' + xx("No hay eventos con seguimiento pendiente. Cuando termine un evento, aparece aquí.", "No events with pending follow-ups. When an event ends, it shows up here.") + "</p>") + "</div>" +
+      '<p class="fb-hint">' + xx("Toque un evento para abrir su lista de llamadas.", "Tap an event to open its call list.") + "</p>";
+    var yrs = {}; arch.forEach(function (x) { var y = new Date(x.start).getFullYear(); (yrs[y] = yrs[y] || []).push(x); });
+    var ar = '<details class="fb-ar"' + (FB.arOpen ? " open" : "") + '><summary><span>' + '<svg class="kti" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' + xx("Terminados · ", "Finished · ") + arch.length + "</span><em>▾</em></summary>" +
+      (arch.length ? Object.keys(yrs).sort().reverse().map(function (y) { return '<div class="fb-yr">' + y + "</div>" + yrs[y].map(function (x) { var e = x.e, nm = fbName(e); return '<div class="fb-r g"><div class="fb-ev">' + fbCal(e.starts_at, 1) + '<div><div class="fb-nm">' + esc(nm.n) + '</div><div class="fb-sub">' + esc([nm.rest, fbCity(e)].filter(Boolean).join(" · ")) + (e.fu_state === "closed" && e.fu_state_at ? xx(" · cerrado ", " · closed ") + esc(la(e.fu_state_at, { day: "numeric", month: "short" })) : xx(" · terminado ", " · finished ") + esc(la(new Date(x.last).toISOString(), { day: "numeric", month: "short" }))) + '</div></div></div><div class="fb-sub">' + x.done + xx(" de ", " of ") + x.tot + xx(" contactados", " contacted") + '</div><div class="fb-sub">' + x.apps + xx(" aplicaron", " applied") + '</div><div class="fb-lk"><a href="#/staff/event/' + e.id + '/follow">' + xx("Ver lista", "View list") + '</a> · <button data-open="' + e.id + '">' + xx("Reabrir", "Reopen") + "</button></div></div>"; }).join(""); }).join("") : '<p class="fb-empty">' + xx("Aquí se guardan los eventos cuando terminan su seguimiento.", "Events are kept here once their follow-up is done.") + "</p>") + "</details>";
+    var sub = '<span>' + xx("Llamar a cada familia dentro de las 48 horas del evento", "Call every family within 48 hours of the event") + "</span>" + (myN != null ? '<span class="fb-mine">' + xx("Sus llamadas pendientes: ", "Your pending calls: ") + "<b>" + myN + "</b></span>" : "");
+    K.put(K.hero("follow", xx("Panel del equipo", "Team panel"), xx("Seguimiento", "Follow-ups"), sub) + K.body('<div class="fb">' + ind + tiles + tbl + ar + "</div>"));
+    $$("[data-per]").forEach(function (b) { b.onclick = function () { FB_PER = b.dataset.per; fbPaint(D); }; });
+    var arEl = $(".fb-ar"); if (arEl) arEl.ontoggle = function () { FB.arOpen = arEl.open; };
+    var setSt = function (id, st, b) { b.disabled = true; K.rpc("staff_followup_close", { p_event: id, p_state: st }).then(function () { K.toast(st === "closed" ? xx("Seguimiento cerrado", "Follow-up closed") : xx("Seguimiento reabierto", "Follow-up reopened")); return fbLoad(true); }).then(fbPaint).catch(function (er) { b.disabled = false; K.toast(K.errMsg(er), true); }); };
+    $$("[data-close]").forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = xx("¿Seguro? Cerrar", "Sure? Close"); return; } setSt(b.dataset.close, "closed", b); }; });
+    $$("[data-open]").forEach(function (b) { b.onclick = function () { setSt(b.dataset.open, "open", b); }; });
+  }
+
+  window.KAIEVP = { init: function (k) { K = k; }, list: list, detail: detail, board: board, fuCount: fbCount };
 })();
