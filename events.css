@@ -797,3 +797,10 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fu-latgo{width:100%}
 .fb-later .fb-r{grid-template-columns:minmax(0,2.4fr) minmax(0,1.6fr) minmax(0,1.4fr) auto}
 .fu-lnk{background:none;border:0;padding:0;font:600 12px var(--sans);color:#1f5fbf;text-decoration:underline;cursor:pointer}
+/* Resultado de la llamada: sobrio (sin colores de fondo; el color solo marca la opción) */
+.fu-o,.fu-o.interested,.fu-o.will_apply,.fu-o.later,.fu-o.declined,.fu-o.noanswer{background:#fff;color:var(--navy);border:1px solid #cfd7e6;border-left:4px solid #cfd7e6;border-radius:6px;font-weight:600;text-align:left;padding:11px 12px}
+.fu-o.interested{border-left-color:#1E8449}.fu-o.will_apply{border-left-color:#C9A23A}.fu-o.later{border-left-color:#2E4A86}.fu-o.declined{border-left-color:#8a1f1f}.fu-o.noanswer{border-left-color:#9aa0ad}
+.fu-o:not(:disabled):hover{filter:none;background:#f3f6fb}.fu-o.sel{outline:0;background:#f3f6fb;border-color:var(--navy)}
+.fu-o.note{text-align:center;border-left-width:1px}
+.fu-lat{background:#fff;border-color:#e3e6ee}.fu-lch button{border-color:#cfd7e6}.fu-lch button.on{background:var(--navy);border-color:var(--navy)}.fu-lch button.on b{color:#fff}.fu-lch button.on small{color:#E3BF63}
+.fu-latgo.btn.gold{background:var(--navy);color:#fff;box-shadow:none;border:0}

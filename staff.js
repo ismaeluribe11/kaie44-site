@@ -1042,7 +1042,7 @@
     return new Date(g.getTime() - off * 60000).toISOString();
   }
   function ivFmt(iso, o) { try { return new Date(iso).toLocaleString(lang() === "en" ? "en-US" : "es-US", Object.assign({ timeZone: IVTZ }, o)); } catch (e) { return ""; } }
-  function ivWhen(iso) { if (!iso) return ""; var d = ivFmt(iso, { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""), h = ivFmt(iso, { hour: "numeric", minute: "2-digit" }).replace(/\s?a\.?\s?m\.?/i, " a.m.").replace(/\s?p\.?\s?m\.?/i, " p.m."); return d + " · " + h.replace(":00", ""); }
+  function ivWhen(iso) { if (!iso) return ""; var en = lang() === "en", wd = ivFmt(iso, { weekday: "short" }).replace(/\./g, ""), dd = ivFmt(iso, { day: "numeric" }), mm = ivFmt(iso, { month: "short" }).replace(/\./g, ""), h = ivFmt(iso, { hour: "numeric", minute: "2-digit" }).replace(/\s?a\.?\s?m\.?/i, en ? " AM" : " a.m.").replace(/\s?p\.?\s?m\.?/i, en ? " PM" : " p.m."); wd = wd.charAt(0).toUpperCase() + wd.slice(1); return (en ? wd + ", " + mm + " " + dd : wd + " " + dd + " " + mm) + " · " + h; }
   function ivCal(iso, gray) { return '<div class="fb-cal' + (gray ? " g" : "") + '"><small>' + (iso ? esc(ivFmt(iso, { month: "short" }).replace(".", "").toUpperCase()) : "—") + "</small><b>" + (iso ? esc(ivFmt(iso, { day: "numeric" })) : "?") + "</b></div>"; }
   function ivReqIso(r) { return r && r.date ? ivIso(r.date, r.time) : null; }
   function ivName(x) { var A = x.apps || []; if (A.length > 1) { var l0 = A[0].name.split(" ").slice(1).join(" "), l1 = A[1].name.split(" ").slice(1).join(" "); return l0 === l1 ? A.map(function (a) { return a.first || a.name.split(" ")[0]; }).join(xx(" y ", " & ")) + " " + l0 : A.map(function (a) { return a.name; }).join(xx(" y ", " & ")); } return A[0] ? A[0].name : ""; }
@@ -1071,17 +1071,17 @@
       var sub = (x.couple ? xx("Matrimonio", "Couple") : xx("Persona", "Individual")) + " · " + (x.apps || []).map(function (a) { return a.app_no; }).join(", ") + " · " + ((x.apps || []).every(function (a) { return a.paid; }) ? xx("ya pagó", "paid") : xx("falta pago", "payment pending"));
       var mid = "", flag = "", act = "";
       if (k === "unassigned") {
-        mid = req.length ? req.map(function (q, i) { return (i ? xx("2ª ", "2nd ") : xx("1ª ", "1st ")) + esc(ivWhen(ivReqIso(q))); }).join("<br>") : '<span class="fb-pill y">' + xx("Sin fecha · llamar para agendar", "No date · call to schedule") + "</span>";
+        mid = req.length ? req.map(function (q, i) { return i ? '<span class="iv-alt">' + xx("o ", "or ") + esc(ivWhen(ivReqIso(q))) + "</span>" : "<b>" + esc(ivWhen(ivReqIso(q))) + "</b>"; }).join("<br>") : '<span class="fb-pill y">' + xx("Sin fecha · llamar para agendar", "No date · call to schedule") + "</span>";
         var no = (x.people || []).filter(function (p) { return p.ans === "no"; });
         if (no.length) flag = '<span class="fb-pill r">' + esc(no.map(function (p) { return p.name.split(" ")[0]; }).join(", ")) + xx(" no puede · reasignar", " can't · reassign") + "</span>";
         else if (r0 && new Date(r0).getTime() < now && !(req[1] && new Date(ivReqIso(req[1])).getTime() > now)) flag = '<span class="fb-pill rr">' + xx("La fecha que pidió ya pasó · llamar para escoger otra", "Requested date has passed · call to pick another") + "</span>";
-        act = boss ? '<button class="btn sm gold" data-iva="' + x.id + '">' + xx("Asignar", "Assign") + "</button>" : "";
+        act = boss ? '<button class="iv-btn" data-iva="' + x.id + '">' + xx("Asignar", "Assign") + "</button>" : "";
       } else {
         mid = "<b>" + esc(ivWhen(x.starts_at)) + "</b><br>" + esc(ivMode(x.mode)) + (x.mode === "zoom" && x.link && k !== "done" ? ' · <a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + xx("Unirse", "Join") + " ↗</a>" : x.mode === "person" && x.place ? " · " + esc(x.place) : "");
         flag = pills(x);
         var mine = (x.people || []).filter(function (p) { return p.email === me; })[0];
-        if (k !== "done" && mine && mine.ans === "pending") act = '<button class="btn sm gold" data-ivy="' + x.id + '">' + xx("Sí puedo", "I can") + '</button> <button class="btn sm ol" data-ivn="' + x.id + '">' + xx("No puedo", "I can't") + "</button>";
-        else if (k !== "done" && boss) act = '<button class="btn sm ol" data-iva="' + x.id + '">' + xx("Cambiar", "Change") + "</button>";
+        if (k !== "done" && mine && mine.ans === "pending") act = '<button class="iv-btn" data-ivy="' + x.id + '">' + xx("Sí puedo", "I can") + '</button><button class="iv-btn ln" data-ivn="' + x.id + '">' + xx("No puedo", "I can't") + "</button>";
+        else if (k !== "done" && boss) act = '<button class="iv-btn ln" data-iva="' + x.id + '">' + xx("Cambiar", "Change") + "</button>";
         if (k !== "done" && (x.people || []).some(function (p) { return p.ans === "no"; })) flag += ' <span class="fb-pill r">' + xx("Falta 1 persona", "1 person missing") + "</span>";
       }
       return '<div class="fb-r iv-r' + (gray ? " g" : "") + '"><div class="fb-ev">' + ivCal(at, gray) + '<div><a class="fb-nm" href="#/staff/app/' + (x.apps[0] || {}).id + '">' + esc(ivName(x)) + '</a><div class="fb-sub">' + esc(sub) + "</div></div></div>" +
@@ -1092,8 +1092,10 @@
     var tbl = '<div class="fb-tb"><div class="fb-h iv-r">' + heads.map(function (h) { return "<b>" + h + "</b>"; }).join("") + "</div>" +
       (list.length ? list.map(row).join("") : '<p class="fb-empty">' + ({ unassigned: xx("No hay entrevistas por asignar. Cuando llegue una aplicación nueva, aparece aquí con la fecha que pidió.", "No interviews to assign. New applications show up here with the date they requested."), waiting: xx("Nadie está esperando respuesta.", "Nothing is waiting for a reply."), confirmed: xx("No hay entrevistas confirmadas.", "No confirmed interviews."), done: xx("Todavía no hay entrevistas hechas.", "No interviews done yet.") }[IVT]) + "</p>") + "</div>";
     var myZ = IVZ && IVZ.url;
-    var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><button class="fb-mine iv-zb" id="iv-zoom">' + (myZ ? xx("Mi Zoom ✓", "My Zoom ✓") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
-    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + tiles + tbl + "</div>"));
+    var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><button class="iv-zl" id="iv-zoom">' + (myZ ? xx("Mi Zoom", "My Zoom") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
+    var up = L.filter(function (x) { return x.status !== "done" && first(x) && new Date(first(x)).getTime() > now; }).sort(function (a, b) { return String(first(a)).localeCompare(String(first(b))); })[0];
+    var nxt = up ? '<div class="iv-next"><span>' + xx("Próxima", "Next") + "</span><b>" + esc(ivWhen(first(up))) + "</b><em>" + esc(ivName(up)) + "</em><i>" + (up.status === "confirmed" ? xx("Confirmada", "Confirmed") : up.status === "waiting" ? xx("Esperando respuesta", "Waiting for reply") : xx("Sin asignar · fecha que pidió", "Unassigned · requested date")) + "</i></div>" : "";
+    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + tiles + tbl + "</div>"));
     $$("[data-ivt]").forEach(function (b) { b.onclick = function () { ivPaint(L, b.dataset.ivt); }; });
     $$("[data-iva]").forEach(function (b) { b.onclick = function () { ivAssign(L.filter(function (x) { return x.id === b.dataset.iva; })[0], L); }; });
     var ans = function (id, a, b) { b.disabled = true; rpc("staff_iv_answer", { p_app: id, p_ans: a }).then(function () { toast(a === "yes" ? xx("Confirmado. Gracias.", "Confirmed. Thank you.") : xx("Listo. Avisamos para reasignarla.", "Done. We'll reassign it.")); interviews(); }).catch(function (e) { b.disabled = false; toast(errMsg(e), true); }); };
@@ -1124,12 +1126,11 @@
     var ov = modal("<h3>" + xx("Asignar entrevista · ", "Assign interview · ") + esc(ivName(x)) + '</h3><div class="bd iv-as">' +
       '<div class="iv-lb">' + xx("Fecha", "Date") + '</div><div class="iv-opts">' + opts.map(function (o, i) { return '<label class="iv-op"><input type="radio" name="ivd" value="' + o[0] + '"' + (cur === o[0] ? " checked" : "") + "><span><b>" + (i ? xx("2ª opción", "2nd choice") : xx("1ª opción", "1st choice")) + "</b>" + esc(ivWhen(o[1])) + "</span></label>"; }).join("") +
       '<label class="iv-op"><input type="radio" name="ivd" value="other"' + (cur === "other" ? " checked" : "") + "><span><b>" + xx("Otra fecha", "Other date") + '</b><span class="iv-oth"><input type="date" id="iv-od" value="' + oDate + '"> <input type="time" id="iv-ot" step="900" value="' + oTime + '"></span></span></label></div>' +
-      '<div class="iv-lb">' + xx("Quién va", "Who goes") + ' <small>' + xx("La primera persona que marque es la anfitriona (su Zoom).", "The first person you tick is the host (their Zoom).") + '</small></div><div class="iv-ppl">' + team.map(function (t) { return '<label><input type="checkbox" value="' + esc(t.email) + '"' + (sel.indexOf(t.email) >= 0 ? " checked" : "") + "><span>" + esc(t.name || t.email) + (Z[t.email] ? ' <i title="Zoom">Zoom ✓</i>' : "") + "</span><em></em></label>"; }).join("") + "</div>" +
+      '<div class="iv-lb">' + xx("Quién va", "Who goes") + ' </div><div class="iv-ppl">' + team.map(function (t) { return '<label><input type="checkbox" value="' + esc(t.email) + '"' + (sel.indexOf(t.email) >= 0 ? " checked" : "") + "><span>" + esc(t.name || t.email) + (Z[t.email] ? ' <i title="Zoom">Zoom</i>' : "") + "</span><em></em></label>"; }).join("") + "</div>" +
       '<div class="iv-lb">' + xx("Cómo", "How") + '</div><div class="iv-seg">' + [["zoom", "Zoom"], ["person", xx("En persona", "In person")], ["phone", xx("Por teléfono", "By phone")]].map(function (m) { return '<label><input type="radio" name="ivm" value="' + m[0] + '"' + (mode === m[0] ? " checked" : "") + "><span>" + m[1] + "</span></label>"; }).join("") + "</div>" +
       '<div id="iv-mx"></div>' +
       '<div class="iv-lb">' + xx("Nota para el equipo (opcional)", "Note for the team (optional)") + '</div><input class="st-in" id="iv-nt" value="' + esc(x.note || "") + '">' +
-      '<ul class="iv-what"><li>' + xx("Cada persona del equipo recibe un correo con el archivo de calendario y los botones <b>Sí puedo / No puedo</b>.", "Each team member gets an email with the calendar file and <b>I can / I can't</b> buttons.") + "</li><li>" + xx("Cuando todos confirman, la familia recibe su correo con la fecha, el Zoom y el calendario, en su idioma.", "When everyone confirms, the family gets their email with the date, Zoom and calendar, in their language.") + "</li><li>" + xx("Recordatorios: un día antes y 4 horas antes.", "Reminders: one day before and 4 hours before.") + "</li></ul>" +
-      '<p class="st-msg" id="iv-m"></p><div class="ft"><button class="btn navy" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="btn gold" id="iv-go">' + xx("Asignar y enviar invitaciones", "Assign and send invitations") + "</button></div></div>");
+      '<p class="st-msg" id="iv-m"></p><div class="ft"><button class="iv-btn ln lg" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="iv-btn lg" id="iv-go">' + xx("Asignar y enviar invitaciones", "Assign and send invitations") + "</button></div></div>");
     var order = sel.slice();
     var host = function () { return order[0] || ""; };
     var mx = function () {
