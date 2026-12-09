@@ -1335,3 +1335,21 @@ body.is-appteam .sx-bar{display:none!important}
 .xp-panel .xp-t.c-n .ic{background:rgba(227,191,99,.1);border:1px solid rgba(227,191,99,.7)}
 .xp-panel .xp-t.c-n .ic svg{stroke:#e3bf63;stroke-width:1.8}
 .xp-panel .xp-t.c-n b{color:#fff;font-weight:600}
+
+/* Compartir enlaces (instalar la app / aplicación de membresía) */
+.xp-qa button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:34px;border-radius:10px;background:transparent;border:1px solid rgba(227,191,99,.38);color:#fff;font:600 12.5px var(--sans);cursor:pointer}
+.xp-qa button svg{width:15px;height:15px;fill:none;stroke:#f0cf7a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.xs-sh .xs-lang{margin:0 0 14px}
+.xs-c{border:1px solid #e3e7f0;border-radius:16px;padding:14px;margin-top:10px}
+.xs-t{display:flex;gap:12px;align-items:flex-start}
+.xs-t .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#0b1f4b}
+.xs-t .ic svg{width:19px;height:19px;fill:none;stroke:#e3bf63;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.xs-t b{display:block;font:700 15px Inter,system-ui,sans-serif;color:#0b1f4b}
+.xs-t small{display:block;font-size:12.5px;color:#5b6577;margin-top:1px}
+.xs-t a{display:inline-block;margin-top:5px;font:600 13px Inter,system-ui,sans-serif;color:#1d4fa3;text-decoration:none}
+.xs-b{display:flex;gap:8px;margin-top:12px}
+.xs-b button,.xs-b a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:11px;border:1px solid #cfd6e4;background:#fff;color:#0b1f4b;font:700 13px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.xs-b button:first-child{background:#0b1f4b;border-color:#0b1f4b;color:#fff}
+.xs-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.xs-b button:first-child svg{stroke:#e3bf63}
+#kapp .xp-qa button{font:600 12.5px var(--sans)}

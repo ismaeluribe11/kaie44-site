@@ -1062,6 +1062,8 @@
     zoom: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>',
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    mobile: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
   };
   function xii(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (XII[k] || TI[k] || "") + "</svg>"; }
@@ -1168,7 +1170,35 @@
     if (n.w) c.push('<span><i></i>' + n.w + T(" esta semana", " this week") + "</span>");
     if (n.t) c.push('<span><i></i>' + n.t + T(n.t === 1 ? " tarea" : " tareas", n.t === 1 ? " task" : " tasks") + "</span>");
     if (!c.length) c.push('<span class="ok"><i></i>' + T("Todo al día", "All caught up") + "</span>");
-    return '<div class="xp-sum">' + c.join("") + '</div><div class="xp-qa"><a href="/app/team/aviso">' + xii("send") + T("Enviar aviso", "Send notice") + '</a><a href="/app/team/reunion">' + xii("zoom") + T("Nueva reunión", "New meeting") + "</a></div>";
+    return '<div class="xp-sum">' + c.join("") + '</div><div class="xp-qa"><a href="/app/team/aviso">' + xii("send") + T("Aviso", "Notice") + '</a><a href="/app/team/reunion">' + xii("zoom") + T("Reunión", "Meeting") + '</a><button data-a="xishare">' + xii("link") + T("Compartir", "Share") + "</button></div>";
+  }
+  /* Enlaces para compartir: instalar la app y llenar la aplicación de membresía */
+  var XS = [
+    { k: "app", url: "https://kaie44.org/app", ic: "mobile", t: ["Instalar la app de KAI", "Install the KAI app"], d: ["Para miembros: credencial, eventos, avisos y Concierge", "For members: credential, events, notices and Concierge"],
+      m: ["Le comparto la app de KAI. Ábrala en su celular e instálela en su pantalla de inicio: https://kaie44.org/app", "Here is the KAI app. Open it on your phone and install it on your home screen: https://kaie44.org/app"] },
+    { k: "apply", url: "https://kaie44.org/apply", ic: "doc", t: ["Aplicación de membresía", "Membership application"], d: ["Para pastores que quieren ser miembros", "For pastors who want to become members"],
+      m: ["Le comparto el enlace para llenar su aplicación de membresía de Kingdom Alliance International: https://kaie44.org/apply", "Here is the link to fill out your membership application for Kingdom Alliance International: https://kaie44.org/apply"] }
+  ];
+  function xiShareSheet() {
+    var lang = L_() === "en" ? 1 : 0;
+    function body() {
+      return '<div class="xf-shh"><small>' + T("Enlaces", "Links") + "</small><h3>" + T("Compartir", "Share") + "</h3><p>" + T("Copie o envíe el enlace. El mensaje va en el idioma que escoja.", "Copy or send the link. The message goes in the language you choose.") + '</p></div>' +
+        '<div class="xf-chipsel sm xs-lang">' + [["0", "Español"], ["1", "English"]].map(function (o) { return '<button type="button" data-l="' + o[0] + '" aria-pressed="' + (String(lang) === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+        XS.map(function (x) {
+          return '<div class="xs-c"><div class="xs-t"><span class="ic">' + xii(x.ic) + "</span><div><b>" + T(x.t[0], x.t[1]) + "</b><small>" + T(x.d[0], x.d[1]) + '</small><a href="' + x.url + '" target="_blank" rel="noopener">' + x.url.replace("https://", "") + '</a></div></div><div class="xs-b">' +
+            '<button data-xs="copy" data-k="' + x.k + '">' + xii("link") + T("Copiar", "Copy") + '</button><a data-xs="sms" href="sms:?&body=' + encodeURIComponent(x.m[lang]) + '">' + xii("chat") + T("Texto", "Text") + "</a>" +
+            (navigator.share ? '<button data-xs="share" data-k="' + x.k + '">' + xii("send") + T("Compartir", "Share") + "</button>" : "") + "</div></div>";
+        }).join("");
+    }
+    var d = xiSheet(body());
+    d.classList.add("xs-sh");
+    d.addEventListener("click", async function (e) {
+      var l = e.target.closest("[data-l]"); if (l && d.contains(l)) { lang = +l.dataset.l; d.querySelector(".pn").innerHTML = '<i class="gr"></i><button class="xf-x" data-x="1" aria-label="' + T("Cerrar", "Close") + '">' + xii("x") + "</button>" + body(); return; }
+      var b = e.target.closest("[data-xs]"); if (!b) return;
+      var x = XS.filter(function (z) { return z.k === b.dataset.k; })[0];
+      if (b.dataset.xs === "copy") { e.preventDefault(); try { await navigator.clipboard.writeText(x.url); xfToast(T("Enlace copiado", "Link copied")); } catch (er) { prompt(T("Copie este enlace:", "Copy this link:"), x.url); } }
+      if (b.dataset.xs === "share") { e.preventDefault(); try { await navigator.share({ text: x.m[lang] }); } catch (er) {} }
+    });
   }
   function teamGridHTML() {
     var o = (A.team && A.team.ov) || {}, a = o.apps || {}, apE = has("admin", "membership", "president", "care");
@@ -1294,6 +1324,7 @@
     if (k === "xiyes") { await xiAnswer(a.dataset.id, "yes", a); return true; }
     if (k === "xino") { if (!a.dataset.armed) { a.dataset.armed = 1; a.textContent = T("¿Seguro? No puedo", "Sure? I can't"); return true; } await xiAnswer(a.dataset.id, "no", a); return true; }
     if (k === "xizoom") { xiZoomSheet(); return true; }
+    if (k === "xishare") { xiShareSheet(); return true; }
     if (k === "xiassign") { xiAssignSheet(xiFind(a.dataset.id)); return true; }
     return false;
   }
