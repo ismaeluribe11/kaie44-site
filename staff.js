@@ -156,7 +156,7 @@
   }
   function shell(html) {
     var ov = ST.ov || {}, apps = ov.apps || {}, cur = sxCur(), me = ST.me || {};
-    function it(k, label, n, href, ic) { return '<a class="' + (cur === k ? "on" : "") + '" href="' + (href || "#/staff/" + k) + '"><svg viewBox="0 0 24 24"><path d="' + SX_ICO[ic || k] + '"/></svg><span>' + label + "</span>" + (n ? "<i>" + n + "</i>" : "") + "</a>"; }
+    function it(k, label, n, href, ic) { return '<a class="' + (cur === k ? "on" : "") + (k === "follow" || k === "interviews" ? " key" : "") + '" href="' + (href || "#/staff/" + k) + '"><svg viewBox="0 0 24 24"><path d="' + SX_ICO[ic || k] + '"/></svg><span>' + label + "</span>" + (n ? "<i>" + n + "</i>" : "") + "</a>"; }
     var m = it("today", xx("Hoy", "Today"), null) + '<div class="sx-lbl">' + xx("Membresía", "Membership") + "</div>";
     m += it("follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null);
     if (has("admin", "membership", "president", "care")) m += it("apps", xx("Aplicaciones", "Applications"), apps["new"] || null);
@@ -171,7 +171,7 @@
       '<div class="sx-nav">' + m +
       '<div class="sx-lbl">' + xx("Actividades", "Activities") + "</div>" + it("events", xx("Eventos", "Events"), null) +
       '<div class="sx-lbl">' + xx("Yo", "Me") + '</div><a href="#/membership"><svg viewBox="0 0 24 24"><path d="' + SX_ICO.cred + '"/></svg><span>' + xx("Mi credencial", "My credential") + "</span></a></div></div></aside>" +
-      '<div class="sx-main"><div class="sx-bar"><a href="/" class="sx-logo"><img src="images/logo.png" alt="KAI"></a><a href="/" class="sx-site">' + xx("Ver el sitio", "View site") + '</a><button type="button" class="sx-lang" id="sx-lang">' + (lang() === "en" ? "Español" : "English") + "</button></div>" + html + "</div></div>";
+      '<div class="sx-main"><div class="sx-bar"><a href="/" class="sx-logo"><img src="images/app-logo-h.png" alt="Kingdom Alliance International"></a><a href="/" class="sx-site">' + xx("Ver el sitio", "View site") + '</a><button type="button" class="sx-lang" id="sx-lang">' + (lang() === "en" ? "Español" : "English") + "</button></div>" + html + "</div></div>";
   }
   function put(html) {
     if (!ROOT) return;
@@ -1237,12 +1237,16 @@
     var tasks = (pr.length ? row("cred", pr.length + xx(pr.length === 1 ? " credencial por imprimir y enviar" : " credenciales por imprimir y enviar", pr.length === 1 ? " credential to print and mail" : " credentials to print and mail"), esc(pr.map(function (x) { return x.title.split(" ").pop(); }).join(", ")) + " · " + xx("la más vieja ", "oldest ") + esc(ago(pr.reduce(function (a, b) { return a.created_at < b.created_at ? a : b; }).created_at)), "#/staff/members/print", xx("Lista de impresión", "Print list")) : "") +
       other.map(function (x) { var href = x.application_id ? "#/staff/app/" + x.application_id : x.member_kid ? "#/staff/member/" + x.member_kid : "#/staff/today"; return '<div class="td-r"><span class="td-ic"><svg viewBox="0 0 24 24"><path d="' + SX_ICO.apps + '"/></svg></span><a class="td-t" href="' + href + '"><b>' + esc(dbt(x.title)) + "</b><span>" + esc(ago(x.created_at)) + '</span></a><button class="td-ok" data-act="task" data-id="' + x.id + '">' + xx("Hecho", "Done") + "</button></div>"; }).join("");
     if (has("admin", "membership", "president", "care") && apps["new"]) wk.push(row("apps", apps["new"] + xx(apps["new"] === 1 ? " aplicación nueva" : " aplicaciones nuevas", " new applications"), xx("Recién llegadas", "Just arrived"), "#/staff/apps/new", xx("Ver", "View")));
-    var sec = function (t, h) { return h ? '<div class="td-h">' + t + '</div><div class="td-box">' + h + "</div>" : ""; };
-    var all = sec(xx("Urgente", "Urgent"), urg.join("")) + sec(xx("Sus próximas entrevistas", "Your upcoming interviews"), info.join("")) + sec(xx("Esta semana", "This week"), wk.join("")) + sec(xx("Sus tareas", "Your tasks"), tasks);
+    var sec = function (t, h, c) { return h ? '<div class="td-h' + (c ? " " + c : "") + '">' + t + '</div><div class="td-box">' + h + "</div>" : ""; };
+    var nT = (ov.my_tasks || []).length, dot = function (c, n, a, b) { return n ? '<span><i class="' + c + '"></i>' + n + " " + (n === 1 ? a : b) + "</span>" : ""; };
+    var glance = (urg.length || info.length || wk.length || nT) ? dot("r", urg.length, xx("urgente", "urgent"), xx("urgentes", "urgent")) + dot("g", info.length, xx("entrevista", "interview"), xx("entrevistas", "interviews")) + dot("g", wk.length, xx("esta semana", "this week"), xx("esta semana", "this week")) + dot("g", nT, xx("tarea", "task"), xx("tareas", "tasks")) : '<span><i class="ok"></i>' + xx("Todo al día", "All caught up") + "</span>";
+    var acts = '<div class="td-acts"><button class="td-a pri" id="td-share"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>' + xx("Compartir enlaces", "Share links") + '</button><button class="td-a" id="td-notice"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6-8-2z"/></svg>' + xx("Enviar aviso", "Send notice") + '</button><button class="td-a" id="td-meet"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg>' + xx("Nueva reunión", "New meeting") + "</button></div>";
+    var all = '<div class="td-glance">' + glance + "</div>" + acts + sec(xx("Urgente", "Urgent"), urg.join(""), "r") + sec(xx("Sus próximas entrevistas", "Your upcoming interviews"), info.join("")) + sec(xx("Esta semana", "This week"), wk.join("")) + sec(xx("Sus tareas", "Your tasks"), tasks);
     var nm = firstName((ST.me || {}).name);
     var d = new Date().toLocaleDateString(lang() === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long" });
-    put(hero("today", xx("Panel del equipo", "Team panel"), xx("Hoy · ", "Today · ") + nm, "<span>" + esc(d.charAt(0).toUpperCase() + d.slice(1)) + "</span><span>" + xx("Solo lo que le toca a usted", "Only what's yours") + "</span>") +
-      body('<div class="fb td">' + (all || '<div class="td-none"><b>' + xx("Todo al día ✓", "All caught up ✓") + "</b><span>" + xx("No tiene nada pendiente por ahora.", "Nothing pending for now.") + "</span></div>") + "</div>"));
+    put(hero("today", xx("Panel del equipo", "Team panel"), xx("Hoy · ", "Today · ") + nm, "<span>" + esc(d.charAt(0).toUpperCase() + d.slice(1)) + "</span>") +
+      body('<div class="fb td">' + all + (urg.length || info.length || wk.length || tasks ? "" : '<div class="td-none"><b>' + xx("Todo al día ✓", "All caught up ✓") + "</b><span>" + xx("No tiene nada pendiente por ahora.", "Nothing pending for now.") + "</span></div>") + "</div>"));
+    $("#td-share").onclick = shareModal; $("#td-notice").onclick = function () { composeModal("notice"); }; $("#td-meet").onclick = function () { composeModal("meeting"); };
   }
   /* Guía de la entrevista: preguntas que alimentan Necesidades (Parte B) y recordatorios */
   function ivGuide() {
@@ -1251,6 +1255,59 @@
     var secs = B.map(function (s, i) { var q = (s.f || []).filter(function (f) { return f.l && f.type !== "note" && f.type !== "sub"; }).map(function (f) { return "<li>" + esc(L(f.l)) + "</li>"; }).join(""); return "<section><h3>" + (i + 1) + " · " + esc(L(s.t)) + "</h3>" + (q ? "<ol>" + q + "</ol>" : "") + "</section>"; }).join("");
     put(hero("interviews", xx("Entrevistas", "Interviews"), xx("Guía de la entrevista", "Interview guide"), "<span>" + xx("Lo que se pregunta en cada conversación de bienvenida", "What to ask in every welcome conversation") + '</span><button class="iv-zl" onclick="window.print()">' + xx("Imprimir", "Print") + "</button>", ["#/staff/interviews", xx("Entrevistas", "Interviews")]) +
       body('<div class="fb ivg"><div class="ivg-note"><b>' + xx("Antes de empezar", "Before you start") + "</b><ul><li>" + xx("Las respuestas se escriben en el panel con <b>Hacer la entrevista</b>; la sección «¿En qué podemos servirle?» alimenta <b>Necesidades</b>.", "Answers are entered in the panel with <b>Do the interview</b>; the “How can we serve you?” section feeds <b>Needs</b>.") + "</li><li>" + xx("Pida ver el certificado de ordenación y confirme las dos referencias.", "Ask to see the ordination certificate and confirm both references.") + "</li><li>" + xx("La sección confidencial de cuidado pastoral solo la llena el equipo de Cuidado pastoral.", "The confidential pastoral care section is filled in only by the Pastoral care team.") + "</li></ul></div>" + secs + "</div>"));
+  }
+
+  /* ---------- Compartir enlaces · Enviar aviso · Nueva reunión (botones de Hoy) ---------- */
+  function shareModal() {
+    var L = lang() === "en" ? "en" : "es";
+    var LINKS = [
+      ["app", xx("Instalar la app de KAI", "Install the KAI app"), xx("Para miembros: credencial, eventos, avisos y Concierge", "For members: credential, events, notices and Concierge"), "https://kaie44.org/app",
+        { es: "Le comparto la app de KAI. Ábrala en su celular e instálela en su pantalla de inicio: https://kaie44.org/app", en: "Here is the KAI app. Open it on your phone and install it on your home screen: https://kaie44.org/app" }],
+      ["apply", xx("Aplicación de membresía", "Membership application"), xx("Para pastores que quieren ser miembros", "For pastors who want to become members"), "https://kaie44.org/apply",
+        { es: "Le comparto el enlace para llenar su aplicación de membresía de Kingdom Alliance International: https://kaie44.org/apply", en: "Here is the link to fill out your membership application for Kingdom Alliance International: https://kaie44.org/apply" }]];
+    var ov = modal("<h3>" + xx("Compartir enlaces", "Share links") + '</h3><div class="bd"><div class="sh-lang"><span>' + xx("Mensaje en", "Message in") + '</span><button data-l="es">Español</button><button data-l="en">English</button></div><div id="sh-list"></div><div class="ft"><button class="iv-btn ln lg" data-close>' + xx("Cerrar", "Close") + "</button></div></div>");
+    var paint = function () {
+      $$(".sh-lang button", ov).forEach(function (b) { b.classList.toggle("on", b.dataset.l === L); });
+      $("#sh-list", ov).innerHTML = LINKS.map(function (k) { return '<div class="sh-it"><div class="sh-t"><b>' + k[1] + "</b><span>" + k[2] + '</span><code>' + k[3].replace("https://", "") + '</code></div><div class="sh-b"><button class="iv-btn" data-cp="' + k[0] + '">' + xx("Copiar", "Copy") + '</button><a class="iv-btn ln" href="sms:?&body=' + encodeURIComponent(k[4][L]) + '">' + xx("Texto", "Text") + "</a>" + (navigator.share ? '<button class="iv-btn ln" data-sh="' + k[0] + '">' + xx("Compartir", "Share") + "</button>" : "") + "</div></div>"; }).join("");
+      $$("[data-cp]", ov).forEach(function (b) { b.onclick = function () { var k = LINKS.filter(function (x) { return x[0] === b.dataset.cp; })[0], t = k[4][L]; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(xx("Enlace copiado", "Link copied")); }).catch(function () { window.prompt(xx("Copie el mensaje:", "Copy the message:"), t); }); }; });
+      $$("[data-sh]", ov).forEach(function (b) { b.onclick = function () { var k = LINKS.filter(function (x) { return x[0] === b.dataset.sh; })[0]; navigator.share({ title: k[1], text: k[4][L] }).catch(function () {}); }; });
+    };
+    $$(".sh-lang button", ov).forEach(function (b) { b.onclick = function () { L = b.dataset.l; paint(); }; });
+    paint();
+  }
+  function composeModal(kind) {
+    var meet = kind === "meeting", aud = "board";
+    var opts = [["board", xx("Board general", "General Board")], ["exec", xx("Board ejecutivo", "Executive Board")]].concat(has("admin", "president") ? [["all", xx("Todos los miembros", "All members")]] : []);
+    var ov = modal("<h3>" + (meet ? xx("Nueva reunión", "New meeting") : xx("Enviar aviso", "Send notice")) + '</h3><div class="bd iv-as">' +
+      '<div class="iv-lb">' + (meet ? xx("Invitados", "Guests") : xx("¿A quién?", "To whom?")) + '</div><div class="iv-seg">' + opts.map(function (o) { return '<label><input type="radio" name="cpa" value="' + o[0] + '"' + (o[0] === aud ? " checked" : "") + "><span>" + o[1] + "</span></label>"; }).join("") + "</div>" +
+      '<div class="iv-lb">' + xx("Título", "Title") + '</div><input class="st-in" id="cp-t" value="' + (meet ? esc(xx("Reunión del Board", "Board meeting")) : "") + '">' +
+      (meet ? '<div class="iv-lb">' + xx("Cuándo", "When") + '</div><div class="iv-oth"><input type="date" id="cp-d"> <input type="time" id="cp-h" step="900" value="19:00"> <select id="cp-m"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></div>' +
+        '<div class="iv-lb">Zoom</div><input class="st-in" id="cp-z" placeholder="https://zoom.us/j/…">' : "") +
+      '<div class="iv-lb">' + (meet ? xx("Mensaje (opcional)", "Message (optional)") : xx("Mensaje", "Message")) + '</div><textarea class="st-in" id="cp-b" rows="4"></textarea>' +
+      (!meet ? '<div class="iv-lb">' + xx("Cuándo se envía", "When to send") + '</div><div class="iv-seg"><label><input type="radio" name="cpw" value="now" checked><span>' + xx("Ahora", "Now") + '</span></label><label><input type="radio" name="cpw" value="later"><span>' + xx("Programar", "Schedule") + '</span></label></div><div class="iv-oth" id="cp-at" hidden><input type="date" id="cp-ad"> <input type="time" id="cp-ah" step="900" value="09:00"></div>' : "") +
+      '<p class="st-msg" id="cp-msg"></p><div class="ft"><button class="iv-btn ln lg" data-close>' + xx("Cancelar", "Cancel") + '</button><button class="iv-btn lg" id="cp-go">' + (meet ? xx("Crear y enviar invitación", "Create and send invitation") : xx("Enviar aviso", "Send notice")) + "</button></div></div>");
+    if (meet) rpc("staff_zoom_get").then(function (z) { var i = $("#cp-z", ov); if (i && !i.value && z && z.url) i.value = z.url; }).catch(function () {});
+    $$("input[name=cpw]", ov).forEach(function (r) { r.onchange = function () { $("#cp-at", ov).hidden = r.value !== "later" || !r.checked; }; });
+    $("#cp-go", ov).onclick = function () {
+      var b = this, m = $("#cp-msg", ov), err = function (t) { m.textContent = t; b.disabled = false; };
+      var a = {}; a[($("input[name=cpa]:checked", ov) || {}).value || "board"] = true;
+      var t = $("#cp-t", ov).value.trim(), body = $("#cp-b", ov).value.trim();
+      if (!t) return err(xx("Escriba un título.", "Enter a title."));
+      if (!meet && !body) return err(xx("Escriba el mensaje.", "Write the message."));
+      var p = { kind: kind, title: t, body: body, audience: a };
+      if (meet) {
+        var d = $("#cp-d", ov).value, h = $("#cp-h", ov).value, z = $("#cp-z", ov).value.trim();
+        if (!d || !h) return err(xx("Elija el día y la hora.", "Choose the day and time."));
+        var st = new Date(d + "T" + h); if (isNaN(st) || st < new Date()) return err(xx("La fecha ya pasó.", "That date has passed."));
+        if (z && !/^https:\/\//i.test(z)) return err(xx("El enlace de Zoom debe empezar con https://", "The Zoom link must start with https://"));
+        p.starts_at = st.toISOString(); p.minutes = +$("#cp-m", ov).value || 60; p.zoom_url = z || null; p.url = "/app/inbox";
+      } else if ((($("input[name=cpw]:checked", ov) || {}).value) === "later") {
+        var at = new Date($("#cp-ad", ov).value + "T" + $("#cp-ah", ov).value); if (isNaN(at) || at < new Date()) return err(xx("Elija una fecha y hora futuras.", "Choose a future date and time."));
+        p.send_at = at.toISOString();
+      }
+      b.disabled = true; m.textContent = xx("Enviando…", "Sending…");
+      rpc("staff_notice_send", { p: p }).then(function () { try { sb().functions.invoke("kai-push?kick=1", { body: {} }); } catch (x) {} ov.remove(); toast(meet ? xx("Reunión creada. La invitación va en camino.", "Meeting created. The invitation is on its way.") : p.send_at ? xx("Aviso programado", "Notice scheduled") : xx("Aviso enviado", "Notice sent")); }).catch(function (e) { err(errMsg(e)); });
+    };
   }
 
   function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }
