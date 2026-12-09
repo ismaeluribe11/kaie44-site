@@ -737,3 +737,10 @@ body.st-panel .sx{min-height:100vh}body.st-panel .sx-in{top:0}
 .ivg-note{background:#fdf8ec;border:1px solid #f0dfb4;border-radius:10px;padding:14px 18px;margin-bottom:14px}.ivg-note ul{margin:6px 0 0;padding-left:18px;line-height:1.6}
 @media print{body.st-panel .sx-side,.sx-bar,.st-hero .st-tabs{display:none!important}.sx{display:block}}
 @media (max-width:700px){.sx-bar{padding:8px 14px}.sx-bar>span{display:none}.td-r{grid-template-columns:30px minmax(0,1fr)}.td-go,.td-ok{grid-column:2;justify-self:start}}
+/* Ventanas largas: se desplaza la ventana, no la página de atrás; botones siempre visibles abajo */
+.st-ov{overscroll-behavior:contain}
+.st-modal{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);display:flex;flex-direction:column}
+.st-modal>h3{flex:none}
+.st-modal>.bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.st-modal .bd>.ft{position:sticky;bottom:-24px;background:var(--card);margin:16px -26px -24px;padding:14px 26px 18px;border-top:1px solid #e6e9f0}
+body:has(.st-ov){overflow:hidden}
