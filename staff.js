@@ -150,7 +150,7 @@
     return '<div class="ex-k">' + L.map(function (k) {
       var c = XC[k.c] || k.c || XC.n, tag = k.href ? "a" : "div", rg = k.ring !== undefined;
       return "<" + tag + (k.href ? ' href="' + k.href + '"' : "") + ' class="fb-k' + (rg ? " fb-k1" : "") + '" style="border-top-color:' + c + '">' + (rg ? exRing(k.ring) + "<div>" : "") +
-        '<div class="fb-lb">' + esc(k.l) + "</div>" + (rg ? '<div class="ex-v">' + k.v + "</div>" : '<div class="fb-big" style="color:' + (k.vc ? XC[k.vc] : c) + '">' + k.v + "</div>") +
+        '<div class="fb-lb">' + esc(k.l) + "</div>" + (rg ? '<div class="ex-v">' + k.v + "</div>" : '<div class="fb-big" style="color:' + (k.vc ? XC[k.vc] : k.c === "g" ? "#9A7520" : c) + '">' + k.v + "</div>") +
         (k.s ? '<span class="fb-tr">' + k.s + "</span>" : "") + (k.s2 ? '<span class="fb-tr ex-red">' + k.s2 + "</span>" : "") + (rg ? "</div>" : "") + "</" + tag + ">";
     }).join("") + "</div>";
   }
