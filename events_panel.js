@@ -141,9 +141,10 @@
   var PAY = { free: "", pending: ["r", LZ("Pago pendiente", "Payment pending")], claimed: ["y", LZ("Dice que ya pagó", "Says they already paid")], paid: ["g", LZ("Pagado", "Paid")] };
   var REGF = "all", REGS = "";
   function regs(x) {
-    Promise.all([K.rpc("ev_staff_regs", { p_id: x.event.id }), K.rpc("ev_staff_invited", { p_event: x.event.id }).catch(function () { return null; })]).then(function (res) {
+    Promise.all([K.rpc("ev_staff_regs", { p_id: x.event.id }), K.rpc("ev_staff_invited", { p_event: x.event.id }).catch(function () { return null; }), K.rpc("ev_staff_regs_people", { p_id: x.event.id }).catch(function () { return null; })]).then(function (res) {
       var G = res[0], INV = res[1];
       var lc = function (v) { return String(v || "").trim().toLowerCase(); };
+      memMatch(G, res[2]);
       var elig = function (g, p) { return INV && !g.walkin && p.status === "active" && !p.minor && !p.member && !p.board && !!lc(p.email || (p.seq === 1 ? g.email : "")); };
       var invAt = function (g, p) { return INV && INV[lc(p.email || (p.seq === 1 ? g.email : ""))]; };
       var nAll = 0, nMem = 0, nNon = 0, toInv = 0;
@@ -170,6 +171,7 @@
         if ((g.pay === "pending" || g.pay === "claimed") && x.can_pay) payh += ' <button class="st-mini" data-pay="' + g.group + '" data-amt="' + g.total + '" data-nm="' + esc(g.by) + xx("\">Registrar pago</button>", "\">Record payment</button>");
         return (g.people || []).filter(shown).map(function (p) {
           var tp = g.walkin ? xx("<span class=\"pe-pill w\">Sin registro</span>", "<span class=\"pe-pill w\">Walk-in</span>") : p.board ? '<span class="pe-pill y">Board</span>' : p.member ? xx("<span class=\"pe-pill y\">Miembro</span>", "<span class=\"pe-pill y\">Member</span>") : xx("<span class=\"pe-pill s\">No miembro</span>", "<span class=\"pe-pill s\">Non-member</span>");
+          if (p.cred && !g.walkin) tp += '<small class="pe-cred">' + esc(p.cred) + "</small>";
           if (elig(g, p)) { var ia = invAt(g, p); tp += ia ? '<small class="pe-inv">' + xx("Invitación enviada ✓ ", "Invite sent ✓ ") + esc(new Date(ia).toLocaleDateString(xx("es-US", "en-US"), { day: "numeric", month: "short" })) + "</small>" : '<button class="st-mini pe-invb" data-inv="' + p.id + '">' + xx("Invitar a ser miembro", "Invite to join") + "</button>"; }
           var em = p.email || (p.seq === 1 ? g.email : "") || "", ph = KPH(p.phone || (p.seq === 1 ? g.phone : "") || "");
           var ct = em || ph ? '<span class="pe-ct"> · ' + (em ? '<a href="mailto:' + esc(em) + '">' + esc(em) + "</a>" : "") + (em && ph ? " · " : "") + (ph ? '<a href="tel:' + esc(ph.replace(/[^\d+]/g, "")) + '">' + esc(ph) + "</a>" : "") + "</span>" : "";
@@ -211,10 +213,19 @@
       };
     }).catch(function (e) { tabPut('<p class="st-msg">' + esc(K.errMsg(e)) + "</p>"); });
   }
+  // Miembros y Board: si el correo coincide con un miembro, se agrega su número de credencial y su teléfono
+  function memMatch(G, MM) {
+    if (!MM) return;
+    (G || []).forEach(function (g) { (g.people || []).forEach(function (p) {
+      var em = String(p.email || (p.seq === 1 ? g.email : "") || "").trim().toLowerCase(), m = em && MM[em]; if (!m) return;
+      p.cred = m.cred || ""; if (!p.board) p.member = true;
+      if (!p.phone && !(p.seq === 1 && g.phone) && m.phone) p.phone = m.phone;
+    }); });
+  }
   function exportCsv(e, G) {
-    var rows = [[xx("Registro", "Registration"), xx("Nombre", "Name"), xx("Tipo", "Type"), xx("Menor", "Minor"), xx("Correo", "Email"), xx("Teléfono", "Phone"), xx("Iglesia", "Church"), xx("Ciudad", "City"), xx("Estado", "State"), xx("Registró", "Registered by"), xx("Pago", "Payment"), xx("Total del grupo", "Group total"), xx("Cortesía", "Courtesy"), xx("Estado", "State"), xx("Llegó", "Arrived"), xx("Comentarios", "Comments")]];
+    var rows = [[xx("Registro", "Registration"), xx("Nombre", "Name"), xx("Tipo", "Type"), xx("Credencial", "Credential"), xx("Menor", "Minor"), xx("Correo", "Email"), xx("Teléfono", "Phone"), xx("Iglesia", "Church"), xx("Ciudad", "City"), xx("Estado", "State"), xx("Registró", "Registered by"), xx("Pago", "Payment"), xx("Total del grupo", "Group total"), xx("Cortesía", "Courtesy"), xx("Estado", "State"), xx("Llegó", "Arrived"), xx("Comentarios", "Comments")]];
     G.forEach(function (g) { (g.people || []).forEach(function (p) {
-      rows.push([g.reg_no, p.name, g.walkin ? xx("Sin registro", "Walk-in") : p.board ? "Board" : p.member ? xx("Miembro", "Member") : xx("No miembro", "Non-member"), p.minor ? xx("Sí", "Yes") : "", p.email || (p.seq === 1 ? g.email : "") || "", KPH(p.phone || (p.seq === 1 ? g.phone || "" : "")), g.church || "", g.city || "", g.state || "", g.by,
+      rows.push([g.reg_no, p.name, g.walkin ? xx("Sin registro", "Walk-in") : p.board ? "Board" : p.member ? xx("Miembro", "Member") : xx("No miembro", "Non-member"), p.cred || "", p.minor ? xx("Sí", "Yes") : "", p.email || (p.seq === 1 ? g.email : "") || "", KPH(p.phone || (p.seq === 1 ? g.phone || "" : "")), g.church || "", g.city || "", g.state || "", g.by,
         g.pay === "paid" ? xx("Pagado (", "Paid (") + ({ zelle: "Zelle", cash: xx("efectivo", "cash"), check: xx("cheque", "check"), zelle_door: "Zelle" }[g.pay_method] || g.pay_method || "") + ")" : g.pay === "free" ? xx("Sin costo", "No cost") : xx("Pendiente", "Pending"), p.seq === 1 ? g.total : "", g.courtesy || "", p.status === "active" ? xx("Activo", "Active") : xx("Canceló", "Cancelled"), p.in ? ltime(p.in) : "", p.seq === 1 ? g.comments || "" : ""]);
     }); });
     var csv = "﻿" + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
