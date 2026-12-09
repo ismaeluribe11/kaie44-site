@@ -1328,3 +1328,10 @@ body.is-appteam .sx-bar{display:none!important}
 .xp-panel .xp-t .w{color:rgba(255,255,255,.35)}
 .xp-panel .xp-t .w{color:rgba(255,255,255,.28);font-size:9.5px}
 .xp-note{margin:6px 8px 2px;font-size:10.5px;color:rgba(255,255,255,.4);text-align:right}
+
+/* Combinación final: base blanca (Opción A) + acento dorado solo en Seguimiento y Entrevistas */
+.xp-panel .xp-t .ic,.xp-panel .xp-t.c-b .ic,.xp-panel .xp-t.c-g .ic,.xp-panel .xp-t.c-t .ic{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.28)}
+.xp-panel .xp-t .ic svg,.xp-panel .xp-t.c-b .ic svg,.xp-panel .xp-t.c-g .ic svg,.xp-panel .xp-t.c-t .ic svg{stroke:#fff;stroke-width:1.7}
+.xp-panel .xp-t.c-n .ic{background:rgba(227,191,99,.1);border:1px solid rgba(227,191,99,.7)}
+.xp-panel .xp-t.c-n .ic svg{stroke:#e3bf63;stroke-width:1.8}
+.xp-panel .xp-t.c-n b{color:#fff;font-weight:600}
