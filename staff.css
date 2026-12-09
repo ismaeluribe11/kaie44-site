@@ -855,3 +855,6 @@ button.fb-k.ex-kb.on{box-shadow:0 0 0 2px var(--navy) inset}
 .ex-nb .ex-nl .fb-h,.ex-nb .ex-nl .fb-r{grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1fr);padding:9px 12px}
 @media (max-width:700px){.ex-nl .fb-r,.ex-nb .ex-nl .fb-r{grid-template-columns:1fr}}
 .ex-hint{font-size:12.5px;color:#6b7488;margin:8px 2px 0}
+.ex-ndb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}.ex-ndb b{font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#9A7520}
+.ex-xls{font-size:12.5px;padding:6px 12px}
+.sx-main .ex-xls{padding:7px 14px!important;border-radius:6px!important}

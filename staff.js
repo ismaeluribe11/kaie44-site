@@ -1021,11 +1021,18 @@
               return "";
             };
             var hd = { ws: xx("¿TALLER?", "WORKSHOP?"), orient: xx("ORIENTACIÓN QUE PIDE", "GUIDANCE REQUESTED"), priorities: xx("SUS PRIORIDADES", "THEIR PRIORITIES"), all: xx("SUS PRIORIDADES", "THEIR PRIORITIES"), ws_topics: xx("TEMAS", "TOPICS") }[k] || "";
-            box.innerHTML = '<div class="fb-tb ex-nl"><div class="fb-h"><b>' + xx("PASTOR", "PASTOR") + " · " + L.length + "</b><b>" + xx("TELÉFONO Y CORREO", "PHONE AND EMAIL") + "</b><b>" + hd + "</b></div>" +
+            var ttl = (b.querySelector(".fb-lb") || b.closest(".ex-nb").querySelector(".fb-lb")).textContent.trim() + (v ? " · " + (b.querySelector("span") || {}).textContent : "");
+            var plain = function (h) { var d = document.createElement("div"); d.innerHTML = h; return d.textContent; };
+            box.innerHTML = '<div class="ex-ndb"><b>' + esc(ttl) + '</b><button type="button" class="iv-btn ln ex-xls">⤓ ' + xx("Descargar Excel", "Download Excel") + "</button></div>" + '<div class="fb-tb ex-nl"><div class="fb-h"><b>' + xx("PASTOR", "PASTOR") + " · " + L.length + "</b><b>" + xx("TELÉFONO Y CORREO", "PHONE AND EMAIL") + "</b><b>" + hd + "</b></div>" +
               (L.length ? L.map(function (x) {
                 var ph = x.phone || "", loc = [x.church, [x.city, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
                 return '<div class="fb-r"><div><a class="fb-nm" href="#/staff/' + (x.member_kid ? "member/" + x.member_kid : "app/" + x.id) + '">' + esc(x.name) + '</a><div class="fb-sub">' + esc([x.title, loc].filter(Boolean).join(" · ")) + " · " + esc(x.app_no) + '</div></div><div class="fb-sub">' + (ph ? '<a href="tel:' + esc(ph.replace(/[^\d+]/g, "")) + '">' + esc(ph) + "</a><br>" : "") + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a>" : "") + '</div><div class="fb-sub">' + det(x) + "</div></div>";
               }).join("") : '<p class="fb-empty">' + xx("Nadie todavía.", "No one yet.") + "</p>") + "</div>";
+            var xb = $(".ex-xls", box); if (xb) xb.onclick = function () {
+              var rows = [[xx("Nombre", "Name"), xx("Título", "Title"), xx("Iglesia", "Church"), xx("Ciudad", "City"), xx("Estado", "State"), xx("Teléfono", "Phone"), xx("Correo", "Email"), xx("Aplicación", "Application"), xx("Detalle", "Detail")]].concat(L.map(function (x) { return [x.name, x.title, x.church, x.city, x.state, x.phone, x.email, x.app_no, plain(det(x))]; }));
+              var csv = "\ufeff" + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\r\n");
+              var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "KAI-necesidades-" + ttl.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 400);
+            };
           }).catch(function (e) { box.innerHTML = '<p class="fb-hint ex-red">' + esc(errMsg(e)) + "</p>"; });
         };
       });
