@@ -171,7 +171,6 @@
         if ((g.pay === "pending" || g.pay === "claimed") && x.can_pay) payh += ' <button class="st-mini" data-pay="' + g.group + '" data-amt="' + g.total + '" data-nm="' + esc(g.by) + xx("\">Registrar pago</button>", "\">Record payment</button>");
         return (g.people || []).filter(shown).map(function (p) {
           var tp = g.walkin ? xx("<span class=\"pe-pill w\">Sin registro</span>", "<span class=\"pe-pill w\">Walk-in</span>") : p.board ? '<span class="pe-pill y">Board</span>' : p.member ? xx("<span class=\"pe-pill y\">Miembro</span>", "<span class=\"pe-pill y\">Member</span>") : xx("<span class=\"pe-pill s\">No miembro</span>", "<span class=\"pe-pill s\">Non-member</span>");
-          if (p.cred && !g.walkin) tp += '<small class="pe-cred">' + esc(p.cred) + "</small>";
           if (elig(g, p)) { var ia = invAt(g, p); tp += ia ? '<small class="pe-inv">' + xx("Invitación enviada ✓ ", "Invite sent ✓ ") + esc(new Date(ia).toLocaleDateString(xx("es-US", "en-US"), { day: "numeric", month: "short" })) + "</small>" : '<button class="st-mini pe-invb" data-inv="' + p.id + '">' + xx("Invitar a ser miembro", "Invite to join") + "</button>"; }
           var em = p.email || (p.seq === 1 ? g.email : "") || "", ph = KPH(p.phone || (p.seq === 1 ? g.phone : "") || "");
           var ct = em || ph ? '<span class="pe-ct"> · ' + (em ? '<a href="mailto:' + esc(em) + '">' + esc(em) + "</a>" : "") + (em && ph ? " · " : "") + (ph ? '<a href="tel:' + esc(ph.replace(/[^\d+]/g, "")) + '">' + esc(ph) + "</a>" : "") + "</span>" : "";
