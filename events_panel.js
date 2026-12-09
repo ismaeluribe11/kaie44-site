@@ -1053,7 +1053,7 @@
     var last = F.reduce(function (m, f) { return f.first && f.first > m ? f.first : m; }, start);
     var complete = F.length > 0 && pend === 0;
     var archived = e.fu_state === "closed" || (e.fu_state !== "open" && complete && now - last > 3 * 864e5);
-    var days = Math.floor((now - start) / 864e5);
+    var days = Math.round((Date.parse(parts(new Date(now).toISOString()).date) - Date.parse(parts(e.starts_at).date)) / 864e5);
     var status = complete ? "ok" : now < dl ? "in" : days > 30 ? "late30" : "late";
     return { e: e, F: F, start: start, dl: dl, pend: pend, done: done, tot: pend + done, apps: apps, complete: complete, last: last, archived: archived, status: status, days: days };
   }
