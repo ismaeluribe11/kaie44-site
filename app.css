@@ -1212,3 +1212,9 @@ select.vz-in{background-image:linear-gradient(45deg,transparent 50%,#7a8499 50%)
 .xi-sh .xf-shh{border-color:#c9a23a}
 #kapp .xi-bt button{font:600 13.5px var(--sans);padding:8px 12px}
 #kapp .xi-save .ka-btn{font:700 15.5px var(--sans);margin-top:0}
+
+/* Ventanas encima: se mueve la ventana, no la pantalla de atrás */
+html.ka-lock,html.ka-lock body{overflow:hidden;overscroll-behavior:none}
+.ka-sheet,.ka-qr,.cc-ok{overscroll-behavior:contain}
+.ka-sheet .bg{touch-action:none}
+.ka-sheet .pn{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}

@@ -2169,10 +2169,25 @@
     d.addEventListener("click", function (e) { if (e.target.dataset.x || e.target === d) d.remove(); });
   }
 
+  /* ---------- Ventanas encima: mientras hay una abierta, la pantalla de atrás no se mueve ---------- */
+  (function () {
+    var y = 0, locked = false, SEL = ".ka-sheet,.ka-qr,.cc-ok";
+    function sync() {
+      var open = !!document.querySelector(SEL);
+      if (open === locked) return; locked = open;
+      var b = document.body, h = document.documentElement;
+      if (open) { y = window.scrollY || 0; h.classList.add("ka-lock"); b.style.position = "fixed"; b.style.top = -y + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%"; }
+      else { h.classList.remove("ka-lock"); b.style.position = ""; b.style.top = ""; b.style.left = ""; b.style.right = ""; b.style.width = ""; window.scrollTo(0, y); }
+    }
+    window.KAI_SHEET_OPEN = function () { return locked; };
+    function start() { sync(); new MutationObserver(sync).observe(document.body, { childList: true }); }
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  })();
+
   /* ---------- Jalar hacia abajo para actualizar ---------- */
   (function () {
     var y0 = null, dy = 0, ind = null;
-    function on() { return document.body.classList.contains("is-app") && !document.body.classList.contains("is-appteam") && /^(home|inbox|team|events)$/.test(A.tab) && (A.st === "in" || A.st === "none"); }
+    function on() { return !(window.KAI_SHEET_OPEN && KAI_SHEET_OPEN()) && document.body.classList.contains("is-app") && !document.body.classList.contains("is-appteam") && /^(home|inbox|team|events)$/.test(A.tab) && (A.st === "in" || A.st === "none"); }
     window.addEventListener("touchstart", function (e) { if (!on() || window.scrollY > 0) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     window.addEventListener("touchmove", function (e) {
       if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0) return;
