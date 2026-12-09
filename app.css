@@ -1221,6 +1221,6 @@ html.ka-lock,html.ka-lock body{overflow:hidden;overscroll-behavior:none}
 
 /* Logo a color (ícono KAI + Kingdom Alliance International a un lado; completo al abrir) */
 .ka-hero .lw{height:36px;filter:none;opacity:1}
-.ka-splash img{width:78%;max-width:360px;filter:none}
+.ka-splash img{width:78%;max-width:360px;filter:none;animation:none}
 body.is-appteam .ka-appbar img{height:30px;filter:none;opacity:1}
 body.is-appteam .sx-bar{display:none!important}

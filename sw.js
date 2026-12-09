@@ -2,8 +2,8 @@
    - Red primero: el sitio siempre se ve en su versión más nueva; la copia guardada
      solo se usa si no hay internet (así la credencial abre sin señal).
    - Notificaciones (push) y el numerito sobre el ícono. */
-var CACHE = "kai-app-v4";
-var SHELL = ["/", "/app", "/index.html", "/app.js", "/app.css", "/members.js", "/images/logo.png", "/icon-192.png"];
+var CACHE = "kai-app-v5";
+var SHELL = ["/", "/app", "/index.html", "/app.js", "/app.css", "/members.js", "/images/logo.png", "/images/app-logo-full.png", "/images/app-logo-h.png", "/icon-192.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL).catch(function () {}); }).then(function () { return self.skipWaiting(); }));
