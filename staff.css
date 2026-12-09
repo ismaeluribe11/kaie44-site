@@ -858,3 +858,8 @@ button.fb-k.ex-kb.on{box-shadow:0 0 0 2px var(--navy) inset}
 .ex-ndb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}.ex-ndb b{font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#9A7520}
 .ex-xls{font-size:12.5px;padding:6px 12px}
 .sx-main .ex-xls{padding:7px 14px!important;border-radius:6px!important}
+/* Tarjeta seleccionada: azul marino como la pestaña activa, con flechita hacia la lista */
+button.fb-k.ex-kb.on{background:var(--navy);border-color:var(--navy);box-shadow:0 6px 18px rgba(11,31,75,.18);position:relative;overflow:visible}
+button.fb-k.ex-kb.on .fb-lb{color:#E3BF63}button.fb-k.ex-kb.on .fb-big{color:#fff!important}button.fb-k.ex-kb.on .fb-tr{color:#c9d3ea}
+button.fb-k.ex-kb.on:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--navy)}
+.ex-nr.on{background:var(--navy)}.ex-nr.on span,.ex-nr.on b,.ex-nr.on small{color:#fff!important}.ex-nr.on i{background:rgba(255,255,255,.25)}.ex-nr.on em{background:#E3BF63}
