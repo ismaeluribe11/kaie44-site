@@ -714,8 +714,8 @@
     var t = A.team || { st: "load" };
     var name = (A.me && A.me.name) || first(A.m);
     var hoy = t.st === "ok" ? hoyHTML() : "";
-    var h = hero({ cls: "team", eb: T("Equipo KAI", "KAI team"), title: (t.st === "ok" ? T("Hoy · ", "Today · ") : T("Hola, ", "Hello, ")) + esc(firstName(name)), sub: todayLong() + (t.st === "ok" ? " · " + T("Solo lo que le toca a usted", "Only what's yours") : ""),
-      extra: '<div class="kt-roles">' + A.roles.map(function (r) { return esc((ROLE_N[r] || [r, r])[L_() === "es" ? 0 : 1]); }).join(" · ") + "</div>" + (t.st === "ok" ? teamHeroExtra() : "") });
+    var h = hero({ cls: "team", eb: T("Equipo KAI", "KAI team"), title: (t.st === "ok" ? T("Hoy · ", "Today · ") : T("Hola, ", "Hello, ")) + esc(firstName(name)), sub: todayLong(),
+      extra: t.st === "ok" ? teamHeroExtra() : '<div class="kt-roles">' + A.roles.map(function (r) { return esc((ROLE_N[r] || [r, r])[L_() === "es" ? 0 : 1]); }).join(" · ") + "</div>" });
     if (t.st === "load") return h + '<div class="ka-load"><div class="ka-sp"></div></div>';
     if (t.st === "err") return h + '<div class="ka-card"><h3>' + T("No pudimos cargar el equipo", "We couldn't load the team") + '</h3><p>' + T("Revise su internet e intente de nuevo.", "Check your internet and try again.") + '</p><button class="ka-btn navy" data-a="tretry">' + T("Intentar de nuevo", "Try again") + "</button></div>";
     if (t.st === "enroll") return h + '<div class="ka-card kt-lock"><div class="ic">' + ti("lock") + "</div><h3>" + T("Active la verificación en dos pasos", "Turn on two-step verification") + "</h3><p>" +
@@ -1186,7 +1186,7 @@
     ].filter(Boolean);
     return '<div class="xp-panel"><div class="xp-ph"><b>' + T("Su panel", "Your panel") + "</b></div><div class=\"xp-grid\">" + G.map(function (g) {
       return '<a class="xp-t c-' + g[4] + '" href="' + g[0] + '"><span class="ic">' + xii(g[1]) + (g[3] ? '<i class="bd">' + g[3] + "</i>" : "") + "</span><b>" + g[2] + "</b>" + (xiWeb(g[0]) ? '<em class="w" title="' + T("Abre el panel web", "Opens the web panel") + '">↗</em>' : "") + "</a>";
-    }).join("") + "</div></div>";
+    }).join("") + "</div>" + (G.some(function (g) { return xiWeb(g[0]); }) ? '<p class="xp-note">↗ ' + T("Se abre en el panel web por ahora", "Opens in the web panel for now") + "</p>" : "") + "</div>";
   }
   /* Menú de Equipo en el mismo orden que el panel */
   function teamMenuHTML() {
