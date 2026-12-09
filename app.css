@@ -1278,3 +1278,26 @@ body.is-appteam .sx-bar{display:none!important}
 .xp-panel .xp-grid{display:flex;flex-wrap:wrap}
 .xp-panel .xp-t{flex:1 1 calc(33.333% - 8px);min-width:calc(33.333% - 8px);box-sizing:border-box}
 .xp-panel .xp-t .w{position:absolute;top:7px;left:9px;margin:0;font-size:12px;color:rgba(240,207,122,.7)}
+
+/* Versión sobria (ejecutiva): menos color, más aire */
+.xp-sum{gap:4px 14px;margin-top:12px}
+.xp-sum span{background:none;border:0;padding:0;border-radius:0;font:600 13px var(--sans);color:rgba(255,255,255,.88);gap:6px}
+.xp-sum i{width:6px;height:6px}
+.xp-sum .r i{box-shadow:none}
+.xp-qa{margin-top:14px;gap:10px}
+.xp-qa a{height:36px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,.22);font:600 12.5px var(--sans);-webkit-backdrop-filter:none;backdrop-filter:none}
+.xp-qa svg{width:15px;height:15px}
+.xp-panel{background:#fff;border:1px solid var(--kl);box-shadow:0 10px 26px rgba(11,31,75,.06);padding:14px 12px 12px;border-radius:20px}
+.xp-ph{margin:2px 6px 10px}
+.xp-ph b{font:600 17px var(--serif);color:#0b1f4b}
+.xp-ph span{font-size:10.5px;color:#9a7520}
+.xp-panel .xp-grid{gap:0}
+.xp-panel .xp-t{flex:1 1 33.333%;min-width:33.333%;background:none;border:0;border-radius:14px;padding:12px 4px 10px;gap:7px}
+.xp-panel .xp-t:active{background:#f6f3ec}
+.xp-panel .xp-t b{color:#0b1f4b;font:600 12px/1.2 var(--sans)}
+.xp-panel .xp-t .ic,.xp-panel .xp-t.c-n .ic,.xp-panel .xp-t.c-b .ic,.xp-panel .xp-t.c-g .ic,.xp-panel .xp-t.c-t .ic{width:44px;height:44px;border-radius:50%;background:#f1f3f8;box-shadow:none;border:1px solid #e3e7f0}
+.xp-panel .xp-t .ic svg,.xp-panel .xp-t.c-n .ic svg,.xp-panel .xp-t.c-g .ic svg{width:20px;height:20px;stroke:#0b1f4b;stroke-width:1.7}
+.xp-panel .xp-t.c-n .ic{background:#fbf5e4;border-color:#efe0b4}
+.xp-panel .xp-t.c-n .ic svg{stroke:#9a7520}
+.xp-panel .xp-t .bd{top:-4px;right:-6px;min-width:18px;height:18px;padding:0 5px;font:800 10.5px/18px var(--sans);box-shadow:0 0 0 2px #fff}
+.xp-panel .xp-t .w{top:8px;left:auto;right:12px;font-size:10px;color:#b6bdca}

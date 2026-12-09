@@ -1184,7 +1184,7 @@
       apE ? ["/staff/needs", "chart", T("Necesidades", "Needs"), 0, "t"] : null,
       ["/staff/events", "ev", T("Eventos", "Events"), 0, "g"]
     ].filter(Boolean);
-    return '<div class="xp-panel"><div class="xp-ph"><b>' + T("Su panel", "Your panel") + "</b><span>" + T("Toque una sección", "Tap a section") + '</span></div><div class="xp-grid">' + G.map(function (g) {
+    return '<div class="xp-panel"><div class="xp-ph"><b>' + T("Su panel", "Your panel") + "</b></div><div class="xp-grid">' + G.map(function (g) {
       return '<a class="xp-t c-' + g[4] + '" href="' + g[0] + '"><span class="ic">' + xii(g[1]) + (g[3] ? '<i class="bd">' + g[3] + "</i>" : "") + "</span><b>" + g[2] + "</b>" + (xiWeb(g[0]) ? '<em class="w" title="' + T("Abre el panel web", "Opens the web panel") + '">↗</em>' : "") + "</a>";
     }).join("") + "</div></div>";
   }
