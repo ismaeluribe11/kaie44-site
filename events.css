@@ -787,3 +787,13 @@ html.xr-open,html.xr-open body{overflow:hidden}
 .fb-st{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}
 .fb-r.g{grid-template-columns:1fr}
 }
+.fu-o.will_apply{background:#9A7520}.fu-o.sel{outline:3px solid #E3BF63;outline-offset:1px}
+.fu-s.w{background:#FAEEDA;color:#7a4a08}
+.fu-lat{margin-top:12px;padding:12px;border:1px solid #f0dfb4;background:#fdf8ec;border-radius:10px}
+.fu-lch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.fu-lch button{border:1.5px solid #D9B45A;background:#fff;border-radius:8px;padding:12px 4px;cursor:pointer;color:var(--navy);font:inherit;text-align:center}
+.fu-lch button b{display:block;font:700 15px var(--sans)}.fu-lch button small{font-size:12px;color:#6b7488}
+.fu-lch button.on{background:#D9B45A}.fu-lch button.on small{color:#412402}
+.fu-latgo{width:100%}
+.fb-later .fb-r{grid-template-columns:minmax(0,2.4fr) minmax(0,1.6fr) minmax(0,1.4fr) auto}
+.fu-lnk{background:none;border:0;padding:0;font:600 12px var(--sans);color:#1f5fbf;text-decoration:underline;cursor:pointer}
