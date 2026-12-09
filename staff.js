@@ -148,8 +148,8 @@
   // k = { l: etiqueta, v: número, c: color (g n r v m), s: línea, s2: línea en rojo, ring: %, href }
   function exK(L) {
     return '<div class="ex-k">' + L.map(function (k) {
-      var c = XC[k.c] || k.c || XC.n, tag = k.href ? "a" : "div", rg = k.ring !== undefined;
-      return "<" + tag + (k.href ? ' href="' + k.href + '"' : "") + ' class="fb-k' + (rg ? " fb-k1" : "") + '" style="border-top-color:' + c + '">' + (rg ? exRing(k.ring) + "<div>" : "") +
+      var c = XC[k.c] || k.c || XC.n, tag = k.href ? "a" : k.data ? "button" : "div", rg = k.ring !== undefined;
+      return "<" + tag + (k.href ? ' href="' + k.href + '"' : "") + (k.data ? ' type="button" ' + k.data : "") + ' class="fb-k' + (rg ? " fb-k1" : "") + (k.data ? " ex-kb" : "") + '" style="border-top-color:' + c + '">' + (rg ? exRing(k.ring) + "<div>" : "") +
         '<div class="fb-lb">' + esc(k.l) + "</div>" + (rg ? '<div class="ex-v">' + k.v + "</div>" : '<div class="fb-big" style="color:' + (k.vc ? XC[k.vc] : k.c === "g" ? "#9A7520" : c) + '">' + k.v + "</div>") +
         (k.s ? '<span class="fb-tr">' + k.s + "</span>" : "") + (k.s2 ? '<span class="fb-tr ex-red">' + k.s2 + "</span>" : "") + (rg ? "</div>" : "") + "</" + tag + ">";
     }).join("") + "</div>";
@@ -988,22 +988,47 @@
   function needs() {
     loading("needs", xx("Necesidades", "Needs"));
     return rpc("staff_needs").then(function (n) {
-      function bars(title, obj, labelFn, total) {
+      function bars(title, obj, labelFn, total, kind) {
         var k = Object.keys(obj || {}).sort(function (a, b) { return obj[b] - obj[a]; }); if (!k.length) return "";
         var mx = Math.max.apply(null, k.map(function (x) { return obj[x]; }));
-        return '<div class="fb-k ex-nb" style="border-top-color:' + (bars.i++ % 2 ? "#C9A23A" : "#0B1F4D") + '"><div class="fb-lb">' + title + "</div>" + k.map(function (x) { return '<div class="ex-nr"><span>' + esc(labelFn(x)) + '</span><i><em style="width:' + Math.round(obj[x] / mx * 100) + '%"></em></i><b>' + obj[x] + (total ? '<small> · ' + Math.round(obj[x] / total * 100) + "%</small>" : "") + "</b></div>"; }).join("") + "</div>";
+        return '<div class="fb-k ex-nb" style="border-top-color:' + (bars.i++ % 2 ? "#C9A23A" : "#0B1F4D") + '"><div class="fb-lb">' + title + "</div>" + k.map(function (x) { return '<button type="button" class="ex-nr" data-nk="' + kind + '" data-nv="' + esc(x) + '"><span>' + esc(labelFn(x)) + '</span><i><em style="width:' + Math.round(obj[x] / mx * 100) + '%"></em></i><b>' + obj[x] + (total ? '<small> · ' + Math.round(obj[x] / total * 100) + "%</small>" : "") + "</b></button>"; }).join("") + '<div class="ex-nd"></div></div>';
       }
       bars.i = 0;
       var fo = findF("B", "orient"), fw = findF("B", "ws_topics"), fs = findF("B", "season");
       var og = Object.keys(n.orient || {}).reduce(function (t, k) { return t + n.orient[k]; }, 0), pc = function (v) { return n.total ? Math.round(100 * v / n.total) + "%" : "—"; };
       put(hero("needs", xx("Panel del equipo", "Team panel"), xx("Necesidades de los pastores", "Pastors' needs"), exSub(xx("Lo que nos dicen los pastores en la Parte B de su aplicación", "What pastors tell us in Part B of their application"))) + body(
         exSec(xx("Indicadores", "Indicators")) + exK([
-          { l: xx("RESPONDIERON", "RESPONDED"), v: n.total, c: "n", s: xx("aplicaciones con la Parte B", "applications with Part B") },
-          { l: xx("QUIEREN UN TALLER", "WANT A WORKSHOP"), v: n.ws_yes, c: "g", s: pc(n.ws_yes) + xx(" · en su iglesia o región", " · at their church or region") },
-          { l: xx("INSTITUTO MORPHE", "INSTITUTO MORPHE"), v: n.morphe, c: "v", s: pc(n.morphe) + xx(" · pidieron que los contacten", " · asked to be contacted") },
-          { l: xx("ORIENTACIÓN", "GUIDANCE"), v: og, c: "n", s: xx("solicitudes legales, fiscales y más", "legal, tax and other requests") }
-        ]) + exSec(xx("Lo que más piden", "What they ask for most")) +
-        '<div class="st-ngrid">' + bars(xx("Lo que más les urge (top 3)", "What is most urgent (top 3)"), n.priorities, ben, n.total) + bars(xx("Recursos que buscan", "Resources they are looking for"), n.resources, function (x) { var fr = findF("B", "resources"); return fr ? opt(fr, x) : x; }) + bars(xx("Orientación que piden", "Guidance requested"), n.orient, function (x) { return fo ? opt(fo, x) : x; }) + bars(xx("Temas para talleres", "Workshop topics"), n.ws_topics, function (x) { return fw ? opt(fw, x) : x; }) + bars(xx("¿Cómo describen su temporada?", "How do they describe their season?"), n.season, function (x) { return fs ? opt(fs, x) : x; }) + "</div>"));
+          { l: xx("RESPONDIERON", "RESPONDED"), v: n.total, c: "n", data: 'data-nk="all"', s: xx("aplicaciones con la Parte B", "applications with Part B") },
+          { l: xx("QUIEREN UN TALLER", "WANT A WORKSHOP"), v: n.ws_yes, c: "g", data: 'data-nk="ws"', s: pc(n.ws_yes) + xx(" · en su iglesia o región", " · at their church or region") },
+          { l: xx("INSTITUTO MORPHE", "INSTITUTO MORPHE"), v: n.morphe, c: "v", data: 'data-nk="morphe"', s: pc(n.morphe) + xx(" · pidieron que los contacten", " · asked to be contacted") },
+          { l: xx("ORIENTACIÓN", "GUIDANCE"), v: og, c: "n", data: 'data-nk="orient"', s: xx("solicitudes legales, fiscales y más", "legal, tax and other requests") }
+        ]) + '<p class="ex-hint">' + xx("Toque un número o una barra para ver quién lo pidió.", "Tap a number or a bar to see who asked for it.") + '</p><div class="ex-nd" id="nd-top"></div>' + exSec(xx("Lo que más piden", "What they ask for most")) +
+        '<div class="st-ngrid">' + bars(xx("Lo que más les urge (top 3)", "What is most urgent (top 3)"), n.priorities, ben, n.total, "priorities") + bars(xx("Recursos que buscan", "Resources they are looking for"), n.resources, function (x) { var fr = findF("B", "resources"); return fr ? opt(fr, x) : x; }, 0, "resources") + bars(xx("Orientación que piden", "Guidance requested"), n.orient, function (x) { return fo ? opt(fo, x) : x; }, 0, "orient") + bars(xx("Temas para talleres", "Workshop topics"), n.ws_topics, function (x) { return fw ? opt(fw, x) : x; }, 0, "ws_topics") + bars(xx("¿Cómo describen su temporada?", "How do they describe their season?"), n.season, function (x) { return fs ? opt(fs, x) : x; }, 0, "season") + "</div>"));
+      var lab = { priorities: ben, resources: function (x) { var fr = findF("B", "resources"); return fr ? opt(fr, x) : x; }, orient: function (x) { return fo ? opt(fo, x) : x; }, ws_topics: function (x) { return fw ? opt(fw, x) : x; } };
+      $$("[data-nk]", ROOT).forEach(function (b) {
+        b.onclick = function () {
+          var k = b.dataset.nk, v = b.dataset.nv || null, box = b.closest(".ex-nb") ? $(".ex-nd", b.closest(".ex-nb")) : $("#nd-top", ROOT);
+          if (b.classList.contains("on")) { b.classList.remove("on"); box.innerHTML = ""; return; }
+          $$("[data-nk].on", ROOT).forEach(function (z) { z.classList.remove("on"); }); $$(".ex-nd", ROOT).forEach(function (z) { z.innerHTML = ""; });
+          b.classList.add("on"); box.innerHTML = '<p class="fb-hint">' + xx("Cargando…", "Loading…") + "</p>";
+          rpc("staff_needs_people", { p_kind: k, p_val: v }).then(function (L) {
+            if (!b.classList.contains("on")) return;
+            var det = function (x) {
+              if (k === "ws") return x.ws === "y" ? xx("Sí", "Yes") : xx("Tal vez", "Maybe");
+              if (k === "orient") return (x.orient || []).map(function (o) { return esc(lab.orient(o)); }).join(", ");
+              if (k === "priorities" || k === "all") return (x.priorities || []).map(function (o) { return esc(ben(o)); }).join(", ");
+              if (k === "ws_topics") return (x.ws_topics || []).map(function (o) { return esc(lab.ws_topics(o)); }).join(", ");
+              return "";
+            };
+            var hd = { ws: xx("¿TALLER?", "WORKSHOP?"), orient: xx("ORIENTACIÓN QUE PIDE", "GUIDANCE REQUESTED"), priorities: xx("SUS PRIORIDADES", "THEIR PRIORITIES"), all: xx("SUS PRIORIDADES", "THEIR PRIORITIES"), ws_topics: xx("TEMAS", "TOPICS") }[k] || "";
+            box.innerHTML = '<div class="fb-tb ex-nl"><div class="fb-h"><b>' + xx("PASTOR", "PASTOR") + " · " + L.length + "</b><b>" + xx("TELÉFONO Y CORREO", "PHONE AND EMAIL") + "</b><b>" + hd + "</b></div>" +
+              (L.length ? L.map(function (x) {
+                var ph = x.phone || "", loc = [x.church, [x.city, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+                return '<div class="fb-r"><div><a class="fb-nm" href="#/staff/' + (x.member_kid ? "member/" + x.member_kid : "app/" + x.id) + '">' + esc(x.name) + '</a><div class="fb-sub">' + esc([x.title, loc].filter(Boolean).join(" · ")) + " · " + esc(x.app_no) + '</div></div><div class="fb-sub">' + (ph ? '<a href="tel:' + esc(ph.replace(/[^\d+]/g, "")) + '">' + esc(ph) + "</a><br>" : "") + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a>" : "") + '</div><div class="fb-sub">' + det(x) + "</div></div>";
+              }).join("") : '<p class="fb-empty">' + xx("Nadie todavía.", "No one yet.") + "</p>") + "</div>";
+          }).catch(function (e) { box.innerHTML = '<p class="fb-hint ex-red">' + esc(errMsg(e)) + "</p>"; });
+        };
+      });
     });
   }
 
