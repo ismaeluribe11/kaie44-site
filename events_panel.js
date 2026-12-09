@@ -45,9 +45,11 @@
     f = f || "next";
     K.loading("events", xx("Eventos", "Events"));
     K.rpc("ev_staff_list").then(function (L) {
-      var now = Date.now(), up = L.filter(function (e) { return e.status !== "draft" && new Date(e.starts_at).getTime() > now - 6 * 3600e3; }).reverse(),
-          past = L.filter(function (e) { return e.status !== "draft" && new Date(e.starts_at).getTime() <= now - 6 * 3600e3; }),
-          drafts = L.filter(function (e) { return e.status === "draft"; });
+      var now = Date.now(), live = function (e) { return e.status !== "draft" && e.status !== "cancelled"; },
+          up = L.filter(function (e) { return live(e) && new Date(e.starts_at).getTime() > now - 6 * 3600e3; }).reverse(),
+          past = L.filter(function (e) { return live(e) && new Date(e.starts_at).getTime() <= now - 6 * 3600e3; }),
+          drafts = L.filter(function (e) { return e.status === "draft"; }),
+          canc = L.filter(function (e) { return e.status === "cancelled"; });
       var nxt = up[0], reg = up.reduce(function (a, e) { return a + e.people; }, 0), gst = up.reduce(function (a, e) { return a + e.guests; }, 0);
       var pa = past.filter(function (e) { return e.people; }), avg = pa.length ? Math.round(pa.reduce(function (a, e) { return a + 100 * e.arrived / e.people; }, 0) / pa.length) : null;
       var fill = up.filter(function (e) { return e.capacity; }), cap = fill.reduce(function (a, e) { return a + e.capacity; }, 0), fp = fill.length ? Math.round(100 * fill.reduce(function (a, e) { return a + e.people; }, 0) / cap) : null;
@@ -58,7 +60,7 @@
         { l: xx("INVITADOS", "GUESTS"), v: gst, c: "n", s: xx("no son miembros · posibles aplicaciones", "not members · potential applicants") },
         { l: xx("ASISTENCIA PROMEDIO", "AVERAGE ATTENDANCE"), ring: avg, v: xx("de los registrados llegan", "of registrants show up"), s: xx("en ", "across ") + pa.length + xx(" eventos pasados", " past events") }
       ]);
-      var show = f === "past" ? past : f === "draft" ? drafts : up, html = "", seen = {};
+      var show = f === "past" ? past : f === "draft" ? drafts : f === "cancelled" ? canc : up, html = "", seen = {};
       function row(e) {
         var team = (e.team || []).slice(0, 4).map(function (n) { return "<span title=\"" + esc(n) + "\">" + esc(initials(n)) + "</span>"; }).join("") + ((e.team || []).length > 4 ? "<span>+" + (e.team.length - 4) + "</span>" : "");
         var isPast = new Date(e.starts_at).getTime() <= now - 6 * 3600e3, g = isPast || e.status === "cancelled";
@@ -78,9 +80,9 @@
       var can = K.has("admin", "president", "membership");
       var hd = '<div class="fb-h ex-er"><b>' + xx("EVENTO", "EVENT") + "</b><b>" + (f === "past" ? xx("ASISTENCIA", "ATTENDANCE") : xx("REGISTRO", "REGISTRATION")) + '</b><b class="c">' + xx("INVITADOS", "GUESTS") + "</b><b>" + xx("EQUIPO", "TEAM") + "</b><b>" + xx("ESTADO", "STATUS") + "</b></div>";
       K.put(K.hero("events", xx("Panel del equipo", "Team panel"), xx("Eventos", "Events"), K.exSub(xx("Cenas, talleres y reuniones de KAI", "KAI dinners, workshops and gatherings"))) + K.body(kpi + K.exSec(xx("Eventos", "Events")) +
-        '<div class="ex-bar">' + K.exTabs([["next", xx("Próximos", "Upcoming"), up.length], ["past", xx("Pasados", "Past"), past.length], ["draft", xx("Borradores", "Drafts"), drafts.length]].map(function (x) { return { k: x[0], l: x[1], n: x[2], href: "#/staff/events/" + x[0] }; }), f) +
+        '<div class="ex-bar">' + K.exTabs([["next", xx("Próximos", "Upcoming"), up.length], ["past", xx("Pasados", "Past"), past.length], ["draft", xx("Borradores", "Drafts"), drafts.length], ["cancelled", xx("Cancelados", "Cancelled"), canc.length]].map(function (x) { return { k: x[0], l: x[1], n: x[2], href: "#/staff/events/" + x[0] }; }), f) +
         (can ? xx("<a class=\"iv-btn\" href=\"#/staff/event/new\">+ Nuevo evento</a>", "<a class=\"iv-btn\" href=\"#/staff/event/new\">+ New event</a>") : "") + "</div>" +
-        '<div class="fb-tb ex-t">' + hd + (html || '<p class="fb-empty">' + (f === "draft" ? xx("No hay borradores.", "No drafts.") : f === "past" ? xx("Todavía no hay eventos pasados.", "No past events yet.") : xx("No hay eventos próximos.", "No upcoming events.") + (can ? xx(" <a href=\"#/staff/event/new\">Crear un evento</a>", " <a href=\"#/staff/event/new\">Create an event</a>") : "")) + "</p>") + "</div>"));
+        '<div class="fb-tb ex-t">' + hd + (html || '<p class="fb-empty">' + (f === "draft" ? xx("No hay borradores.", "No drafts.") : f === "cancelled" ? xx("No hay eventos cancelados.", "No cancelled events.") : f === "past" ? xx("Todavía no hay eventos pasados.", "No past events yet.") : xx("No hay eventos próximos.", "No upcoming events.") + (can ? xx(" <a href=\"#/staff/event/new\">Crear un evento</a>", " <a href=\"#/staff/event/new\">Create an event</a>") : "")) + "</p>") + "</div>"));
     }).catch(function (e) { K.put(K.hero0(xx("No pudimos cargar los eventos", "We couldn't load the events"), esc(K.errMsg(e)))); });
   }
 
