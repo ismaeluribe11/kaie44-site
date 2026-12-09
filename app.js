@@ -797,8 +797,8 @@
     paid: ["Ya aplicaron y pagaron", "Applied and paid", "Solo una llamada de bienvenida.", "Just a welcome call."],
     noshow: ["Se registraron y no llegaron", "Registered, did not attend", "Dígales que les extrañamos e invíteles al próximo evento.", "Tell them we missed them; invite them to the next event."]
   };
-  var XF_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["Más adelante", "Later", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"], noanswer: ["No contestó", "No answer", "n"] };
-  var XF_OUT = [["interested", "Interesado", "Interested"], ["later", "Más adelante", "Later"], ["declined", "No le interesa", "Not interested"], ["noanswer", "No contestó", "No answer"]];
+  var XF_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["Ahora no, después", "Not now, later", "l"], will_apply: ["Va a aplicar", "Will apply", "w"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"], noanswer: ["No contestó", "No answer", "n"] };
+  var XF_OUT = [["interested", "Interesado", "Interested"], ["will_apply", "Va a llenar la aplicación", "Will fill out the application"], ["later", "Ahora no, después", "Not now, later"], ["declined", "No le interesa", "Not interested"], ["noanswer", "No contestó / dejé mensaje", "No answer / left message"]];
   var XF_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
   var XFI = {
     call: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
@@ -810,6 +810,7 @@
     box: '<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'
   };
   function xfi(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + XFI[k] + "</svg>"; }
+  function xfPlus(d, m) { var x = new Date(); if (m) x.setMonth(x.getMonth() + m); if (d) x.setDate(x.getDate() + d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }
   function xfToday() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function xfD(iso, o) { try { return new Date(iso).toLocaleString(L_() === "es" ? "es-MX" : "en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); } catch (e) { return ""; } }
   function xfDay(iso) { return xfD(iso, { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/(\d+)\/(\d+)\/(\d+)/, L_() === "es" ? "$3-$2-$1" : "$3-$1-$2"); }
@@ -828,7 +829,7 @@
   function xfFirst(i) { var t = null; (i.notes || []).forEach(function (n) { if (n.kind !== "assign" && n.status !== "noanswer") { var d = new Date(n.at).getTime(); if (t === null || d < t) t = d; } }); return t; }
   function xfEv(e) {
     var start = new Date(e.starts_at).getTime(), dl = start + 48 * 3600e3, now = Date.now();
-    var F = (e.list || []).map(function (i) { return { i: i, st: xfStage(i), first: xfFirst(i), owner: i.owner, need: i.cat !== "paid", apps: !!(i.apps && i.apps.length), paid: i.cat === "paid", intr: i.status === "interested" || !!(i.apps && i.apps.length) }; });
+    var F = (e.list || []).map(function (i) { return { i: i, st: xfStage(i), first: xfFirst(i), owner: i.owner, need: i.cat !== "paid", apps: !!(i.apps && i.apps.length), paid: i.cat === "paid", intr: i.status === "interested" || i.status === "will_apply" || !!(i.apps && i.apps.length) }; });
     var c = function (f) { return F.filter(f).length; };
     var pend = c(function (f) { return f.st === "pend"; }), done = c(function (f) { return f.st === "done"; }), apps = c(function (f) { return f.apps; });
     var last = F.reduce(function (m, f) { return f.first && f.first > m ? f.first : m; }, start);
@@ -846,7 +847,7 @@
     return { n: F.length, meas: meas.length, ontime: ontime.length, rate: meas.length ? Math.round(100 * ontime.length / meas.length) : null,
       avg: cont ? Math.round(firsts.reduce(function (s, o) { return s + (o.f.first - o.x.start); }, 0) / cont / 3600e3) : null,
       cont: cont, capp: capp, cpaid: firsts.filter(function (o) { return o.f.paid; }).length, conv: cont ? Math.round(100 * capp / cont) : null,
-      intr: F.filter(function (o) { return o.f.intr; }).length, apps: F.filter(function (o) { return o.f.apps; }).length, paid: F.filter(function (o) { return o.f.paid; }).length, cp: cp };
+      intr: F.filter(function (o) { return o.f.intr; }).length, will: F.filter(function (o) { return o.f.i.status === "will_apply" || o.f.apps; }).length, apps: F.filter(function (o) { return o.f.apps; }).length, paid: F.filter(function (o) { return o.f.paid; }).length, cp: cp };
   }
   function xfRange(p) {
     var d = new Date(), y = d.getFullYear(), m = d.getMonth(), now = Date.now();
@@ -885,7 +886,7 @@
     var tries = (i.notes || []).filter(function (n) { return n.status === "noanswer"; }).length, cb = i.callback_on ? String(i.callback_on).slice(0, 10) : "";
     var meta = [];
     if (st !== "pend") meta.push('<b class="s-' + s[2] + '">' + T(s[0], s[1]) + "</b>");
-    if (cb) meta.push(cb <= xfToday() ? '<b class="s-n">' + T("Volver a llamar hoy", "Call back today") + "</b>" : T("Volver a llamar el ", "Call back ") + esc(xfD(cb + "T12:00:00", { day: "numeric", month: "short" })));
+    if (cb) meta.push(cb <= xfToday() ? '<b class="s-n">' + (i.status === "will_apply" && !(i.apps || []).length ? T("Prometió aplicar · darle seguimiento", "Promised to apply · follow up") : T("Volver a llamar hoy", "Call back today")) + "</b>" : T("Volver a llamar el ", "Call back ") + esc(xfD(cb + "T12:00:00", { day: "numeric", month: "short" })));
     else if (tries && st === "pend") meta.push('<b class="s-n">' + tries + T(tries === 1 ? " intento sin respuesta" : " intentos sin respuesta", tries === 1 ? " try, no answer" : " tries, no answer") + "</b>");
     if (!showEv && A.fuF !== "mine" && i.cat !== "paid") meta.push(i.owner ? T("Le toca a ", "Assigned to ") + esc(XF_CP.filter(function (c) { return c.k === i.owner; }).map(function (c) { return c.s; })[0] || "") : '<b class="s-n">' + T("Sin asignar", "Unassigned") + "</b>");
     return '<div class="xf-c c-' + i.cat + '" data-xk="' + esc(i.key) + '" data-xe="' + esc(e.id) + '"><button class="xf-h" data-xopen="1"><span class="tx"><b>' + esc(names) + "</b><small>" + esc([i.church, String(i.city || "").replace(/,\s*[A-Z]{2}$/, "")].filter(Boolean).join(" · ")) + "</small>" + (meta.length ? "<em>" + meta.join(" · ") + "</em>" : "") + '</span><span class="ch">' + ti("chev") + "</span></button>" +
@@ -919,6 +920,8 @@
         h += '<a class="xf-evh" href="/app/team/seguimiento/' + x.e.id + '">' + xfCal(x.e.starts_at) + '<span class="tx"><b>' + esc(nm.n) + "</b><small>" + esc([nm.rest, xfCity(x.e)].filter(Boolean).join(" · ")) + ' · <span class="' + (late ? "r" : "y") + '">' + (late ? T("atrasado", "overdue") : T("faltan " + hrs + " h", hrs + " h left")) + '</span></small></span><span class="ch">' + ti("chev") + "</span></a>";
         h += '<div class="xf-list">' + g.L.map(function (i) { return xfCard(x, i, true); }).join("") + "</div>";
       });
+      var LT = D.filter(function (o) { return o.i.callback_on && String(o.i.callback_on).slice(0, 10) > xfToday(); }).sort(function (a, b) { return String(a.i.callback_on).localeCompare(String(b.i.callback_on)); });
+      if (LT.length) h += '<div class="xf-sec"><i style="background:#c9a23a"></i>' + T("Llamar más adelante · ", "Call later · ") + LT.length + '</div><div class="xf-list">' + LT.map(function (o) { return xfCard(o.x, o.i, true); }).join("") + "</div>";
       if (D.length) h += '<details class="xf-dn"><summary>' + T("Ya contactados · ", "Contacted · ") + D.length + '<em>▾</em></summary><div class="xf-list">' + D.map(function (o) { return xfCard(o.x, o.i, true); }).join("") + "</div></details>";
       return h;
     }
@@ -949,7 +952,7 @@
       '<div class="k"><small>' + T("ATRASADOS", "OVERDUE") + '</small><b class="big r">' + lateN + '</b><small class="tr">' + T("sin llamar después de 48 h", "not called after 48 h") + "</small></div>" +
       '<div class="k"><small>' + T("DE LLAMADA A APLICACIÓN", "CALL TO APPLICATION") + '</small><b class="big g">' + (S2.conv == null ? "—" : S2.conv + "%") + '</b><small class="tr">' + S2.capp + T(" de ", " of ") + S2.cont + T(" aplicaron", " applied") + "</small></div></div>";
     var fmax = Math.max(1, S2.n);
-    h += '<div class="ka-card xf-fun"><small class="lb">' + T("DEL EVENTO A LA MEMBRESÍA", "FROM EVENT TO MEMBERSHIP") + "</small>" + [[T("Por llamar", "To call"), S2.n, "#0b1f4b"], [T("Contactados", "Contacted"), S2.cont, "#0b1f4b"], [T("Interesados", "Interested"), S2.intr, "#2e4a86"], [T("Aplicaron", "Applied"), S2.apps, "#c9a23a"], [T("Pagaron", "Paid"), S2.paid, "#1f9d5c"]].map(function (f) { return '<div class="r"><span>' + f[0] + '</span><i><em style="width:' + Math.max(2, Math.round(100 * f[1] / fmax)) + "%;background:" + f[2] + '"></em></i><b>' + f[1] + "</b></div>"; }).join("") + "</div>";
+    h += '<div class="ka-card xf-fun"><small class="lb">' + T("DEL EVENTO A LA MEMBRESÍA", "FROM EVENT TO MEMBERSHIP") + "</small>" + [[T("Por llamar", "To call"), S2.n, "#0b1f4b"], [T("Contactados", "Contacted"), S2.cont, "#0b1f4b"], [T("Interesados", "Interested"), S2.intr, "#2e4a86"], [T("Van a aplicar", "Will apply"), S2.will, "#2e4a86"], [T("Aplicaron", "Applied"), S2.apps, "#c9a23a"], [T("Pagaron", "Paid"), S2.paid, "#1f9d5c"]].map(function (f) { return '<div class="r"><span>' + f[0] + '</span><i><em style="width:' + Math.max(2, Math.round(100 * f[1] / fmax)) + "%;background:" + f[2] + '"></em></i><b>' + f[1] + "</b></div>"; }).join("") + "</div>";
     h += '<div class="ka-card xf-fun"><small class="lb">' + T("LLAMADOS EN 48 HORAS POR MATRIMONIO", "CALLED IN 48 HOURS BY COUPLE") + "</small>" + XF_CP.map(function (c) { var v = S2.cp[c.k], pc = v.t ? Math.round(100 * v.ok / v.t) : null; return '<div class="r"><span>' + esc(c.s) + '</span><i class="goal"><em style="width:' + (pc || 0) + "%;background:" + (pc == null ? "transparent" : pc >= 90 ? "#1f9d5c" : pc >= 60 ? "#c9a23a" : "#c0392b") + '"></em></i><b>' + (pc == null ? "—" : pc + "%") + "</b></div>"; }).join("") + '<small class="tr">' + T("La rayita es la meta de 90%", "The mark is the 90% goal") + "</small></div>";
     return h;
   }
@@ -998,7 +1001,8 @@
       '<label class="xf-cbl">' + xfi("cal") + "<span>" + T("Volver a llamar el (opcional)", "Call back on (optional)") + '</span><input type="date" id="xf-cb" min="' + xfToday() + '"></label>' +
       '<label class="xf-ndl"><input type="checkbox" id="xf-nd"> ' + T("Compartió una petición de oración o una necesidad", "They shared a prayer request or a need") + "</label>" +
       '<div id="xf-ndb" hidden><div class="xf-chipsel sm" id="xf-ndk"><button type="button" data-v="prayer" aria-pressed="true">' + T("Petición de oración", "Prayer request") + '</button><button type="button" data-v="care" aria-pressed="false">' + T("Necesidad (confidencial)", "Need (confidential)") + '</button></div><textarea id="xf-ndt" class="xf-in" rows="2" placeholder="' + T("Se manda a Concierge para que el equipo le dé seguimiento.", "It goes to Concierge so the team can follow up.") + '"></textarea></div>' +
-      '<small class="xf-lb">' + T("Resultado · toque uno para guardar", "Outcome · tap one to save") + '</small><div class="xf-out">' + XF_OUT.map(function (o) { return '<button type="button" class="o-' + o[0] + '" data-st="' + o[0] + '">' + T(o[1], o[2]) + "</button>"; }).join("") + '</div><button type="button" class="xf-only" data-st="">' + T("Solo guardar el comentario", "Just save the note") + "</button>" +
+      '<small class="xf-lb">' + T("Resultado · toque uno para guardar", "Outcome · tap one to save") + '</small><div class="xf-out">' + XF_OUT.map(function (o) { return '<button type="button" class="o-' + o[0] + '" data-st="' + o[0] + '">' + T(o[1], o[2]) + "</button>"; }).join("") + '</div><div id="xf-lat" hidden><small class="xf-lb">' + T("¿Cuándo le volvemos a llamar?", "When should we call again?") + '</small><div class="xf-lch">' + [1, 2, 3].map(function (n) { var dd = xfPlus(0, n); return '<button type="button" data-cb="' + dd + '" aria-pressed="' + (n === 1) + '"><b>' + n + T(n === 1 ? " mes" : " meses", n === 1 ? " month" : " months") + "</b><small>" + esc(xfD(dd + "T12:00:00", { day: "numeric", month: "short" })) + '</small></button>'; }).join("") + '<button type="button" data-cb="other" aria-pressed="false"><b>' + T("Otra", "Other") + "</b><small>" + T("fecha", "date") + '</small></button></div><button type="button" class="ka-btn gold wide" id="xf-latgo">' + T("Guardar", "Save") + '</button></div><button type="button" class="xf-only" data-st="">' + T("Solo guardar el comentario", "Just save the note") + "</button>" +
+      (!(i.apps || []).length && i.cat !== "noshow" ? '<details class="xf-lk"><summary>' + T("¿Ya aplicó con otro correo?", "Applied with another email?") + '</summary><p>' + T("Escriba su número de aplicación (por ejemplo 2026-0021). Así cuenta como «Aplicaron».", "Enter their application number (for example 2026-0021). Then it counts as “Applied”.") + '</p><div class="xf-2"><input id="xf-lkno" class="xf-in" inputmode="numeric" placeholder="2026-0021"><button type="button" class="ka-btn navy" id="xf-lkgo">' + T("Ligar", "Link") + "</button></div></details>" : "") +
       '<div class="xf-ow"><small class="xf-lb">' + T("Le toca a", "Assigned to") + '</small><select id="xf-own"><option value="">' + T("Sin asignar", "Unassigned") + "</option>" + XF_CP.map(function (c) { return '<option value="' + c.k + '"' + (i.owner === c.k ? " selected" : "") + ">" + esc(T(c.n, c.en)) + "</option>"; }).join("") + '</select><div id="xf-owc" hidden></div></div>') +
       (hist ? '<small class="xf-lb">' + T("Historial", "History") + '</small><ul class="xf-hi">' + hist + "</ul>" : "") + "</div>";
     document.body.appendChild(d);
@@ -1018,14 +1022,28 @@
     };
     d.addEventListener("click", function (ev) {
       if (ev.target.closest("[data-x]")) { xfClose(); return; }
+      var lc = ev.target.closest("[data-cb]");
+      if (lc) { d.querySelectorAll("[data-cb]").forEach(function (z) { z.setAttribute("aria-pressed", String(z === lc)); }); if (lc.dataset.cb === "other") { var di = $("xf-cb"); di.focus(); try { di.showPicker(); } catch (z) {} } return; }
+      if (ev.target.closest("#xf-latgo")) { var on = d.querySelector("[data-cb][aria-pressed=true]"), v = on && on.dataset.cb === "other" ? $("xf-cb").value : on && on.dataset.cb; if (!v) { xfToast(T("Escoja la fecha en «Volver a llamar el».", "Pick the date in “Call back on”."), 1); $("xf-cb").focus(); return; } var lb = d.querySelector(".o-later"); lb.dataset.go = 1; lb.dataset.cbv = v; lb.click(); return; }
+      if (ev.target.closest("#xf-lkgo")) {
+        var no = ($("xf-lkno").value || "").trim(), gb = ev.target.closest("#xf-lkgo");
+        if (!/^\d{4}-\d{3,4}$/.test(no)) { xfToast(T("Escriba el número como 2026-0021.", "Enter the number like 2026-0021."), 1); return; }
+        gb.disabled = true;
+        sb().rpc("staff_followup_link", { p_event: e.id, p_key: i.key, p_app_no: no }).then(function (r) { if (r.error) throw r.error; xfToast(T("Ligada: ", "Linked: ") + ((r.data && r.data.app_no) || no) + (r.data && r.data.name ? " · " + r.data.name : "")); xfClose(); xfLoad(true); })
+          .catch(function (er) { gb.disabled = false; xfToast(/not_found/.test(String(er && er.message)) ? T("No encontramos esa aplicación.", "We couldn't find that application.") : T("No se pudo ligar. Intente de nuevo.", "Couldn't link. Try again."), 1); });
+        return;
+      }
       var bt = ev.target.closest("[data-st]"); if (!bt || !d.contains(bt)) return;
+      if (bt.dataset.st === "later" && !bt.dataset.go) { $("xf-lat").hidden = false; d.querySelectorAll(".xf-out button").forEach(function (z) { z.classList.toggle("sel", z === bt); }); $("xf-lat").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       var txt = ($("xf-note").value || "").trim(), res = bt.dataset.st || null, cb = $("xf-cb").value || null, ndt = nd && nd.checked ? ($("xf-ndt").value || "").trim() : "";
+      if (res === "later" && bt.dataset.cbv) cb = bt.dataset.cbv;
+      if (res === "will_apply" && !cb) cb = xfPlus(7);
       if (!txt && !res) { xfToast(T("Escriba un comentario o toque un resultado.", "Write a note or tap an outcome."), 1); $("xf-note").focus(); return; }
       if (nd && nd.checked && ndt.length < 5) { xfToast(T("Escriba la petición o necesidad que compartió.", "Write the request or need they shared."), 1); $("xf-ndt").focus(); return; }
       d.querySelectorAll("[data-st]").forEach(function (z) { z.disabled = true; }); bt.classList.add("busy");
       (ndt ? sb().rpc("staff_followup_need", { p_event: e.id, p_key: i.key, p_kind: ndk, p_body: ndt }).then(function (r) { if (r.error) throw r.error; }) : Promise.resolve())
         .then(function () { return sb().rpc("staff_followup_note", { p_event: e.id, p_key: i.key, p_kind: kind, p_note: txt || null, p_status: res, p_callback: cb }); })
-        .then(function (r) { if (r.error) throw r.error; xfToast(res === "noanswer" ? T("Anotado. Sigue en «Por contactar».", "Saved. It stays in “To contact”.") : ndt ? T("Guardado y enviado a Concierge", "Saved and sent to Concierge") : T("Guardado · pasó a «Contactados»", "Saved · moved to “Contacted”")); xfClose(); xfLoad(true); })
+        .then(function (r) { if (r.error) throw r.error; xfToast(res === "noanswer" ? T("Anotado. Sigue en «Por contactar».", "Saved. It stays in “To contact”.") : res === "will_apply" ? T("Guardado · le recordamos en 7 días", "Saved · we'll remind you in 7 days") : res === "later" ? T("Guardado · regresa el ", "Saved · back on ") + xfD(cb + "T12:00:00", { day: "numeric", month: "short" }) : ndt ? T("Guardado y enviado a Concierge", "Saved and sent to Concierge") : T("Guardado · pasó a «Contactados»", "Saved · moved to “Contacted”")); xfClose(); xfLoad(true); })
         .catch(function () { d.querySelectorAll("[data-st]").forEach(function (z) { z.disabled = false; }); bt.classList.remove("busy"); xfToast(T("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), 1); });
     });
   }
