@@ -713,8 +713,9 @@
   function teamHTML() {
     var t = A.team || { st: "load" };
     var name = (A.me && A.me.name) || first(A.m);
+    var hoy = t.st === "ok" ? hoyHTML() : "";
     var h = hero({ cls: "team", eb: T("Equipo KAI", "KAI team"), title: (t.st === "ok" ? T("Hoy · ", "Today · ") : T("Hola, ", "Hello, ")) + esc(firstName(name)), sub: todayLong() + (t.st === "ok" ? " · " + T("Solo lo que le toca a usted", "Only what's yours") : ""),
-      extra: '<div class="kt-roles">' + A.roles.map(function (r) { return esc((ROLE_N[r] || [r, r])[L_() === "es" ? 0 : 1]); }).join(" · ") + "</div>" });
+      extra: '<div class="kt-roles">' + A.roles.map(function (r) { return esc((ROLE_N[r] || [r, r])[L_() === "es" ? 0 : 1]); }).join(" · ") + "</div>" + (t.st === "ok" ? teamHeroExtra() : "") });
     if (t.st === "load") return h + '<div class="ka-load"><div class="ka-sp"></div></div>';
     if (t.st === "err") return h + '<div class="ka-card"><h3>' + T("No pudimos cargar el equipo", "We couldn't load the team") + '</h3><p>' + T("Revise su internet e intente de nuevo.", "Check your internet and try again.") + '</p><button class="ka-btn navy" data-a="tretry">' + T("Intentar de nuevo", "Try again") + "</button></div>";
     if (t.st === "enroll") return h + '<div class="ka-card kt-lock"><div class="ic">' + ti("lock") + "</div><h3>" + T("Active la verificación en dos pasos", "Turn on two-step verification") + "</h3><p>" +
@@ -723,7 +724,7 @@
       T("Abra su app de códigos (Google Authenticator u otra) y escriba el código de 6 dígitos de KAI.", "Open your authenticator app (Google Authenticator or another) and enter KAI's 6-digit code.") +
       '</p><form id="kt-mfa" novalidate><input class="kt-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="' + T("Código", "Code") + '"><button class="ka-btn gold wide" type="submit">' + T("Verificar", "Verify") + '</button><p class="ka-msg" id="kt-mm" role="status"></p></form></div>';
 
-    h += '<div class="xh">' + hoyHTML() + "</div>" + teamMenuHTML() + sentHTML();
+    h += teamGridHTML() + '<div class="xh">' + hoy + "</div>" + sentHTML();
     return h;
   }
   function taskT(t) {
@@ -1154,9 +1155,38 @@
     var TK = o.my_tasks || [], pr = TK.filter(function (x) { return /^Imprimir y enviar la credencial /.test(x.title); }), other = TK.filter(function (x) { return pr.indexOf(x) < 0; });
     var tasks = (pr.length ? row("cred", pr.length + T(pr.length === 1 ? " credencial por imprimir y enviar" : " credenciales por imprimir y enviar", pr.length === 1 ? " credential to print and mail" : " credentials to print and mail"), esc(pr.map(function (x) { return x.title.split(" ").pop(); }).join(", ")) + " · " + T("la más vieja: ", "oldest: ") + esc(ago(pr.reduce(function (a, b) { return a.created_at < b.created_at ? a : b; }).created_at).toLowerCase()), "/staff/members/print", T("Lista", "List")) : "") +
       other.map(function (x) { var href = x.application_id ? "/staff/app/" + x.application_id : x.member_kid ? "/staff/member/" + x.member_kid : ""; return '<div class="xh-r kt-task"><span class="ic">' + xii("doc") + '</span><a class="tx" ' + (href ? 'href="' + esc(href) + '"' : "") + "><b>" + esc(taskT(x.title)) + "</b><small>" + esc(ago(x.created_at)) + (href ? ' · ' + T("panel web", "web panel") + " ↗" : "") + '</small></a><button class="xh-ok" data-a="tdone" data-id="' + x.id + '">' + T("Hecho", "Done") + "</button></div>"; }).join("");
+    A.hoyN = { u: urg.length, i: info.length, w: wk.length, t: TK.length };
     var sec = function (t, h, cls) { return h ? '<h2 class="xh-h' + (cls ? " " + cls : "") + '">' + t + '</h2><div class="xh-box">' + h + "</div>" : ""; };
     var all = sec(T("Urgente", "Urgent"), urg.join(""), "r") + sec(T("Sus próximas entrevistas", "Your upcoming interviews"), info.join("")) + sec(T("Esta semana", "This week"), wk.join("")) + sec(T("Sus tareas", "Your tasks"), tasks);
     return all || '<div class="xh-none"><i>' + ti("check") + "</i><div><b>" + T("Todo al día ✓", "All caught up ✓") + "</b><span>" + T("No tiene nada pendiente por ahora.", "Nothing pending for now.") + "</span></div></div>";
+  }
+  /* Botones grandes (aviso / reunión) y cuadrícula de secciones: el «tablero» del ejecutivo */
+  function teamHeroExtra() {
+    var n = A.hoyN || {}, c = [];
+    if (n.u) c.push('<span class="r"><i></i>' + n.u + T(n.u === 1 ? " urgente" : " urgentes", " urgent") + "</span>");
+    if (n.i) c.push('<span class="g"><i></i>' + n.i + T(n.i === 1 ? " entrevista" : " entrevistas", n.i === 1 ? " interview" : " interviews") + "</span>");
+    if (n.w) c.push('<span><i></i>' + n.w + T(" esta semana", " this week") + "</span>");
+    if (n.t) c.push('<span><i></i>' + n.t + T(n.t === 1 ? " tarea" : " tareas", n.t === 1 ? " task" : " tasks") + "</span>");
+    if (!c.length) c.push('<span class="ok"><i></i>' + T("Todo al día", "All caught up") + "</span>");
+    return '<div class="xp-sum">' + c.join("") + '</div><div class="xp-qa"><a href="/app/team/aviso">' + xii("send") + T("Enviar aviso", "Send notice") + '</a><a href="/app/team/reunion">' + xii("zoom") + T("Nueva reunión", "New meeting") + "</a></div>";
+  }
+  function teamGridHTML() {
+    var o = (A.team && A.team.ov) || {}, a = o.apps || {}, apE = has("admin", "membership", "president", "care");
+    var G = [
+      ["/app/team/seguimiento", "fu", T("Seguimiento", "Follow-ups"), A.fuCount || 0, "n"],
+      ["/app/team/entrevistas", "iv", T("Entrevistas", "Interviews"), xiCount(), "n"],
+      apE ? ["/staff/apps", "doc", T("Aplicaciones", "Applications"), a["new"] || 0, "b"] : null,
+      has("admin", "treasury") ? ["/staff/members/pay", "pay", T("Pagos", "Payments"), o.pay_claimed || 0, "g"] : null,
+      has("president") ? ["/staff/inbox", "gavel", T("Aprobación", "Approval"), a.recommended || 0, "g"] : null,
+      ["/staff/members", "users", T("Miembros", "Members"), 0, "b"],
+      apE ? ["/app/team/cc", "chat", "Concierge", A.ccCount || 0, "t"] : null,
+      has("care") ? ["/staff/care", "heart", T("Cuidado pastoral", "Pastoral care"), o.care || 0, "t"] : null,
+      apE ? ["/staff/needs", "chart", T("Necesidades", "Needs"), 0, "t"] : null,
+      ["/staff/events", "ev", T("Eventos", "Events"), 0, "g"]
+    ].filter(Boolean);
+    return '<div class="xp-panel"><div class="xp-ph"><b>' + T("Su panel", "Your panel") + "</b><span>" + T("Toque una sección", "Tap a section") + '</span></div><div class="xp-grid">' + G.map(function (g) {
+      return '<a class="xp-t c-' + g[4] + '" href="' + g[0] + '"><span class="ic">' + xii(g[1]) + (g[3] ? '<i class="bd">' + g[3] + "</i>" : "") + "</span><b>" + g[2] + "</b>" + (xiWeb(g[0]) ? '<em class="w" title="' + T("Abre el panel web", "Opens the web panel") + '">↗</em>' : "") + "</a>";
+    }).join("") + "</div></div>";
   }
   /* Menú de Equipo en el mismo orden que el panel */
   function teamMenuHTML() {
