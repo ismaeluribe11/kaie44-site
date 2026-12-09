@@ -121,15 +121,15 @@
   /* ---------- encabezado y pestañas ---------- */
   var ROLE_N = { admin: LZ("Administrador", "Administrator"), membership: LZ("Membresía", "Membership"), treasury: LZ("Tesorería", "Treasury"), care: LZ("Cuidado pastoral", "Pastoral care"), president: LZ("Presidente", "President"), credentials: LZ("Credenciales", "Credentials") };
   function tabs(cur) {
-    var ov = ST.ov || {}, apps = ov.apps || {}, t = [];
-    if (has("president")) t.push(["inbox", xx("Para su aprobación", "For your approval"), apps.recommended]);
-    if (has("admin", "membership", "president", "care")) t.push(["apps", xx("Aplicaciones", "Applications"), (apps["new"] || 0) || null]);
+    var ov = ST.ov || {}, apps = ov.apps || {}, t = [["today", xx("Hoy", "Today"), null], ["follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null]];
+    if (has("admin", "membership", "president", "care")) t.push(["apps", xx("Aplicaciones", "Applications"), apps["new"] || null]);
+    if (has("admin", "treasury")) t.push(["members/pay", xx("Pagos", "Payments"), ov.pay_claimed || null]);
     t.push(["interviews", xx("Entrevistas", "Interviews"), ST.ivN || null]);
+    if (has("president")) t.push(["inbox", xx("Aprobación", "Approval"), apps.recommended || null]);
     t.push(["members", xx("Miembros", "Members"), null]);
-    if (has("admin", "membership", "president", "care")) t.push(["needs", xx("Necesidades", "Needs"), null]);
     if (has("care")) t.push(["care", xx("Cuidado pastoral", "Pastoral care"), ov.care || null]);
+    if (has("admin", "membership", "president", "care")) t.push(["needs", xx("Necesidades", "Needs"), null]);
     t.push(["events", xx("Eventos", "Events"), null]);
-    t.push(["follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null]);
     return '<div class="st-tabs" role="navigation">' + t.map(function (x) { return '<a class="' + (cur === x[0] ? "on" : "") + '" href="#/staff/' + x[0] + '">' + x[1] + (x[2] ? ' <span class="ct">' + x[2] + "</span>" : "") + "</a>"; }).join("") + xx("<a href=\"#/membership\">Mi credencial</a></div>", "<a href=\"#/membership\">My credential</a></div>");
   }
   function hero(cur, eyebrow, title, sub, back) {
@@ -147,34 +147,40 @@
     inbox: "M4 13h4l2 3h4l2-3h4M4 13l2.5-8h11l2.5 8v6H4z", apps: "M9 12h6M9 16h6M7 3h7l5 5v13H7z",
     members: "M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c-.4-2.6-1.9-4.3-4-5",
     needs: "M4 19V9M10 19V5M16 19v-7M22 19H2", care: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
-    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", follow: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4", interviews: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18M8.5 15l2.5 2.5 4.5-5"
+    events: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18", follow: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", cred: "M3 5h18v14H3zM14 10h4M14 14h3M9 9a2 2 0 1 1 0 4a2 2 0 0 1 0-4", interviews: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18M8.5 15l2.5 2.5 4.5-5", today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8", pay: "M3 6h18v12H3zM3 10h18M7 15h3", follow2: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z", gavel: "M14 4l6 6M11 7l6 6M4 20l7-7M9 9l6 6"
   };
   function sxCur() {
     var p = (KR() || "").replace(/^#\/?/, "").split("?")[0].split("/"), v = p[1] || "";
-    return { app: "apps", member: "members", event: "events" }[v] || v || (has("president") ? "inbox" : has("admin", "membership", "care") ? "apps" : "members");
+    if (v === "members" && p[2] === "pay") return "pay";
+    return { app: "apps", member: "members", event: "events", interview: "interviews" }[v] || v || "today";
   }
   function shell(html) {
     var ov = ST.ov || {}, apps = ov.apps || {}, cur = sxCur(), me = ST.me || {};
-    function it(k, label, n) { return '<a class="' + (cur === k ? "on" : "") + '" href="#/staff/' + k + '"><svg viewBox="0 0 24 24"><path d="' + SX_ICO[k] + '"/></svg><span>' + label + "</span>" + (n ? "<i>" + n + "</i>" : "") + "</a>"; }
-    var m = "";
-    if (has("president")) m += it("inbox", xx("Para su aprobación", "For your approval"), apps.recommended);
-    if (has("admin", "membership", "president", "care")) m += it("apps", xx("Aplicaciones", "Applications"), apps["new"] || 0);
+    function it(k, label, n, href, ic) { return '<a class="' + (cur === k ? "on" : "") + '" href="' + (href || "#/staff/" + k) + '"><svg viewBox="0 0 24 24"><path d="' + SX_ICO[ic || k] + '"/></svg><span>' + label + "</span>" + (n ? "<i>" + n + "</i>" : "") + "</a>"; }
+    var m = it("today", xx("Hoy", "Today"), null) + '<div class="sx-lbl">' + xx("Membresía", "Membership") + "</div>";
+    m += it("follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null);
+    if (has("admin", "membership", "president", "care")) m += it("apps", xx("Aplicaciones", "Applications"), apps["new"] || null);
+    if (has("admin", "treasury")) m += it("pay", xx("Pagos", "Payments"), ov.pay_claimed || null, "#/staff/members/pay");
     m += it("interviews", xx("Entrevistas", "Interviews"), ST.ivN || null);
-    m += it("members", xx("Miembros", "Members"), ov.members_total);
-    if (has("admin", "membership", "president", "care")) m += it("needs", xx("Necesidades", "Needs"), null);
-    if (has("care")) m += it("care", xx("Cuidado pastoral", "Pastoral care"), ov.care);
+    if (has("president")) m += it("inbox", xx("Aprobación", "Approval"), apps.recommended || null, null, "gavel");
+    m += it("members", xx("Miembros", "Members"), null);
+    var cm = (has("care") ? it("care", xx("Cuidado pastoral", "Pastoral care"), ov.care || null) : "") + (has("admin", "membership", "president", "care") ? it("needs", xx("Necesidades", "Needs"), null) : "");
+    if (cm) m += '<div class="sx-lbl">' + xx("Cuidado pastoral", "Pastoral care") + "</div>" + cm;
     var roles = (me.roles || []).map(function (r) { return String(ROLE_N[r] || r); }).join(" · ");
     return '<div class="sx"><aside class="sx-side"><div class="sx-in"><div class="sx-me"><div class="sx-av">' + esc(ini(me.name)) + '</div><div><b>' + esc(me.name || "") + "</b><span>" + esc(roles) + "</span></div></div>" +
-      '<div class="sx-nav"><div class="sx-lbl">' + xx("Membresía", "Membership") + "</div>" + m +
-      '<div class="sx-lbl">' + xx("Actividades", "Activities") + "</div>" + it("events", xx("Eventos", "Events"), null) + it("follow", xx("Seguimiento", "Follow-ups"), ST.fuN || null) +
+      '<div class="sx-nav">' + m +
+      '<div class="sx-lbl">' + xx("Actividades", "Activities") + "</div>" + it("events", xx("Eventos", "Events"), null) +
       '<div class="sx-lbl">' + xx("Yo", "Me") + '</div><a href="#/membership"><svg viewBox="0 0 24 24"><path d="' + SX_ICO.cred + '"/></svg><span>' + xx("Mi credencial", "My credential") + "</span></a></div></div></aside>" +
-      '<div class="sx-main">' + html + "</div></div>";
+      '<div class="sx-main"><div class="sx-bar"><a href="/" class="sx-logo"><img src="images/logo.png" alt="KAI"></a><a href="/" class="sx-site">' + xx("Ver el sitio", "View site") + '</a><button type="button" class="sx-lang" id="sx-lang">' + (lang() === "en" ? "Español" : "English") + "</button></div>" + html + "</div></div>";
   }
   function put(html) {
     if (!ROOT) return;
     var h = (KR() || "").replace(/^#\/?/, ""), me = ST.me;
-    if (me && me.aal === "aal2" && me.roles && me.roles.length && /^staff(\/|$)/.test(h) && html.indexOf("st-hero") >= 0) html = shell(html);
+    var sh = me && me.aal === "aal2" && me.roles && me.roles.length && /^staff(\/|$)/.test(h) && html.indexOf("st-hero") >= 0;
+    if (sh) html = shell(html);
+    document.body.classList.toggle("st-panel", !!sh);
     ROOT.innerHTML = html;
+    var lb = $("#sx-lang"); if (lb) lb.onclick = function () { var b = document.querySelector('.lang button[aria-pressed="false"]'); if (b) b.click(); };
   }
   function loading(cur, title) { put(hero(cur, xx("Panel del equipo", "Team panel"), title) + body(xx("<p class=\"st-wait\">Cargando…</p>", "<p class=\"st-wait\">Loading…</p>"))); }
 
@@ -236,7 +242,7 @@
       if (!ok || seq !== ST.seq) return;
       return Promise.all([rpc("staff_overview"), ST.team ? ST.team : rpc("staff_team")]).then(function (r) {
         ST.ov = r[0]; ST.team = r[1]; if (seq !== ST.seq) return;
-        var v = p[0] || (has("president") ? "inbox" : has("admin", "membership", "care") ? "apps" : "members");
+        var v = p[0] || "today";
         var need = { interview: ["admin", "membership", "president", "care"], inbox: ["president"], apps: ["admin", "membership", "president", "care"], app: ["admin", "membership", "president", "care", "treasury"], needs: ["admin", "membership", "president", "care"], care: ["care"] }[v];
         if (need && !has.apply(null, need)) { put(denied()); return; }
         if (v === "inbox") return inbox();
@@ -249,6 +255,8 @@
         if (v === "care") return care(p[1]);
         if (window.KAIEVP && KAIEVP.fuCount && !ST.fuAsk) { ST.fuAsk = 1; KAIEVP.fuCount().then(function (n) { ST.fuN = n; setTimeout(function () { ST.fuAsk = 0; }, 60e3); $$('a[href="#/staff/follow"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = n; }); }).catch(function () { ST.fuAsk = 0; }); }
         if (!ST.ivAsk) { ST.ivAsk = 1; rpc("staff_iv_list").then(function (L) { ST.ivN = ivCount(L); setTimeout(function () { ST.ivAsk = 0; }, 60e3); $$('a[href="#/staff/interviews"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!ST.ivN) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = ST.ivN; }); }).catch(function () { ST.ivAsk = 0; }); }
+        if (v === "today") return today();
+        if (v === "interviews" && p[1] === "guide") return ivGuide();
         if (v === "interviews") return interviews(p[1]);
         if (v === "follow" && window.KAIEVP && KAIEVP.board) return KAIEVP.board();
         if (v === "events" && window.KAIEVP) return KAIEVP.list(p[1]);
@@ -357,6 +365,10 @@
   function pill(s, pres) { var x = s === "recommended" && pres ? ["rec", xx("Con el Administrador", "With the Administrator")] : APP_ST[s] || ["no", s]; return '<span class="st-pill ' + x[0] + '">' + x[1] + "</span>"; }
   function refsHTML(a) { var o = ""; for (var i = 0; i < (a.refs_total || 0); i++) o += '<i class="' + (i < a.refs_done ? "ok" : "") + '"></i>'; return '<div class="st-refs">' + o + "<em>" + (a.refs_total ? a.refs_done + xx(" de ", " of ") + a.refs_total : "—") + "</em></div>"; }
   function tasksHTML() {
+    var t = (ST.ov && ST.ov.my_tasks) || []; if (!t.length) return "";
+    return '<a class="st-tstrip" href="#/staff/today">' + xx("Tiene ", "You have ") + t.length + xx(t.length === 1 ? " tarea pendiente" : " tareas pendientes", t.length === 1 ? " pending task" : " pending tasks") + " · <b>" + xx("Ver en Hoy", "See in Today") + "</b></a>";
+  }
+  function tasksFull() {
     var t = (ST.ov && ST.ov.my_tasks) || []; if (!t.length) return "";
     return xx("<div class=\"st-card st-tasks\"><h3>Sus tareas <small>", "<div class=\"st-card st-tasks\"><h3>Your tasks <small>") + t.length + "</small></h3><ul>" + t.map(function (x) {
       var href = x.application_id ? "#/staff/app/" + x.application_id : x.member_kid ? "#/staff/member/" + x.member_kid : "";
@@ -1082,6 +1094,7 @@
         var mine = (x.people || []).filter(function (p) { return p.email === me; })[0];
         if (k !== "done" && mine && mine.ans === "pending") act = '<button class="iv-btn" data-ivy="' + x.id + '">' + xx("Sí puedo", "I can") + '</button><button class="iv-btn ln" data-ivn="' + x.id + '">' + xx("No puedo", "I can't") + "</button>";
         else if (k !== "done" && boss) act = '<button class="iv-btn ln" data-iva="' + x.id + '">' + xx("Cambiar", "Change") + "</button>";
+        if (k !== "done" && (boss || mine) && k === "confirmed") act = '<a class="iv-btn" href="#/staff/interview/' + ((x.apps || [])[0] || {}).id + '">' + xx("Hacer la entrevista", "Do the interview") + "</a>" + (boss ? '<button class="iv-btn ln" data-iva="' + x.id + '">' + xx("Cambiar", "Change") + "</button>" : "");
         if (k !== "done" && (x.people || []).some(function (p) { return p.ans === "no"; })) flag += ' <span class="fb-pill r">' + xx("Falta 1 persona", "1 person missing") + "</span>";
       }
       return '<div class="fb-r iv-r' + (gray ? " g" : "") + '"><div class="fb-ev">' + ivCal(at, gray) + '<div><a class="fb-nm" href="#/staff/app/' + (x.apps[0] || {}).id + '">' + esc(ivName(x)) + '</a><div class="fb-sub">' + esc(sub) + "</div></div></div>" +
@@ -1092,7 +1105,7 @@
     var tbl = '<div class="fb-tb"><div class="fb-h iv-r">' + heads.map(function (h) { return "<b>" + h + "</b>"; }).join("") + "</div>" +
       (list.length ? list.map(row).join("") : '<p class="fb-empty">' + ({ unassigned: xx("No hay entrevistas por asignar. Cuando llegue una aplicación nueva, aparece aquí con la fecha que pidió.", "No interviews to assign. New applications show up here with the date they requested."), waiting: xx("Nadie está esperando respuesta.", "Nothing is waiting for a reply."), confirmed: xx("No hay entrevistas confirmadas.", "No confirmed interviews."), done: xx("Todavía no hay entrevistas hechas.", "No interviews done yet.") }[IVT]) + "</p>") + "</div>";
     var myZ = IVZ && IVZ.url;
-    var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><button class="iv-zl" id="iv-zoom">' + (myZ ? xx("Mi Zoom", "My Zoom") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
+    var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><a class="iv-zl" href="#/staff/interviews/guide">' + xx("Guía de la entrevista", "Interview guide") + '</a><button class="iv-zl" id="iv-zoom">' + (myZ ? xx("Mi Zoom", "My Zoom") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
     var up = L.filter(function (x) { return x.status !== "done" && first(x) && new Date(first(x)).getTime() > now; }).sort(function (a, b) { return String(first(a)).localeCompare(String(first(b))); })[0];
     var nxt = up ? '<div class="iv-next"><span>' + xx("Próxima", "Next") + "</span><b>" + esc(ivWhen(first(up))) + "</b><em>" + esc(ivName(up)) + "</em><i>" + (up.status === "unassigned" ? xx("Sin asignar · es la fecha que pidió", "Unassigned · requested date") : xx("Con ", "With ") + esc((up.people || []).filter(function (p) { return p.ans !== "no"; }).map(function (p) { return p.name; }).join(xx(" y ", " & "))) + " · " + (up.status === "confirmed" ? xx("Confirmada", "Confirmed") : xx("Falta que confirmen", "Waiting for them to confirm"))) + "</i></div>" : "";
     put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + tiles + tbl + "</div>"));
@@ -1139,6 +1152,9 @@
       else if (m === "person") box.innerHTML = '<input class="st-in" id="iv-pl" placeholder="' + xx("Dirección o lugar", "Address or place") + '" value="' + esc(x.place || "") + '">';
       else box.innerHTML = '<p class="iv-ok">' + (hn ? esc(hn) + xx(" le llama a la familia a la hora acordada.", " calls the family at the agreed time.") : xx("Escoja quién llama.", "Choose who calls.")) + "</p>";
       box.dataset.h = h;
+      var care = order.some(function (e) { var t = team.filter(function (z) { return z.email === e; })[0]; return t && (t.roles || []).indexOf("care") >= 0; });
+      var cw = $("#iv-cw", ov); if (!cw) { cw = document.createElement("p"); cw.id = "iv-cw"; cw.className = "iv-warn"; $(".iv-ppl", ov).insertAdjacentElement("afterend", cw); }
+      cw.textContent = order.length && !care ? xx("Nadie de Cuidado pastoral va · la sección confidencial quedará pendiente.", "No one from Pastoral care is going · the confidential section will stay pending.") : "";
       $$(".iv-ppl label", ov).forEach(function (l) { var e = $("input", l).value, i = order.indexOf(e); $("em", l).textContent = i === 0 ? xx("Anfitrión", "Host") : i > 0 ? xx("Acompaña", "Joins") : ""; });
     };
     $$(".iv-ppl input", ov).forEach(function (c) { c.onchange = function () { if (c.checked) { if (order.indexOf(c.value) < 0) order.push(c.value); } else order = order.filter(function (e) { return e !== c.value; }); mx(); }; });
@@ -1179,6 +1195,62 @@
       $$("[data-r]").forEach(function (b) { b.onclick = function () { b.disabled = true; c.rpc("iv_token_answer", { p_token: token, p_ans: b.dataset.r }).then(function (x) { if (x.error) throw x.error; show(x.data); }).catch(function () { b.disabled = false; toast(xx("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), true); }); }; });
     };
     (r ? c.rpc("iv_token_answer", { p_token: token, p_ans: r }) : c.rpc("iv_token_get", { p_token: token })).then(function (x) { show(x.error ? null : x.data); }).catch(function () { show(null); });
+  }
+
+  /* ---------- HOY · lo que le toca a esta persona (#/staff/today) ---------- */
+  function today() {
+    loading("today", xx("Hoy", "Today"));
+    var fu = window.KAIEVP && KAIEVP.fuSummary ? KAIEVP.fuSummary().catch(function () { return []; }) : Promise.resolve([]);
+    return Promise.all([rpc("staff_iv_list").catch(function () { return []; }), fu]).then(function (r) { todayPaint(r[0] || [], r[1] || []); })
+      .catch(function (e) { put(hero0(xx("No pudimos cargar Hoy", "We couldn't load Today"), esc(errMsg(e)))); });
+  }
+  function todayPaint(IV, FU) {
+    var ov = ST.ov || {}, apps = ov.apps || {}, me = String((ST.me || {}).email || "").toLowerCase(), now = Date.now(), D = 864e5;
+    ST.ivN = ivCount(IV);
+    var urg = [], wk = [], info = [];
+    var row = function (ic, title, sub, href, btn, hot) { return '<a class="td-r' + (hot ? " hot" : "") + '" href="' + href + '"><span class="td-ic"><svg viewBox="0 0 24 24"><path d="' + SX_ICO[ic] + '"/></svg></span><span class="td-t"><b>' + title + "</b>" + (sub ? "<span>" + sub + "</span>" : "") + '</span><span class="td-go">' + btn + "</span></a>"; };
+    // Entrevistas donde me asignaron y falta mi respuesta
+    IV.forEach(function (x) { var p = (x.people || []).filter(function (q) { return q.email === me; })[0]; if (x.status !== "done" && p && p.ans === "pending") urg.push(row("interviews", xx("Confirme si puede: entrevista con ", "Confirm if you can: interview with ") + esc(ivName(x)), esc(ivWhen(x.starts_at)) + " · " + esc(ivMode(x.mode)), "#/staff/interviews/waiting", xx("Responder", "Reply"), 1)); });
+    // Mis entrevistas confirmadas en los próximos 7 días
+    IV.forEach(function (x) { var p = (x.people || []).filter(function (q) { return q.email === me && q.ans === "yes"; })[0], t = x.starts_at ? new Date(x.starts_at).getTime() : 0; if (x.status !== "done" && p && t > now - 3 * 3600e3 && t < now + 7 * D) info.push(row("interviews", xx("Su entrevista: ", "Your interview: ") + esc(ivName(x)), esc(ivWhen(x.starts_at)) + " · " + esc(ivMode(x.mode)) + (x.mode === "zoom" && x.link ? " · Zoom" : ""), x.mode === "zoom" && x.link && t - now < 3 * 3600e3 ? esc(x.link) : "#/staff/interview/" + ((x.apps || [])[0] || {}).id, x.mode === "zoom" && x.link && t - now < 3 * 3600e3 ? xx("Entrar al Zoom", "Join Zoom") : xx("Hacer la entrevista", "Do the interview"))); });
+    // Entrevistas sin asignar (quien asigna)
+    if (has("admin", "president", "membership")) {
+      var byDay = {};
+      IV.filter(function (x) { return x.status === "unassigned"; }).forEach(function (x) { var iso = ivReqIso((x.req || [])[0]); var k = iso ? ivFmt(iso, { year: "numeric", month: "2-digit", day: "2-digit" }) : "zz"; (byDay[k] = byDay[k] || []).push({ x: x, iso: iso }); });
+      Object.keys(byDay).sort().forEach(function (k) {
+        var L = byDay[k], iso = L[0].iso, t = iso ? new Date(iso).getTime() : 0, n = L.length;
+        var title = !iso ? n + xx(n === 1 ? " entrevista sin fecha" : " entrevistas sin fecha", n === 1 ? " interview with no date" : " interviews with no date") : t < now ? n + xx(n === 1 ? " entrevista sin asignar · ya pasó la fecha que pidió" : " entrevistas sin asignar · ya pasó la fecha que pidieron", " unassigned · requested date has passed") : n + xx(n === 1 ? " entrevista sin asignar · " : " entrevistas sin asignar · ", n === 1 ? " unassigned interview · " : " unassigned interviews · ") + esc(ivWhen(iso).split(" · ")[0]);
+        var sub = L.map(function (o) { return esc(ivName(o.x).split(xx(" y ", " & ")).pop().split(" ").slice(-1)[0]) + (o.iso ? " " + esc(ivWhen(o.iso).split(" · ")[1]) : ""); }).join(" · ");
+        (!iso || t < now + 3 * D ? urg : t < now + 8 * D ? wk : wk).push(row("interviews", title, sub, "#/staff/interviews/unassigned", xx("Asignar", "Assign"), !iso || t < now + 3 * D));
+      });
+    }
+    // Mis llamadas de seguimiento (las de mi matrimonio)
+    FU.forEach(function (e) { if (!e.mine) return; var t = e.mine + xx(e.mine === 1 ? " llamada suya" : " llamadas suyas", e.mine === 1 ? " call of yours" : " calls of yours") + (e.late ? xx(e.mine === 1 ? " atrasada" : " atrasadas", " overdue") : xx(" por hacer", " to make")) + " · " + esc(e.name), h = Math.round(Math.abs(e.dl - now) / 3600e3);
+      (e.late ? urg : wk).push(row("follow2", t, esc(e.sub) + " · " + (e.late ? xx("pasaron las 48 horas", "past 48 hours") : xx("faltan ", "") + h + xx(" horas para la meta", " hours left")), "#/staff/event/" + e.id + "/follow", xx("Llamar", "Call"), e.late)); });
+    // Por rol
+    if (has("president") && apps.recommended) urg.push(row("gavel", apps.recommended + xx(apps.recommended === 1 ? " aplicación espera su decisión" : " aplicaciones esperan su decisión", " applications await your decision"), "", "#/staff/inbox", xx("Revisar", "Review"), 1));
+    if (has("admin", "treasury") && ov.pay_claimed) urg.push(row("pay", ov.pay_claimed + xx(ov.pay_claimed === 1 ? " dice que ya pagó por Zelle" : " dicen que ya pagaron por Zelle", " say they paid by Zelle"), xx("Verifique en el banco y registre el pago", "Check the bank and record the payment"), "#/staff/members/pay", xx("Verificar", "Verify"), 1));
+    if (has("admin", "treasury") && ov.pay_pending) wk.push(row("pay", ov.pay_pending + xx(ov.pay_pending === 1 ? " aprobado aún no paga" : " aprobados aún no pagan", " approved, not yet paid"), "", "#/staff/members/pay", xx("Ver", "View")));
+    if (has("care") && ov.care) wk.push(row("care", ov.care + xx(" pastores necesitan atención", " pastors need attention"), "", "#/staff/care", xx("Ver", "View")));
+    // Mis tareas (las de credenciales agrupadas)
+    var T = ov.my_tasks || [], pr = T.filter(function (x) { return /^Imprimir y enviar la credencial /.test(x.title); }), other = T.filter(function (x) { return pr.indexOf(x) < 0; });
+    var tasks = (pr.length ? row("cred", pr.length + xx(pr.length === 1 ? " credencial por imprimir y enviar" : " credenciales por imprimir y enviar", pr.length === 1 ? " credential to print and mail" : " credentials to print and mail"), esc(pr.map(function (x) { return x.title.split(" ").pop(); }).join(", ")) + " · " + xx("la más vieja ", "oldest ") + esc(ago(pr.reduce(function (a, b) { return a.created_at < b.created_at ? a : b; }).created_at)), "#/staff/members/print", xx("Lista de impresión", "Print list")) : "") +
+      other.map(function (x) { var href = x.application_id ? "#/staff/app/" + x.application_id : x.member_kid ? "#/staff/member/" + x.member_kid : "#/staff/today"; return '<div class="td-r"><span class="td-ic"><svg viewBox="0 0 24 24"><path d="' + SX_ICO.apps + '"/></svg></span><a class="td-t" href="' + href + '"><b>' + esc(dbt(x.title)) + "</b><span>" + esc(ago(x.created_at)) + '</span></a><button class="td-ok" data-act="task" data-id="' + x.id + '">' + xx("Hecho", "Done") + "</button></div>"; }).join("");
+    if (has("admin", "membership", "president", "care") && apps["new"]) wk.push(row("apps", apps["new"] + xx(apps["new"] === 1 ? " aplicación nueva" : " aplicaciones nuevas", " new applications"), xx("Recién llegadas", "Just arrived"), "#/staff/apps/new", xx("Ver", "View")));
+    var sec = function (t, h) { return h ? '<div class="td-h">' + t + '</div><div class="td-box">' + h + "</div>" : ""; };
+    var all = sec(xx("Urgente", "Urgent"), urg.join("")) + sec(xx("Sus próximas entrevistas", "Your upcoming interviews"), info.join("")) + sec(xx("Esta semana", "This week"), wk.join("")) + sec(xx("Sus tareas", "Your tasks"), tasks);
+    var nm = firstName((ST.me || {}).name);
+    var d = new Date().toLocaleDateString(lang() === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long" });
+    put(hero("today", xx("Panel del equipo", "Team panel"), xx("Hoy · ", "Today · ") + nm, "<span>" + esc(d.charAt(0).toUpperCase() + d.slice(1)) + "</span><span>" + xx("Solo lo que le toca a usted", "Only what's yours") + "</span>") +
+      body('<div class="fb td">' + (all || '<div class="td-none"><b>' + xx("Todo al día ✓", "All caught up ✓") + "</b><span>" + xx("No tiene nada pendiente por ahora.", "Nothing pending for now.") + "</span></div>") + "</div>"));
+  }
+  /* Guía de la entrevista: preguntas que alimentan Necesidades (Parte B) y recordatorios */
+  function ivGuide() {
+    var es = lang() !== "en", L = function (a) { return a ? (es ? a[0] : a[1]) : ""; };
+    var B = (SC.B || []).filter(function (s) { return s.id !== "b6"; });
+    var secs = B.map(function (s, i) { var q = (s.f || []).filter(function (f) { return f.l && f.type !== "note" && f.type !== "sub"; }).map(function (f) { return "<li>" + esc(L(f.l)) + "</li>"; }).join(""); return "<section><h3>" + (i + 1) + " · " + esc(L(s.t)) + "</h3>" + (q ? "<ol>" + q + "</ol>" : "") + "</section>"; }).join("");
+    put(hero("interviews", xx("Entrevistas", "Interviews"), xx("Guía de la entrevista", "Interview guide"), "<span>" + xx("Lo que se pregunta en cada conversación de bienvenida", "What to ask in every welcome conversation") + '</span><button class="iv-zl" onclick="window.print()">' + xx("Imprimir", "Print") + "</button>", ["#/staff/interviews", xx("Entrevistas", "Interviews")]) +
+      body('<div class="fb ivg"><div class="ivg-note"><b>' + xx("Antes de empezar", "Before you start") + "</b><ul><li>" + xx("Las respuestas se escriben en el panel con <b>Hacer la entrevista</b>; la sección «¿En qué podemos servirle?» alimenta <b>Necesidades</b>.", "Answers are entered in the panel with <b>Do the interview</b>; the “How can we serve you?” section feeds <b>Needs</b>.") + "</li><li>" + xx("Pida ver el certificado de ordenación y confirme las dos referencias.", "Ask to see the ordination certificate and confirm both references.") + "</li><li>" + xx("La sección confidencial de cuidado pastoral solo la llena el equipo de Cuidado pastoral.", "The confidential pastoral care section is filled in only by the Pastoral care team.") + "</li></ul></div>" + secs + "</div>"));
   }
 
   function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }

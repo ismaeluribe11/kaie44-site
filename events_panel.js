@@ -1099,6 +1099,10 @@
   function fbCity(e) { var a = String(e.address || "").split(","); return a.length >= 3 ? a[a.length - 2].trim() : ""; }
   function fbAgo(d) { return d <= 0 ? xx("hoy", "today") : d === 1 ? xx("ayer", "yesterday") : xx("hace " + d + " días", d + " days ago"); }
   function fbCal(iso, gray) { return '<div class="fb-cal' + (gray ? " g" : "") + '"><small>' + esc(la(iso, { month: "short" }).replace(".", "").toUpperCase()) + "</small><b>" + esc(la(iso, { day: "numeric" })) + "</b></div>"; }
+  function fbSummary() {
+    var me = String(((K.me && K.me()) || {}).email || "").toLowerCase(), mine = FU_COUPLES.filter(function (c) { return c.e.indexOf(me) >= 0; })[0];
+    return fbLoad().then(function (D) { return D.map(fbEvent).filter(function (x) { return !x.archived && x.F.length && x.pend; }).map(function (x) { return { id: x.e.id, name: fbName(x.e).n, sub: [fbName(x.e).rest, fbCity(x.e)].filter(Boolean).join(" · "), pend: x.pend, mine: mine ? x.F.filter(function (f) { return f.st === "pend" && f.owner === mine.k; }).length : null, late: Date.now() > x.dl, dl: x.dl, days: x.days }; }); });
+  }
   function fbCount() { return fbLoad().then(function (D) { return D.map(fbEvent).filter(function (x) { return !x.archived && x.F.length; }).reduce(function (s, x) { return s + x.pend; }, 0); }); }
 
   function board() {
@@ -1158,5 +1162,5 @@
     $$("[data-open]").forEach(function (b) { b.onclick = function () { setSt(b.dataset.open, "open", b); }; });
   }
 
-  window.KAIEVP = { init: function (k) { K = k; }, list: list, detail: detail, board: board, fuCount: fbCount };
+  window.KAIEVP = { init: function (k) { K = k; }, list: list, detail: detail, board: board, fuCount: fbCount, fuSummary: fbSummary };
 })();
