@@ -142,6 +142,28 @@
     return (h < 12 ? xx("Buenos días", "Good morning") : h < 19 ? xx("Buenas tardes", "Good afternoon") : xx("Buenas noches", "Good evening")) + (n ? ", " + esc(n) : "") + ".";
   }
   function body(html) { return '<section class="st-body"><div class="wrap">' + html + "</div></section>"; }
+  /* ---------- piezas ejecutivas comunes (mismo diseño que Seguimiento) ---------- */
+  var XC = { g: "#C9A23A", n: "#0B1F4D", r: "#C0392B", v: "#1E8449", m: "#9aa0ad" };
+  function exRing(v) { var C = 2 * Math.PI * 32, L = v == null ? 0 : C * Math.max(0, Math.min(100, v)) / 100; return '<svg class="fb-ring" viewBox="0 0 78 78"><circle cx="39" cy="39" r="32" fill="none" stroke="#E6E1D3" stroke-width="9"/><circle cx="39" cy="39" r="32" fill="none" stroke="' + (v >= 90 ? "#1E8449" : "#C9A23A") + '" stroke-width="9" stroke-dasharray="' + L.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 39 39)" stroke-linecap="round"/><text x="39" y="45" text-anchor="middle">' + (v == null ? "—" : v + "%") + "</text></svg>"; }
+  // k = { l: etiqueta, v: número, c: color (g n r v m), s: línea, s2: línea en rojo, ring: %, href }
+  function exK(L) {
+    return '<div class="ex-k">' + L.map(function (k) {
+      var c = XC[k.c] || k.c || XC.n, tag = k.href ? "a" : "div", rg = k.ring !== undefined;
+      return "<" + tag + (k.href ? ' href="' + k.href + '"' : "") + ' class="fb-k' + (rg ? " fb-k1" : "") + '" style="border-top-color:' + c + '">' + (rg ? exRing(k.ring) + "<div>" : "") +
+        '<div class="fb-lb">' + esc(k.l) + "</div>" + (rg ? '<div class="ex-v">' + k.v + "</div>" : '<div class="fb-big" style="color:' + (k.vc ? XC[k.vc] : c) + '">' + k.v + "</div>") +
+        (k.s ? '<span class="fb-tr">' + k.s + "</span>" : "") + (k.s2 ? '<span class="fb-tr ex-red">' + k.s2 + "</span>" : "") + (rg ? "</div>" : "") + "</" + tag + ">";
+    }).join("") + "</div>";
+  }
+  function exSec(t, right) { return '<div class="fb-sec"><span>' + esc(t) + "</span>" + (right || "") + "</div>"; }
+  // t = { k, l, n, href | data, red } · pestañas ejecutivas
+  function exTabs(L, cur) {
+    return '<div class="ex-tabs">' + L.map(function (t) {
+      var on = t.k === cur, cnt = t.n != null ? ' <i class="' + (t.red && t.n ? "r" : "") + '">' + t.n + "</i>" : "";
+      return t.href ? '<a class="' + (on ? "on" : "") + '" href="' + t.href + '">' + esc(t.l) + cnt + "</a>" : '<button type="button" class="' + (on ? "on" : "") + '" ' + t.data + ">" + esc(t.l) + cnt + "</button>";
+    }).join("") + "</div>";
+  }
+  function exSearch(q, ph) { return '<form class="st-search ex-q" id="st-q">' + ico("search") + '<input name="q" value="' + esc(q || "") + '" placeholder="' + esc(ph) + '"></form>'; }
+  function exSub(t, chip) { return '<span class="ex-sub">' + t + "</span>" + (chip || ""); }
   /* ---------- menú lateral del panel ---------- */
   var SX_ICO = {
     inbox: "M4 13h4l2 3h4l2-3h4M4 13l2.5-8h11l2.5 8v6H4z", apps: "M9 12h6M9 16h6M7 3h7l5 5v13H7z",
@@ -249,6 +271,7 @@
         if (v === "apps") return appList(p[1] || "", decodeURIComponent(p[2] || ""));
         if (v === "app") return appDetail(p[1]);
         if (v === "interview") return interviewPage(p[1]);
+        if (v === "members" && p[1] === "pay") return has("admin", "treasury") ? payList(p[2]) : put(denied());
         if (v === "members") return memList(p[1] || "all", decodeURIComponent(p[2] || ""));
         if (v === "member") return memDetail(p[1]);
         if (v === "needs") return needs();
@@ -387,10 +410,18 @@
           var sp = (x.spouse || []).map(function (s) { return xx("<span class=\"st-cp\">⇄ Cónyuge · ", "<span class=\"st-cp\">⇄ Spouse · ") + esc(s.app_no) + "</span>"; }).join(" ");
           return '<a class="st-row" href="#/staff/app/' + x.id + '"><div class="st-no">' + esc(x.app_no) + '</div><div class="st-p"><div class="st-av">' + esc(ini(name)) + '</div><div style="min-width:0"><b>' + esc(name) + "</b><span>" + esc([x.title, x.church, [x.city, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")) + "</span>" + sp + '</div></div><div class="st-tier"><b>' + (x.tier === "ministro" ? xx("Ministro", "Minister") : "Pastor") + "</b><span>$" + (x.fee || "") + xx(" / año</span></div><div class=\"st-date\">", " / year</span></div><div class=\"st-date\">") + fd(x.created_at) + "<span>" + ago(x.created_at) + "</span></div>" + refsHTML(x) + '<div class="st-pill-c">' + pill(x.status, x.president_app) + '</div><div class="go">›</div></a>';
         }).join("") || xx("<div class=\"st-empty\">No hay aplicaciones aquí.</div>", "<div class=\"st-empty\">No applications here.</div>");
-        put(hero("apps", xx("Panel del equipo", "Team panel"), xx("Aplicaciones de membresía", "Membership applications")) + body(tasksHTML() +
-          xx("<div class=\"st-stats\"><div class=\"st-stat hl\"><small>Nuevas</small><b>", "<div class=\"st-stats\"><div class=\"st-stat hl\"><small>New</small><b>") + (a["new"] || 0) + xx("</b><span>Esperan revisión</span></div><div class=\"st-stat\"><small>En revisión</small><b>", "</b><span>Awaiting review</span></div><div class=\"st-stat\"><small>In review</small><b>") + (a.in_review || 0) + '</b><span>' + (a.recommended || 0) + xx(" con el presidente</span></div><div class=\"st-stat\"><small>Aprobadas este año</small><b>", " with the president</span></div><div class=\"st-stat\"><small>Approved this year</small><b>") + (ov.year_approved || 0) + "</b><span>" + (ov.year_approved_pastor || 0) + xx(" pastores · ", " pastors · ") + ((ov.year_approved || 0) - (ov.year_approved_pastor || 0)) + xx(" ministros</span></div><div class=\"st-stat\"><small>Recibidas este año</small><b>", " ministers</span></div><div class=\"st-stat\"><small>Received this year</small><b>") + (ov.year_received || 0) + "</b><span>" + (ov.couples || 0) + xx(" matrimonios enlazados</span></div></div>", " linked couples</span></div></div>") +
-          '<div class="st-bar"><div class="st-seg">' + seg.map(function (s) { var ic = { "": ["all", "#0b1f4b"], "new": ["plus", "#1f5fbf"], in_review: ["search", "#c27b0e"], recommended: ["cap", "#6d4bd1"], approved: ["ok", "#0f7a3d"], declined: ["no", "#b42318"] }[s[0]] || ["all"]; return '<a class="' + (s[0] === st ? "on" : "") + '" href="#/staff/apps/' + s[0] + '">' + KTAB(ic[0], ic[1]) + s[1] + " <i>" + s[2] + "</i></a>"; }).join("") + '</div><form class="st-search" id="st-q">' + ico("search") + '<input name="q" value="' + esc(q) + xx("\" placeholder=\"Buscar por nombre, iglesia o número\"></form></div>", "\" placeholder=\"Search by name, church or number\"></form></div>") +
-          xx("<div class=\"st-table\"><div class=\"st-row th\"><div>Número</div><div>Solicitante</div><div>Membresía</div><div>Enviada</div><div>Referencias</div><div>Estado</div><div></div></div>", "<div class=\"st-table\"><div class=\"st-row th\"><div>Number</div><div>Applicant</div><div>Membership</div><div>Submitted</div><div>References</div><div>Status</div><div></div></div>") + rows + "</div>" + pager(r.total, page) +
+        var yr = ov.year_approved || 0, yd = a.declined || 0, rate = yr + yd ? Math.round(100 * yr / (yr + yd)) : null;
+        var kp = exK([
+          { l: xx("NUEVAS", "NEW"), v: a["new"] || 0, c: "g", s: xx("esperan revisión del equipo", "awaiting team review") },
+          { l: xx("EN REVISIÓN", "IN REVIEW"), v: a.in_review || 0, c: "n", s: (a.recommended || 0) + xx(" con el presidente para decidir", " with the president to decide") },
+          { l: xx("APROBADAS ESTE AÑO", "APPROVED THIS YEAR"), v: yr, c: "v", s: (ov.year_approved_pastor || 0) + xx(" pastores · ", " pastors · ") + (yr - (ov.year_approved_pastor || 0)) + xx(" ministros", " ministers") },
+          { l: xx("RECIBIDAS ESTE AÑO", "RECEIVED THIS YEAR"), v: ov.year_received || 0, c: "n", s: (ov.couples || 0) + xx(" matrimonios enlazados", " linked couples") + (rate != null ? " · " + rate + xx("% aprobadas", "% approved") : "") }
+        ]);
+        var tb = exTabs(seg.map(function (x) { return { k: x[0], l: x[1], n: x[2], href: "#/staff/apps/" + x[0] }; }), st || "");
+        put(hero("apps", xx("Panel del equipo", "Team panel"), xx("Aplicaciones de membresía", "Membership applications"), exSub(xx("De la aplicación a la decisión del presidente", "From application to the president's decision"))) + body(
+          exSec(xx("Indicadores", "Indicators")) + kp +
+          exSec(xx("Aplicaciones", "Applications"), exSearch(q, xx("Buscar por nombre, iglesia o número", "Search by name, church or number"))) + '<div class="ex-bar">' + tb + "</div>" +
+          xx("<div class=\"st-table ex-tb\"><div class=\"st-row th\"><div>Número</div><div>Solicitante</div><div>Membresía</div><div>Enviada</div><div>Referencias</div><div>Estado</div><div></div></div>", "<div class=\"st-table ex-tb\"><div class=\"st-row th\"><div>Number</div><div>Applicant</div><div>Membership</div><div>Submitted</div><div>References</div><div>Status</div><div></div></div>") + rows + "</div>" + pager(r.total, page) +
           '<div class="st-foot"><div class="st-lock">' + ico("lock") + xx("<span>Las respuestas de cuidado pastoral (Parte C) <b>solo las ve el equipo de Cuidado pastoral.</b></span></div></div>", "<span>Pastoral care answers (Part C) <b>are only seen by the Pastoral care team.</b></span></div></div>")));
         bindSearch("#/staff/apps/" + st + "/");
         $$(".st-pg button", ROOT).forEach(function (b) { b.onclick = function () { page = +b.dataset.p; load(); }; });
@@ -603,8 +634,14 @@
         var name = x.cred_name || ((x.first_name || "") + " " + (x.last_name || ""));
         return '<div class="st-ic" data-id="' + x.id + '"><div><div class="st-p"><div class="st-av">' + esc(ini(name)) + '</div><div><span class="st-appno">' + esc(x.app_no) + "</span><b>" + esc(name) + "</b><span>" + esc([x.title, x.church, [x.city, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")) + xx("</span></div></div><div class=\"meta\"><span>Membresía <b>", "</span></div></div><div class=\"meta\"><span>Membership <b>") + (x.tier === "ministro" ? xx("Ministro · $75", "Minister · $75") : "Pastor · $100") + xx("</b></span><span>Referencias <b>", "</b></span><span>References <b>") + x.refs_done + xx(" de ", " of ") + x.refs_total + xx("</b></span><span>Documentos <b>", "</b></span><span>Documents <b>") + x.docs + xx(" de 2</b></span></div></div><div><span class=\"st-recb ", " of 2</b></span></div></div><div><span class=\"st-recb ") + (x.rec === "approve" ? "y" : "n") + '">' + (x.rec === "approve" ? xx("✓ El equipo recomienda aprobar", "✓ The team recommends approving") : xx("El equipo recomienda no aprobar", "The team recommends not approving")) + "</span>" + (x.rec_reason ? xx("<br><span class=\"st-why\">Motivo: ", "<br><span class=\"st-why\">Reason: ") + esc(reasonName(x.rec_reason)) + "</span>" : "") + '<p class="st-q">' + esc(x.rec_note) + '</p><div class="st-by">' + esc(x.rec_by || "") + xx(" · Membresía · ", " · Membership · ") + fd(x.rec_at) + '</div></div><div class="st-act"><button class="btn gold" data-open="' + x.id + xx("\">Decidir</button><a class=\"btn navy\" href=\"#/staff/app/", "\">Decide</button><a class=\"btn navy\" href=\"#/staff/app/") + x.id + xx("\">Ver aplicación</a><small>Recibida ", "\">View application</a><small>Received ") + ago(x.created_at) + "</small></div></div>";
       }).join("") || xx("<div class=\"st-card\"><div class=\"st-cb st-empty\">No hay aplicaciones esperando su decisión. ¡Todo al día!</div></div>", "<div class=\"st-card\"><div class=\"st-cb st-empty\">No applications awaiting your decision. All caught up!</div></div>");
-      put(hero("inbox", xx("Panel del equipo", "Team panel"), xx("Para su aprobación", "For your approval"), xx("<span>Hola, ", "<span>Hello, ") + esc(ST.me.name) + xx("</span><span class=\"st-role\">Presidente</span><span>", "</span><span class=\"st-role\">President</span><span>") + (n ? n + (n === 1 ? xx(" aplicación recomendada espera", " recommended application awaits") : xx(" aplicaciones recomendadas esperan", " recommended applications await")) + xx(" su decisión", " your decision") : xx("Sin pendientes", "Nothing pending")) + "</span>") +
-        body('<div class="st-inbox">' + cards + xx("</div><div class=\"st-foot\"><div class=\"st-lock\"><span>Si elige <b>Devolver al equipo</b>, la aplicación regresa a “En revisión” con su nota.</span></div></div>", "</div><div class=\"st-foot\"><div class=\"st-lock\"><span>If you choose <b>Return to the team</b>, the application goes back to “In review” with your note.</span></div></div>")));
+      var ov = ST.ov || {}, ap = ov.apps || {}, ry = r.rows.filter(function (x) { return x.rec === "approve"; }).length, old = r.rows.filter(function (x) { return daysTo(x.rec_at) < -7; }).length;
+      put(hero("inbox", xx("Panel del equipo", "Team panel"), xx("Para su aprobación", "For your approval"), exSub(n ? n + (n === 1 ? xx(" aplicación recomendada espera su decisión", " recommended application awaits your decision") : xx(" aplicaciones recomendadas esperan su decisión", " recommended applications await your decision")) : xx("Sin pendientes · todo al día", "Nothing pending · all caught up"))) +
+        body(exSec(xx("Indicadores", "Indicators")) + exK([
+          { l: xx("PARA SU DECISIÓN", "FOR YOUR DECISION"), v: n, c: "g", s: old ? "" : xx("recomendadas por el equipo", "recommended by the team"), s2: old ? old + (old === 1 ? xx(" espera", " waiting") : xx(" esperan", " waiting")) + xx(" más de 7 días", " more than 7 days") : "" },
+          { l: xx("RECOMIENDAN APROBAR", "RECOMMENDED TO APPROVE"), v: ry, c: "v", s: (n - ry) + xx(" recomendadas no aprobar", " recommended not to approve") },
+          { l: xx("EN PROCESO", "IN PROGRESS"), v: (ap["new"] || 0) + (ap.in_review || 0), c: "n", s: (ap["new"] || 0) + xx(" nuevas · ", " new · ") + (ap.in_review || 0) + xx(" en revisión", " in review") },
+          { l: xx("APROBADAS ESTE AÑO", "APPROVED THIS YEAR"), v: ov.year_approved || 0, c: "v", s: (ov.year_received || 0) + xx(" aplicaciones recibidas", " applications received") }
+        ]) + exSec(xx("Aplicaciones para decidir", "Applications to decide")) + '<div class="st-inbox">' + cards + xx("</div><div class=\"st-foot\"><div class=\"st-lock\"><span>Si elige <b>Devolver al equipo</b>, la aplicación regresa a “En revisión” con su nota.</span></div></div>", "</div><div class=\"st-foot\"><div class=\"st-lock\"><span>If you choose <b>Return to the team</b>, the application goes back to “In review” with your note.</span></div></div>")));
       $$("[data-open]", ROOT).forEach(function (b) {
         b.onclick = function () {
           var card = b.closest(".st-ic"), x = r.rows.filter(function (z) { return z.id === b.dataset.open; })[0], name = x.cred_name || x.first_name;
@@ -634,11 +671,6 @@
     function load() {
       return rpc("staff_members", { p_filter: filter, p_q: q || null, p_offset: page * 25 }).then(function (r) {
         var ov = ST.ov;
-        var al = [["pay", xx("Pendientes de pago", "Payments pending"), ov.pay_pending, ov.pay_claimed ? ov.pay_claimed + xx(" dicen que ya pagaron por Zelle", " say they already paid by Zelle") : xx("Aprobados que aún no pagan", "Approved but not yet paid")],
-          ["renew", xx("Renovaciones", "Renewals"), ov.renew_soon + ov.expired, ov.renew_soon + xx(" vencen en 30 días · ", " expire within 30 days · ") + ov.expired + xx(" vencidas", " expired")],
-          ["nocontact", xx("Más de 90 días sin contacto", "More than 90 days without contact"), ov.no_contact, xx("Nadie del equipo los ha contactado", "No one from the team has contacted them")],
-          ["print", xx("Credenciales por imprimir", "Credentials to print"), ov.to_print + ov.printed, ov.printed ? ov.printed + xx(" impresas, falta enviar", " printed, still to mail") : xx("Imprimir y enviar", "Print and mail")]];
-        var cls = { pay: "pay", renew: "ren", nocontact: "cnt", print: "prt" };
         var rows = r.rows.map(function (m) {
           var s = M_ST[m.state_k] || ["no", m.state_k], dt = daysTo(m.valid_through);
           var href = m.kind === "pending" ? "#/staff/app/" + m.id : "#/staff/member/" + m.kid;
@@ -648,17 +680,64 @@
           var old = m.kind !== "pending" && daysTo(m.last_contact) < -90;
           return '<a class="st-mrow" href="' + href + '"><div class="st-p"><div class="st-av">' + (m.photo_url ? '<img src="' + esc(m.photo_url) + '" alt="">' : esc(ini(m.name))) + '</div><div style="min-width:0"><b>' + esc(m.name) + "</b><span>" + esc([m.title, m.church, [m.city, m.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")) + '</span></div></div><div class="st-cr"><b>' + esc(m.credential_no || "—") + xx("</b><span>Cuenta ", "</b><span>Account ") + esc(m.account_no || "—") + '</span></div><div class="st-vig' + (dt != null && dt <= 30 ? " warn" : "") + '">' + vig + '</div><div class="st-lc' + (old ? " old" : "") + '">' + lc + '</div><div><span class="st-pill ' + s[0] + '">' + s[1] + (m.renew_claimed_at ? xx(" · pagó", " · paid") : "") + '</span></div><div class="go">›</div></a>';
         }).join("") || xx("<div class=\"st-empty\">No hay miembros aquí.</div>", "<div class=\"st-empty\">No members here.</div>");
-        var seg = [["all", xx("Todos", "All")], ["active", xx("Activos", "Active")], ["pastor", xx("Pastores", "Pastors")], ["ministro", xx("Ministros", "Ministers")], ["expired", xx("Vencidos", "Expired")]];
-        put(hero("members", xx("Panel del equipo", "Team panel"), xx("Miembros", "Members"), xx("<span>Hola, ", "<span>Hello, ") + esc(ST.me.name) + "</span>" + (ST.me.roles || []).map(function (x) { return '<span class="st-role">' + ROLE_N[x] + "</span>"; }).join(" ") + "<span>" + ov.members_total + xx(" miembros · ", " members · ") + ov.members_active + xx(" activos</span>", " active</span>")) +
-          body(tasksHTML() + '<div class="st-alerts">' + al.map(function (x) { return '<a class="st-al ' + cls[x[0]] + (filter === x[0] ? " on" : "") + '" href="#/staff/members/' + x[0] + '"><b>' + (x[2] || 0) + "</b><strong>" + x[1] + "</strong><span>" + x[3] + "</span></a>"; }).join("") + "</div>" +
-            '<div class="st-bar"><div class="st-seg">' + seg.map(function (s) { var ic = { all: ["all", "#0b1f4b"], active: ["act", "#0f7a3d"], pastor: ["person", "#1f5fbf"], ministro: ["cap", "#6d4bd1"], expired: ["clock", "#b42318"] }[s[0]] || ["all"]; return '<a class="' + (filter === s[0] ? "on" : "") + '" href="#/staff/members/' + s[0] + '">' + KTAB(ic[0], ic[1]) + s[1] + "</a>"; }).join("") + '</div><form class="st-search" id="st-q">' + ico("search") + '<input name="q" value="' + esc(q) + xx("\" placeholder=\"Buscar por nombre, iglesia, ciudad o número\"></form></div>", "\" placeholder=\"Search by name, church, city or number\"></form></div>") +
-            xx("<div class=\"st-table\"><div class=\"st-mrow th\"><div>Miembro</div><div>Credencial</div><div>Vigente hasta</div><div>Último contacto</div><div>Estado</div><div></div></div>", "<div class=\"st-table\"><div class=\"st-mrow th\"><div>Member</div><div>Credential</div><div>Valid until</div><div>Last contact</div><div>Status</div><div></div></div>") + rows + "</div>" + pager(r.total, page) +
-            xx("<div class=\"st-foot\"><div class=\"st-lock\"><span>Al hacer clic en una alerta, la lista muestra solo esos miembros. <b>Último contacto</b> se actualiza cada vez que alguien del equipo anota un acompañamiento.</span></div></div>", "<div class=\"st-foot\"><div class=\"st-lock\"><span>Clicking an alert shows only those members in the list. <b>Last contact</b> updates every time someone on the team logs a care entry.</span></div></div>")));
+        var tot = ov.members_total || 0, act = ov.members_active || 0;
+        var kp = exK([
+          { l: xx("MIEMBROS ACTIVOS", "ACTIVE MEMBERS"), ring: tot ? Math.round(100 * act / tot) : null, v: act + xx(" de ", " of ") + tot, s: xx("con credencial vigente", "with a valid credential"), href: "#/staff/members/active" },
+          { l: xx("POR RENOVAR", "TO RENEW"), v: ov.renew_soon || 0, c: "g", s: xx("vencen en los próximos 30 días", "expire within 30 days"), href: "#/staff/members/renew" },
+          { l: xx("VENCIDAS", "EXPIRED"), v: ov.expired || 0, c: "r", s: xx("credenciales sin renovar", "credentials not renewed"), href: "#/staff/members/expired" },
+          { l: xx("SIN CONTACTO", "NO CONTACT"), v: ov.no_contact || 0, c: "n", s: xx("más de 90 días sin acompañamiento", "more than 90 days without care"), href: "#/staff/members/nocontact" }
+        ]);
+        var seg = [{ k: "all", l: xx("Todos", "All"), n: tot }, { k: "active", l: xx("Activos", "Active"), n: act }, { k: "pastor", l: xx("Pastores", "Pastors") }, { k: "ministro", l: xx("Ministros", "Ministers") }, { k: "renew", l: xx("Por renovar", "To renew"), n: (ov.renew_soon || 0) + (ov.expired || 0) }, { k: "nocontact", l: xx("Sin contacto", "No contact"), n: ov.no_contact || 0 }, { k: "print", l: xx("Credenciales por imprimir", "Credentials to print"), n: (ov.to_print || 0) + (ov.printed || 0) }];
+        seg.forEach(function (x) { x.href = "#/staff/members/" + x.k; });
+        if (filter === "expired") seg.push({ k: "expired", l: xx("Vencidos", "Expired"), n: ov.expired || 0, href: "#/staff/members/expired" });
+        put(hero("members", xx("Panel del equipo", "Team panel"), xx("Miembros", "Members"), exSub(xx("Pastores y ministros con credencial KAI", "Pastors and ministers with a KAI credential"))) +
+          body(exSec(xx("Indicadores", "Indicators")) + kp +
+            exSec(xx("Miembros", "Members"), exSearch(q, xx("Buscar por nombre, iglesia, ciudad o número", "Search by name, church, city or number"))) + '<div class="ex-bar">' + exTabs(seg, filter) + "</div>" +
+            xx("<div class=\"st-table ex-tb\"><div class=\"st-mrow th\"><div>Miembro</div><div>Credencial</div><div>Vigente hasta</div><div>Último contacto</div><div>Estado</div><div></div></div>", "<div class=\"st-table ex-tb\"><div class=\"st-mrow th\"><div>Member</div><div>Credential</div><div>Valid until</div><div>Last contact</div><div>Status</div><div></div></div>") + rows + "</div>" + pager(r.total, page) +
+            xx("<p class=\"fb-hint\"><b>Último contacto</b> se actualiza cada vez que alguien del equipo anota un acompañamiento.</p>", "<p class=\"fb-hint\"><b>Last contact</b> updates every time someone on the team logs a care entry.</p>")));
         bindSearch("#/staff/members/" + filter + "/");
         $$(".st-pg button", ROOT).forEach(function (b) { b.onclick = function () { page = +b.dataset.p; load(); }; });
       });
     }
     return load();
+  }
+
+  /* ---------- Pagos (membresías nuevas y renovaciones) ---------- */
+  function payList(tab) {
+    loading("pay", xx("Pagos", "Payments"));
+    return Promise.all([rpc("staff_members", { p_filter: "pay", p_q: null, p_offset: 0 }), rpc("staff_members", { p_filter: "renew", p_q: null, p_offset: 0 })]).then(function (r) {
+      var ov = ST.ov || {}, P = r[0].rows || [], RN = r[1].rows || [];
+      var claim = P.filter(function (m) { return m.pay_claimed_at || m.renew_claimed_at; });
+      var wait = P.filter(function (m) { return m.kind === "pending" && !m.pay_claimed_at; });
+      var ren = RN.filter(function (m) { return !m.renew_claimed_at; });
+      var due = P.filter(function (m) { return m.kind === "pending"; }).reduce(function (t, m) { return t + (+m.fee || 0); }, 0);
+      tab = tab || (claim.length ? "claim" : wait.length ? "wait" : "renew");
+      var kp = exK([
+        { l: xx("POR CONFIRMAR", "TO CONFIRM"), v: claim.length, c: claim.length ? "r" : "v", s: xx("dicen que ya pagaron · revisar Zelle y confirmar", "say they already paid · check Zelle and confirm") },
+        { l: xx("ESPERANDO PAGO", "AWAITING PAYMENT"), v: wait.length, c: "g", s: xx("aprobados que todavía no pagan", "approved but not yet paid") },
+        { l: xx("POR COBRAR", "TO COLLECT"), v: "$" + due.toLocaleString("en-US"), c: "n", s: xx("en membresías nuevas aprobadas", "in approved new memberships") },
+        { l: xx("RENOVACIONES", "RENEWALS"), v: (ov.renew_soon || 0) + (ov.expired || 0), c: "n", s: (ov.renew_soon || 0) + xx(" vencen en 30 días", " expire within 30 days"), s2: ov.expired ? ov.expired + xx(" ya vencidas", " already expired") : "" }
+      ]);
+      var tb = exTabs([{ k: "claim", l: xx("Por confirmar", "To confirm"), n: claim.length, red: 1 }, { k: "wait", l: xx("Esperando pago", "Awaiting payment"), n: wait.length }, { k: "renew", l: xx("Renovaciones", "Renewals"), n: ren.length }].map(function (t) { t.href = "#/staff/members/pay/" + t.k; return t; }), tab);
+      var L = tab === "claim" ? claim : tab === "wait" ? wait : ren;
+      var row = function (m) {
+        var pend = m.kind === "pending", href = pend ? "#/staff/app/" + m.id : "#/staff/member/" + m.kid, dt = daysTo(m.valid_through);
+        var what = pend ? xx("Membresía nueva", "New membership") : xx("Renovación", "Renewal");
+        var tier = m.tier === "ministro" ? xx("Ministro", "Minister") : "Pastor";
+        var st = m.pay_claimed_at || m.renew_claimed_at ? '<span class="fb-pill r">' + xx("Dice que ya pagó", "Says they paid") + "</span><small>" + fd(m.pay_claimed_at || m.renew_claimed_at) + "</small>"
+          : pend ? '<span class="fb-pill y">' + xx("Esperando pago", "Awaiting payment") + "</span><small>" + xx("Aprobada ", "Approved ") + ago(m.decided_at) + "</small>"
+          : dt != null && dt < 0 ? '<span class="fb-pill rr">' + xx("Vencida", "Expired") + "</span><small>" + fd(m.valid_through) + "</small>" : '<span class="fb-pill y">' + xx("Vence en ", "Expires in ") + dt + (dt === 1 ? xx(" día", " day") : xx(" días", " days")) + "</span><small>" + fd(m.valid_through) + "</small>";
+        var go = m.pay_claimed_at || m.renew_claimed_at ? xx("Confirmar pago", "Confirm payment") : xx("Ver", "Open");
+        return '<a class="fb-r ex-pr" href="' + href + '"><div class="fb-ev"><div class="st-av">' + (m.photo_url ? '<img src="' + esc(m.photo_url) + '" alt="">' : esc(ini(m.name))) + '</div><div style="min-width:0"><div class="fb-nm">' + esc(m.name) + '</div><div class="fb-sub">' + esc([m.title, m.church, [m.city, m.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")) + "</div></div></div>" +
+          '<div><b class="ex-b">' + what + '</b><div class="fb-sub">' + tier + " · " + esc(m.account_no || m.credential_no || "") + '</div></div><div class="fb-n" data-l="' + xx("Monto", "Amount") + '">' + (pend && m.fee ? "$" + m.fee : "—") + '</div><div class="fb-st">' + st + '</div><div class="ex-go"><span class="iv-btn' + (m.pay_claimed_at || m.renew_claimed_at ? "" : " ln") + '">' + go + "</span></div></a>";
+      };
+      var hd = '<div class="fb-h ex-pr"><b>' + xx("MIEMBRO", "MEMBER") + "</b><b>" + xx("CONCEPTO", "ITEM") + '</b><b class="c">' + xx("MONTO", "AMOUNT") + "</b><b>" + xx("ESTADO", "STATUS") + "</b><b></b></div>";
+      var empty = { claim: xx("Nadie está esperando confirmación de pago.", "No one is waiting for payment confirmation."), wait: xx("No hay aplicaciones aprobadas esperando pago.", "No approved applications awaiting payment."), renew: xx("No hay renovaciones en los próximos 30 días.", "No renewals in the next 30 days.") }[tab];
+      put(hero("pay", xx("Panel del equipo", "Team panel"), xx("Pagos", "Payments"), exSub(xx("Membresías nuevas y renovaciones · Tesorería", "New memberships and renewals · Treasury"))) + body(
+        exSec(xx("Indicadores", "Indicators")) + kp + exSec(xx("Pagos", "Payments")) + '<div class="ex-bar">' + tb + "</div>" +
+        '<div class="fb-tb ex-t">' + hd + (L.length ? L.map(row).join("") : '<p class="fb-empty">' + empty + "</p>") + "</div>" +
+        '<p class="fb-hint">' + xx("Al confirmar un pago, la membresía se activa y la credencial pasa a imprimirse.", "Confirming a payment activates the membership and sends the credential to print.") + "</p>"));
+    });
   }
 
   function chips(name, list, sel, multi) {
@@ -912,11 +991,18 @@
       function bars(title, obj, labelFn, total) {
         var k = Object.keys(obj || {}).sort(function (a, b) { return obj[b] - obj[a]; }); if (!k.length) return "";
         var mx = Math.max.apply(null, k.map(function (x) { return obj[x]; }));
-        return '<div class="st-card"><h3>' + title + "</h3><div class=\"st-cb st-bars\">" + k.map(function (x) { return '<div><span>' + esc(labelFn(x)) + '</span><i style="--w:' + Math.round(obj[x] / mx * 100) + '%"></i><b>' + obj[x] + (total ? " · " + Math.round(obj[x] / total * 100) + "%" : "") + "</b></div>"; }).join("") + "</div></div>";
+        return '<div class="fb-k ex-nb" style="border-top-color:' + (bars.i++ % 2 ? "#C9A23A" : "#0B1F4D") + '"><div class="fb-lb">' + title + "</div>" + k.map(function (x) { return '<div class="ex-nr"><span>' + esc(labelFn(x)) + '</span><i><em style="width:' + Math.round(obj[x] / mx * 100) + '%"></em></i><b>' + obj[x] + (total ? '<small> · ' + Math.round(obj[x] / total * 100) + "%</small>" : "") + "</b></div>"; }).join("") + "</div>";
       }
+      bars.i = 0;
       var fo = findF("B", "orient"), fw = findF("B", "ws_topics"), fs = findF("B", "season");
-      put(hero("needs", xx("Panel del equipo", "Team panel"), xx("Necesidades de los pastores", "Pastors' needs")) + body(
-        xx("<div class=\"st-stats\"><div class=\"st-stat hl\"><small>Aplicaciones</small><b>", "<div class=\"st-stats\"><div class=\"st-stat hl\"><small>Applications</small><b>") + n.total + xx("</b><span>Respondieron la Parte B</span></div><div class=\"st-stat\"><small>Quieren un taller</small><b>", "</b><span>Answered Part B</span></div><div class=\"st-stat\"><small>Want a workshop</small><b>") + n.ws_yes + xx("</b><span>En su iglesia o región</span></div><div class=\"st-stat\"><small>Instituto Morphe</small><b>", "</b><span>At their church or region</span></div><div class=\"st-stat\"><small>Instituto Morphe</small><b>") + n.morphe + xx("</b><span>Pidieron que los contacten</span></div><div class=\"st-stat\"><small>Orientación legal</small><b>", "</b><span>Asked to be contacted</span></div><div class=\"st-stat\"><small>Legal guidance</small><b>") + Object.keys(n.orient || {}).reduce(function (s, k) { return s + n.orient[k]; }, 0) + xx("</b><span>Solicitudes de orientación</span></div></div>", "</b><span>Guidance requests</span></div></div>") +
+      var og = Object.keys(n.orient || {}).reduce(function (t, k) { return t + n.orient[k]; }, 0), pc = function (v) { return n.total ? Math.round(100 * v / n.total) + "%" : "—"; };
+      put(hero("needs", xx("Panel del equipo", "Team panel"), xx("Necesidades de los pastores", "Pastors' needs"), exSub(xx("Lo que nos dicen los pastores en la Parte B de su aplicación", "What pastors tell us in Part B of their application"))) + body(
+        exSec(xx("Indicadores", "Indicators")) + exK([
+          { l: xx("RESPONDIERON", "RESPONDED"), v: n.total, c: "n", s: xx("aplicaciones con la Parte B", "applications with Part B") },
+          { l: xx("QUIEREN UN TALLER", "WANT A WORKSHOP"), v: n.ws_yes, c: "g", s: pc(n.ws_yes) + xx(" · en su iglesia o región", " · at their church or region") },
+          { l: xx("INSTITUTO MORPHE", "INSTITUTO MORPHE"), v: n.morphe, c: "v", s: pc(n.morphe) + xx(" · pidieron que los contacten", " · asked to be contacted") },
+          { l: xx("ORIENTACIÓN", "GUIDANCE"), v: og, c: "n", s: xx("solicitudes legales, fiscales y más", "legal, tax and other requests") }
+        ]) + exSec(xx("Lo que más piden", "What they ask for most")) +
         '<div class="st-ngrid">' + bars(xx("Lo que más les urge (top 3)", "What is most urgent (top 3)"), n.priorities, ben, n.total) + bars(xx("Recursos que buscan", "Resources they are looking for"), n.resources, function (x) { var fr = findF("B", "resources"); return fr ? opt(fr, x) : x; }) + bars(xx("Orientación que piden", "Guidance requested"), n.orient, function (x) { return fo ? opt(fo, x) : x; }) + bars(xx("Temas para talleres", "Workshop topics"), n.ws_topics, function (x) { return fw ? opt(fw, x) : x; }) + bars(xx("¿Cómo describen su temporada?", "How do they describe their season?"), n.season, function (x) { return fs ? opt(fs, x) : x; }) + "</div>"));
     });
   }
@@ -932,8 +1018,14 @@
       var lst = xx("<div class=\"st-clist\"><h3>Requieren atención · ", "<div class=\"st-clist\"><h3>Need attention · ") + list.length + "</h3>" + (list.map(function (x) {
         return '<a class="st-ci' + (x.id === sel ? " on" : "") + '" href="#/staff/care/' + x.id + '"><div class="st-av">' + esc(ini(x.name)) + "</div><div><b>" + esc(x.name) + "</b><span>" + (x.member_kid ? xx("Miembro · ", "Member · ") : xx("Aplicación · ", "Application · ")) + esc(x.app_no) + (x.owner ? " · " + esc(x.owner) : xx(" · sin asignar", " · unassigned")) + '</span><div class="fl">' + (x.flags || []).map(function (f) { return '<i class="' + FLAG[f][0] + '">' + FLAG[f][1] + "</i>"; }).join("") + "</div></div></a>";
       }).join("") || xx("<div class=\"st-cb st-empty\">Nadie requiere atención por ahora.</div>", "<div class=\"st-cb st-empty\">No one needs attention right now.</div>")) + "</div>";
-      var head = hero("care", xx("Panel del equipo", "Team panel"), xx("Cuidado pastoral", "Pastoral care"), xx("<span>Hola, ", "<span>Hello, ") + esc(ST.me.name) + xx("</span><span class=\"st-role\">Cuidado pastoral</span><span>Confidencial · solo su equipo ve esta sección</span>", "</span><span class=\"st-role\">Pastoral care</span><span>Confidential · only your team sees this section</span>"));
-      var alerts = '<div class="st-alerts" style="margin-bottom:22px"><div class="st-al cnt on"><b>' + cnt("contact") + xx("</b><strong>Pidieron contacto</strong><span>Querían que alguien los llamara</span></div><div class=\"st-al ren\"><b>", "</b><strong>Asked for contact</strong><span>Wanted someone to call them</span></div><div class=\"st-al ren\"><b>") + alert + xx("</b><strong>Señales de alerta</strong><span>Agotamiento, duelo, soledad o conflicto</span></div><div class=\"st-al pay\"><b>", "</b><strong>Warning signs</strong><span>Burnout, grief, loneliness or conflict</span></div><div class=\"st-al pay\"><b>") + cnt("finance") + xx("</b><strong>Consultas financieras</strong><span>Autorizaron contacto con asesores</span></div><div class=\"st-al prt\"><b>", "</b><strong>Financial questions</strong><span>Authorized contact with advisors</span></div><div class=\"st-al prt\"><b>") + list.filter(function (x) { return !x.owner; }).length + xx("</b><strong>Sin asignar</strong><span>Nadie ha tomado el caso</span></div></div>", "</b><strong>Unassigned</strong><span>No one has taken the case</span></div></div>");
+      var head = hero("care", xx("Panel del equipo", "Team panel"), xx("Cuidado pastoral", "Pastoral care"), exSub(xx("Confidencial · solo el equipo de Cuidado pastoral ve esta sección", "Confidential · only the Pastoral care team sees this section")));
+      var un = list.filter(function (x) { return !x.owner; }).length;
+      var alerts = exSec(xx("Indicadores", "Indicators")) + exK([
+        { l: xx("PIDIERON CONTACTO", "ASKED FOR CONTACT"), v: cnt("contact"), c: "n", s: xx("quieren que alguien los llame", "want someone to call them") },
+        { l: xx("SEÑALES DE ALERTA", "WARNING SIGNS"), v: alert, c: "r", s: xx("agotamiento, duelo, soledad o conflicto", "burnout, grief, loneliness or conflict") },
+        { l: xx("CONSULTAS FINANCIERAS", "FINANCIAL QUESTIONS"), v: cnt("finance"), c: "g", s: xx("autorizaron contacto con asesores", "authorized contact with advisors") },
+        { l: xx("SIN ASIGNAR", "UNASSIGNED"), v: un, c: un ? "r" : "v", s: xx("nadie ha tomado el caso", "no one has taken the case") }
+      ]) + exSec(xx("Casos", "Cases"));
       if (!sel) { put(head + body(alerts + lst)); return; }
       return rpc("care_detail", { p_id: sel }).then(function (c) {
         put(head + body(alerts + '<div class="st-cgrid"><div>' + lst + "</div><div>" + careDetail(c) + "</div></div>"));
@@ -1108,7 +1200,16 @@
     var sub = '<span>' + xx("Conversaciones de bienvenida con cada aplicación", "Welcome conversations with each application") + '</span><a class="iv-zl" href="#/staff/interviews/guide">' + xx("Guía de la entrevista", "Interview guide") + '</a><button class="iv-zl" id="iv-zoom">' + (myZ ? xx("Mi Zoom", "My Zoom") : xx("Guardar mi Zoom", "Save my Zoom")) + "</button>";
     var up = L.filter(function (x) { return x.status !== "done" && first(x) && new Date(first(x)).getTime() > now; }).sort(function (a, b) { return String(first(a)).localeCompare(String(first(b))); })[0];
     var nxt = up ? '<div class="iv-next"><span>' + xx("Próxima", "Next") + "</span><b>" + esc(ivWhen(first(up))) + "</b><em>" + esc(ivName(up)) + "</em><i>" + (up.status === "unassigned" ? xx("Sin asignar · es la fecha que pidió", "Unassigned · requested date") : xx("Con ", "With ") + esc((up.people || []).filter(function (p) { return p.ans !== "no"; }).map(function (p) { return p.name; }).join(xx(" y ", " & "))) + " · " + (up.status === "confirmed" ? xx("Confirmada", "Confirmed") : xx("Falta que confirmen", "Waiting for them to confirm"))) + "</i></div>" : "";
-    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + tiles + tbl + "</div>"));
+    var wk = L.filter(function (x) { var t = x.starts_at && new Date(x.starts_at).getTime(); return x.status !== "done" && x.status !== "unassigned" && t > now && t < now + 7 * 864e5; }).length;
+    var unp = L.filter(function (x) { return x.status !== "done" && !(x.apps || []).every(function (a) { return a.paid; }); }).length;
+    var kp = exK([
+      { l: xx("SIN ASIGNAR", "UNASSIGNED"), v: G.unassigned.length, c: G.unassigned.length ? "r" : "v", s: xx("pidieron fecha y falta asignar equipo", "requested a date, team not assigned yet") },
+      { l: xx("ESTA SEMANA", "THIS WEEK"), v: wk, c: "n", s: xx("entrevistas en los próximos 7 días", "interviews in the next 7 days") },
+      { l: xx("POR CONFIRMAR", "TO CONFIRM"), v: G.waiting.length, c: "g", s: xx("asignadas, esperan respuesta del equipo", "assigned, waiting for the team's answer"), s2: myPend.length ? myPend.length + (myPend.length === 1 ? xx(" espera su respuesta", " waiting for your answer") : xx(" esperan su respuesta", " waiting for your answer")) : "" },
+      { l: xx("HECHAS", "DONE"), v: G.done.length, c: "v", s: xx("entrevistas completadas", "interviews completed"), s2: unp ? unp + (unp === 1 ? xx(" familia todavía no paga", " family has not paid yet") : xx(" familias todavía no pagan", " families have not paid yet")) : "" }
+    ]);
+    var tabsH = exTabs(T.map(function (t) { return { k: t[0], l: t[1], n: G[t[0]].length, red: t[0] === "unassigned", data: 'data-ivt="' + t[0] + '"' }; }), IVT);
+    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + exSec(xx("Indicadores", "Indicators")) + kp + exSec(xx("Entrevistas", "Interviews")) + '<div class="ex-bar">' + tabsH + "</div>" + tbl + "</div>"));
     $$("[data-ivt]").forEach(function (b) { b.onclick = function () { ivPaint(L, b.dataset.ivt); }; });
     $$("[data-iva]").forEach(function (b) { b.onclick = function () { ivAssign(L.filter(function (x) { return x.id === b.dataset.iva; })[0], L); }; });
     var ans = function (id, a, b) { b.disabled = true; rpc("staff_iv_answer", { p_app: id, p_ans: a }).then(function () { toast(a === "yes" ? xx("Confirmado. Gracias.", "Confirmed. Thank you.") : xx("Listo. Avisamos para reasignarla.", "Done. We'll reassign it.")); interviews(); }).catch(function (e) { b.disabled = false; toast(errMsg(e), true); }); };
@@ -1310,7 +1411,7 @@
     };
   }
 
-  function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }
+  function evInit() { if (window.KAIEVP && !evInit.done) { evInit.done = 1; KAIEVP.init({ exK: exK, exSec: exSec, exTabs: exTabs, exSub: exSub, esc: esc, rpc: rpc, put: put, hero: hero, hero0: hero0, body: body, loading: loading, modal: modal, toast: toast, errMsg: errMsg, has: has, denied: denied, sb: sb, me: function () { return ST.me || {}; } }); } }
   setTimeout(evInit, 0); document.addEventListener("DOMContentLoaded", evInit);
   window.KAISTAFF = {
     view: function (v) {
