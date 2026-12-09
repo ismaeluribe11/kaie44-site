@@ -100,6 +100,7 @@
       else if (tab === "help") html += helpHTML();
       else if (tab === "team" && sub2() === "cc" && A.team && A.team.st === "ok") html += ccTeamHTML();
       else if (tab === "team" && sub2() === "visita" && A.team && A.team.st === "ok") html += visitNewHTML();
+      else if (tab === "team" && sub2() === "seguimiento" && A.team && A.team.st === "ok") html += fuHTML();
       else if (tab === "team") html += sub2() === "aviso" ? composeHTML("notice") : sub2() === "reunion" ? composeHTML("meeting") : teamHTML();
       else html += homeHTML();
     }
@@ -673,6 +674,7 @@
     chart: '<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
+    fu: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/><path d="M15 2l2 2 4-4" transform="translate(0 3)"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4.5"/>'
   };
@@ -691,6 +693,7 @@
         var r = await c.rpc("staff_overview");
         if (r.error) throw r.error;
         A.team = { st: "ok", ov: r.data };
+        xfLoad(true);
       }
     } catch (e) { A.team = { st: "err" }; }
     try { var cn = await c.rpc("staff_cc_count"); A.ccCount = (cn && !cn.error && cn.data) || 0; } catch (e) { A.ccCount = 0; }
@@ -703,7 +706,7 @@
     if (has("president")) n += a.recommended || 0;
     if (has("treasury", "admin")) n += o.pay_claimed || 0;
     if (has("care")) n += o.care || 0;
-    return n + (A.ccCount || 0);
+    return n + (A.ccCount || 0) + (xfMine() ? A.fuCount || 0 : 0);
   }
 
   function teamHTML() {
@@ -726,6 +729,7 @@
     var rows = [];
     function row(href, ic, label, sub, n, hot) { rows.push('<a class="kt-row k-' + ic + (hot && n ? " hot" : "") + '" href="' + href + '"><span class="ic">' + ti(ic) + "</span><span class=\"tx\"><b>" + label + "</b><small>" + sub + "</small></span>" + (n ? '<i class="kt-n">' + n + "</i>" : '<i class="kt-ok">' + ti("check") + "</i>") + '<span class="ch">' + ti("chev") + "</span></a>"); }
     if (has("admin", "membership", "president", "care")) row("/app/team/cc", "chat", "Concierge", A.ccCount ? T("Pastores esperando respuesta", "Pastors waiting for an answer") : T("Peticiones de ayuda de los pastores", "Help requests from pastors"), A.ccCount || 0, 1);
+    row("/app/team/seguimiento", "fu", T("Seguimiento", "Follow-ups"), xfMine() ? T("Sus llamadas después de los eventos", "Your calls after events") : T("Llamadas después de los eventos", "Calls after events"), A.fuCount || 0, 1);
     if (has("president")) row("/staff/inbox", "crown", T("Esperan su decisión", "Awaiting your decision"), T("Aplicaciones recomendadas por el equipo", "Applications recommended by the team"), a.recommended || 0, 1);
     if (has("admin", "membership", "president", "care")) {
       row("/staff/apps/new", "doc", T("Aplicaciones nuevas", "New applications"), T("Recién llegadas, sin revisar", "Just arrived, not reviewed"), a["new"] || 0, 1);
@@ -779,6 +783,291 @@
       } catch (x) { m.textContent = T("Código incorrecto o vencido. Pruebe con el código nuevo.", "Wrong or expired code. Try the new one."); m.className = "ka-msg err"; b.disabled = false; inp.select(); }
     });
   }
+
+  /* ---------- Seguimiento después de los eventos (pantallas propias del app) ---------- */
+  var XF_CP = [
+    { k: "guerra", n: "Alan y María Guerra", en: "Alan & María Guerra", s: "Guerra", e: ["alan@kaie44.org", "mariag@kaie44.org"] },
+    { k: "ramirez", n: "José Luis y Sylvia Ramírez", en: "José Luis & Sylvia Ramírez", s: "Ramírez", e: ["joseluis@kaie44.org", "sylvia@kaie44.org"] },
+    { k: "uribe", n: "Ismael y María Uribe", en: "Ismael & María Uribe", s: "Uribe", e: ["ismael@kaie44.org", "mariau@kaie44.org"] },
+    { k: "ballon", n: "Andy y Laura Ballon", en: "Andy & Laura Ballon", s: "Ballon", e: ["andy@kaie44.org", "sweetlady_619@icloud.com"] }
+  ];
+  var XF_CAT = {
+    unpaid: ["Aplicaron y falta su pago", "Applied, payment pending", "Ayúdeles a completar su pago.", "Help them complete their payment."],
+    guest: ["Vinieron y no han aplicado", "Attended, not yet applied", "Agradezca su visita e invíteles a ser miembros.", "Thank them for coming and invite them to join."],
+    paid: ["Ya aplicaron y pagaron", "Applied and paid", "Solo una llamada de bienvenida.", "Just a welcome call."],
+    noshow: ["Se registraron y no llegaron", "Registered, did not attend", "Dígales que les extrañamos e invíteles al próximo evento.", "Tell them we missed them; invite them to the next event."]
+  };
+  var XF_ST = { pending: ["Por contactar", "To contact", "p"], contacted: ["Contactado", "Contacted", "c"], interested: ["Interesado", "Interested", "i"], later: ["Más adelante", "Later", "l"], declined: ["No le interesa", "Not interested", "d"], applied: ["Aplicó", "Applied", "a"], noanswer: ["No contestó", "No answer", "n"] };
+  var XF_OUT = [["interested", "Interesado", "Interested"], ["later", "Más adelante", "Later"], ["declined", "No le interesa", "Not interested"], ["noanswer", "No contestó", "No answer"]];
+  var XF_KIND = { call: ["Llamada", "Call"], text: ["Texto", "Text"], email: ["Correo", "Email"], visit: ["En persona", "In person"], note: ["Nota", "Note"] };
+  var XFI = {
+    call: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    sms: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4.5"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    box: '<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'
+  };
+  function xfi(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + XFI[k] + "</svg>"; }
+  function xfToday() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function xfD(iso, o) { try { return new Date(iso).toLocaleString(L_() === "es" ? "es-MX" : "en-US", Object.assign({ timeZone: "America/Los_Angeles" }, o)); } catch (e) { return ""; } }
+  function xfDay(iso) { return xfD(iso, { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/(\d+)\/(\d+)\/(\d+)/, L_() === "es" ? "$3-$2-$1" : "$3-$1-$2"); }
+  function xfCal(iso, g) { return '<span class="xf-cal' + (g ? " g" : "") + '"><small>' + esc(xfD(iso, { month: "short" }).replace(".", "").toUpperCase()) + "</small><b>" + esc(xfD(iso, { day: "numeric" })) + "</b></span>"; }
+  function xfTel(p) { return String(p || "").replace(/[^\d+]/g, ""); }
+  function xfMine() { var me = String((A.user && A.user.email) || (A.me && A.me.email) || "").toLowerCase(); return XF_CP.filter(function (c) { return c.e.indexOf(me) >= 0; })[0] || null; }
+  function xfCN(k) { var c = XF_CP.filter(function (z) { return z.k === k; })[0]; return c ? T(c.n, c.en) : ""; }
+  function xfBoss() { return has("president", "admin"); }
+  function xfStage(i) {
+    if (i.cat === "paid") return "app";
+    if (i.callback_on && String(i.callback_on).slice(0, 10) <= xfToday()) return "pend";
+    if ((i.notes || []).some(function (n) { return n.kind !== "assign" && n.status !== "noanswer"; }) || /^(contacted|interested|later|declined)$/.test(i.status)) return "done";
+    if (i.cat === "unpaid") return "pend";
+    return i.status === "applied" ? "app" : "pend";
+  }
+  function xfFirst(i) { var t = null; (i.notes || []).forEach(function (n) { if (n.kind !== "assign" && n.status !== "noanswer") { var d = new Date(n.at).getTime(); if (t === null || d < t) t = d; } }); return t; }
+  function xfEv(e) {
+    var start = new Date(e.starts_at).getTime(), dl = start + 48 * 3600e3, now = Date.now();
+    var F = (e.list || []).map(function (i) { return { i: i, st: xfStage(i), first: xfFirst(i), owner: i.owner, need: i.cat !== "paid", apps: !!(i.apps && i.apps.length), paid: i.cat === "paid", intr: i.status === "interested" || !!(i.apps && i.apps.length) }; });
+    var c = function (f) { return F.filter(f).length; };
+    var pend = c(function (f) { return f.st === "pend"; }), done = c(function (f) { return f.st === "done"; }), apps = c(function (f) { return f.apps; });
+    var last = F.reduce(function (m, f) { return f.first && f.first > m ? f.first : m; }, start);
+    var complete = F.length > 0 && pend === 0;
+    var archived = e.fu_state === "closed" || (e.fu_state !== "open" && complete && now - last > 3 * 864e5);
+    var days = Math.round((Date.parse(xfDay(new Date(now).toISOString())) - Date.parse(xfDay(e.starts_at))) / 864e5);
+    return { e: e, F: F, start: start, dl: dl, pend: pend, done: done, tot: pend + done, apps: apps, complete: complete, last: last, archived: archived, status: complete ? "ok" : now < dl ? "in" : days > 30 ? "late30" : "late", days: days };
+  }
+  function xfStats(E, from, to) {
+    var now = Date.now(), F = [];
+    E.forEach(function (x) { if (x.start >= from && x.start < to) x.F.forEach(function (f) { F.push({ f: f, x: x }); }); });
+    var meas = F.filter(function (o) { return o.f.need && (o.f.first || now > o.x.dl); }), ontime = meas.filter(function (o) { return o.f.first && o.f.first <= o.x.dl; });
+    var firsts = F.filter(function (o) { return o.f.first; }), cont = firsts.length, capp = firsts.filter(function (o) { return o.f.apps; }).length;
+    var cp = {}; XF_CP.forEach(function (k) { var m = meas.filter(function (o) { return o.f.owner === k.k; }); cp[k.k] = { t: m.length, ok: m.filter(function (o) { return o.f.first && o.f.first <= o.x.dl; }).length }; });
+    return { n: F.length, meas: meas.length, ontime: ontime.length, rate: meas.length ? Math.round(100 * ontime.length / meas.length) : null,
+      avg: cont ? Math.round(firsts.reduce(function (s, o) { return s + (o.f.first - o.x.start); }, 0) / cont / 3600e3) : null,
+      cont: cont, capp: capp, cpaid: firsts.filter(function (o) { return o.f.paid; }).length, conv: cont ? Math.round(100 * capp / cont) : null,
+      intr: F.filter(function (o) { return o.f.intr; }).length, apps: F.filter(function (o) { return o.f.apps; }).length, paid: F.filter(function (o) { return o.f.paid; }).length, cp: cp };
+  }
+  function xfRange(p) {
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), now = Date.now();
+    if (p === "month") { var a = new Date(y, m, 1).getTime(); return [a, now + 1, new Date(y, m - 1, 1).getTime(), a]; }
+    if (p === "year") { var b = new Date(y, 0, 1).getTime(); return [b, now + 1, new Date(y - 1, 0, 1).getTime(), new Date(y - 1, m, d.getDate()).getTime()]; }
+    return [now - 90 * 864e5, now + 1, now - 180 * 864e5, now - 90 * 864e5];
+  }
+  function xfName(e) { var t = L_() === "en" ? (e.title_en || e.title) : (e.title || e.title_en), p = String(t || "").split(/\s+[-–·]\s+/); return { n: p[0], rest: p.slice(1).join(" · "), full: t }; }
+  function xfCity(e) { var a = String(e.address || "").split(","), c = a.length >= 3 ? a[a.length - 2].trim() : (e.venue || ""), t = String(e.title || "") + " " + String(e.title_en || ""); return c && t.toLowerCase().indexOf(c.toLowerCase()) >= 0 ? "" : c; }
+  function xfAgo(d) { return d <= 0 ? T("hoy", "today") : d === 1 ? T("ayer", "yesterday") : T("hace " + d + " días", d + " days ago"); }
+  async function xfLoad(force) {
+    var c = sb(); if (!c) return;
+    if (!force && A.fu && A.fu.data && Date.now() - A.fu.at < 60e3) return;
+    if (A.fu && A.fu.busy) return;
+    A.fu = Object.assign(A.fu || {}, { busy: 1 });
+    try { var r = await c.rpc("staff_followup_board"); if (r.error) throw r.error; A.fu = { at: Date.now(), data: r.data || [] }; }
+    catch (e) { A.fu = { at: Date.now(), err: 1, data: (A.fu && A.fu.data) || null }; }
+    A.fuCount = xfCount(); A.tcount = teamCount(); if (!A.quiet) paint();
+  }
+  function xfOpen() { return ((A.fu && A.fu.data) || []).map(xfEv).filter(function (x) { return x.F.length && !x.archived; }); }
+  function xfCount() { var mine = xfMine(), o = xfOpen(); return o.reduce(function (s, x) { return s + x.F.filter(function (f) { return f.st === "pend" && (mine ? f.owner === mine.k : true); }).length; }, 0); }
+  function xfEvId() { var m = location.pathname.match(/^\/app\/team\/seguimiento\/([0-9a-f-]{20,})/i); return m ? m[1] : ""; }
+  function xfFind(key, evId) { var out = null; ((A.fu && A.fu.data) || []).forEach(function (e) { if (evId && e.id !== evId) return; (e.list || []).forEach(function (i) { if (i.key === key) out = { e: e, i: i }; }); }); return out; }
+  function xfSms(e, i, first) {
+    var en = String(i.lang || "").slice(0, 2) === "en", ev = en ? (e.title_en || e.title) : (e.title || e.title_en), nm = myName();
+    var hi = (en ? "Hi " : "Hola ") + (first || "") + ", " + (nm ? (en ? "this is " + nm + " from KAI" : "le saluda " + nm + " de KAI") : (en ? "this is the KAI team" : "le saluda el equipo de KAI")) + ". ";
+    if (i.cat === "unpaid") return hi + (en ? "Thank you for submitting your membership application! I'm reaching out to help you complete your payment. Do you have a moment to talk? Blessings!" : "¡Gracias por llenar su aplicación de membresía! Le escribo para ayudarle a completar su pago. ¿Tiene un momento para hablar? ¡Bendiciones!");
+    if (i.cat === "noshow") return hi + (en ? "We missed you at " + ev + ". We hope to see you at our next event. Blessings!" : "Le extrañamos en " + ev + ". Esperamos verle en nuestro próximo evento. ¡Bendiciones!");
+    return hi + (en ? "Thank you for joining us at " + ev + ". It was a blessing to have you! If you'd like to be part of Kingdom Alliance International, you can apply here: https://kaie44.org/apply Blessings!" : "Gracias por acompañarnos en " + ev + ". ¡Fue una bendición tenerle! Si desea ser parte de Kingdom Alliance International, puede aplicar aquí: https://kaie44.org/apply ¡Bendiciones!");
+  }
+  function xfPeople(i) { return (i.people || []).filter(function (p) { return !p.minor; }); }
+  function xfPhones(i) { var out = [], seen = {}, ppl = xfPeople(i); [{ phone: i.phone }].concat(ppl).forEach(function (p) { var t = xfTel(p.phone); if (t && !seen[t]) { seen[t] = 1; var who = ppl.filter(function (z) { return xfTel(z.phone) === t; })[0] || ppl[0] || {}; out.push({ t: t, show: p.phone, first: who.first || String(who.name || "").split(" ")[0] }); } }); return out; }
+  function xfCard(x, i, showEv) {
+    var e = x.e || x, ppl = xfPeople(i), names = ppl.map(function (p) { return p.name; }).join(T(" y ", " & ")) || i.church || "—";
+    var st = xfStage(i), s = XF_ST[i.status] || XF_ST.pending, ph = xfPhones(i)[0];
+    var tries = (i.notes || []).filter(function (n) { return n.status === "noanswer"; }).length, cb = i.callback_on ? String(i.callback_on).slice(0, 10) : "";
+    var chips = '<i class="xf-ct c-' + i.cat + '">' + T(XF_CAT[i.cat][0], XF_CAT[i.cat][1]) + "</i>" +
+      (tries ? '<i class="xf-w">' + tries + T(tries === 1 ? " intento" : " intentos", tries === 1 ? " try" : " tries") + "</i>" : "") +
+      (cb ? '<i class="' + (cb <= xfToday() ? "xf-w" : "xf-cb") + '">' + (cb <= xfToday() ? T("Volver a llamar hoy", "Call back today") : T("Volver a llamar el ", "Call back ") + esc(xfD(cb + "T12:00:00", { weekday: "short", day: "numeric", month: "short" }))) + "</i>" : "") +
+      (i.apps || []).map(function (a) { return '<i class="' + (a.paid ? "xf-g" : "xf-w") + '">' + T("Aplicó ", "Applied ") + esc(a.app_no) + (a.paid ? T(" · pagó", " · paid") : T(" · falta pago", " · unpaid")) + "</i>"; }).join("");
+    return '<div class="xf-c c-' + i.cat + '" data-xk="' + esc(i.key) + '" data-xe="' + esc(e.id) + '"><button class="xf-h" data-xopen="1"><span class="tx"><b>' + esc(names) + "</b><small>" + esc([i.church, i.city].filter(Boolean).join(" · ")) + "</small></span>" +
+      (st === "pend" ? "" : '<em class="xf-s s-' + s[2] + '">' + T(s[0], s[1]) + "</em>") + "</button>" +
+      (showEv || A.fuF === "mine" ? "" : (!i.owner && i.cat !== "paid" ? '<div class="xf-own n">' + T("Sin asignar", "Unassigned") + "</div>" : i.owner ? '<div class="xf-own">' + T("Le toca a ", "Assigned to ") + esc(xfCN(i.owner)) + "</div>" : "")) +
+      '<div class="xf-chips">' + chips + "</div>" +
+      '<div class="xf-acts">' + (ph ? '<a class="call" href="tel:' + esc(ph.t) + '">' + xfi("call") + T("Llamar", "Call") + '</a><a href="sms:' + esc(ph.t) + "?&body=" + encodeURIComponent(xfSms(e, i, ph.first)) + '">' + xfi("sms") + T("Texto listo", "Ready text") + "</a>" : '<span class="no">' + T("Sin teléfono", "No phone") + "</span>") +
+      (i.cat === "paid" ? "" : '<button data-xopen="1" class="log">' + xfi("pen") + T("Anotar", "Log") + "</button>") + "</div></div>";
+  }
+  function xfHead(back, backT) { return '<div class="kn-top"><a href="' + back + '" class="bk">' + svg("back") + backT + "</a></div>"; }
+  function fuHTML() {
+    var id = xfEvId();
+    if (!A.fu || (!A.fu.data && !A.fu.err)) { xfLoad(); return xfHead(id ? "/app/team/seguimiento" : "/app/team", id ? T("Seguimiento", "Follow-ups") : T("Equipo", "Team")) + '<div class="ka-load"><div class="ka-sp"></div></div>'; }
+    if (!A.fu.data) return xfHead("/app/team", T("Equipo", "Team")) + '<div class="ka-card"><h3>' + T("No pudimos cargar el seguimiento", "We couldn't load the follow-ups") + "</h3><p>" + T("Revise su internet e intente de nuevo.", "Check your internet and try again.") + '</p><button class="ka-btn navy" data-a="xfretry">' + T("Intentar de nuevo", "Try again") + "</button></div>";
+    if (Date.now() - A.fu.at > 60e3) setTimeout(function () { xfLoad(true); }, 0);
+    return id ? xfEventHTML(id) : xfBoardHTML();
+  }
+  function xfBoardHTML() {
+    var mine = xfMine(), boss = xfBoss(), E = (A.fu.data || []).map(xfEv).filter(function (x) { return x.F.length; });
+    var open = E.filter(function (x) { return !x.archived; }), arch = E.filter(function (x) { return x.archived; });
+    open.sort(function (a, b) { return (a.complete - b.complete) || (b.start - a.start); });
+    var tabs = []; if (mine) tabs.push(["mine", T("Mis llamadas", "My calls")]); tabs.push(["events", T("Eventos", "Events")]); if (boss) tabs.push(["stats", T("Indicadores", "Indicators")]);
+    var tab = A.fuTab && tabs.some(function (t) { return t[0] === A.fuTab; }) ? A.fuTab : tabs[0][0];
+    var h = xfHead("/app/team", T("Equipo", "Team")) + '<div class="kc-h"><span class="ic nv">' + xfi("call") + "</span><div><h1>" + T("Seguimiento", "Follow-ups") + "</h1><p>" + T("Llame a cada familia dentro de las 48 horas del evento.", "Call every family within 48 hours of the event.") + "</p></div></div>";
+    h += '<div class="ka-seg xf-seg">' + tabs.map(function (t) { var n = t[0] === "mine" ? xfCount() : t[0] === "events" ? open.filter(function (x) { return !x.complete; }).length : 0; return '<button data-a="xftab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + (n ? ' <i class="kt-n">' + n + "</i>" : "") + "</button>"; }).join("") + "</div>";
+    if (tab === "mine") {
+      var P = [], D = [];
+      open.forEach(function (x) { x.F.forEach(function (f) { if (f.owner === mine.k) (f.st === "pend" ? P : f.st === "done" ? D : []).push({ x: x, i: f.i }); }); });
+      var R = xfRange("90"), S = xfStats(E, R[0], R[1]), my = S.cp[mine.k], pc = my.t ? Math.round(100 * my.ok / my.t) : null;
+      h += '<div class="xf-sum"><div><b class="' + (P.length ? "r" : "g") + '">' + P.length + "</b><span>" + T("Por llamar", "To call") + '</span></div><div><b class="g">' + D.length + "</b><span>" + T("Ya contactados", "Contacted") + '</span></div><div><b class="' + (pc == null ? "" : pc >= 90 ? "g" : pc >= 60 ? "y" : "r") + '">' + (pc == null ? "—" : pc + "%") + "</b><span>" + T("A tiempo (48 h)", "On time (48 h)") + "</span></div></div>";
+      h += '<p class="xf-who">' + T("Le tocan a ", "Assigned to ") + "<b>" + esc(T(mine.n, mine.en)) + "</b></p>";
+      if (!P.length) h += '<div class="kt-none">' + ti("check") + T("No tiene llamadas pendientes. ¡Gracias!", "You have no pending calls. Thank you!") + "</div>";
+      var byEv = {}; P.forEach(function (o) { (byEv[o.x.e.id] = byEv[o.x.e.id] || { x: o.x, L: [] }).L.push(o.i); });
+      Object.keys(byEv).forEach(function (k) {
+        var g = byEv[k], x = g.x, nm = xfName(x.e), late = Date.now() > x.dl, hrs = Math.round(Math.abs(x.dl - Date.now()) / 3600e3);
+        h += '<a class="xf-evh" href="/app/team/seguimiento/' + x.e.id + '">' + xfCal(x.e.starts_at) + '<span class="tx"><b>' + esc(nm.n) + "</b><small>" + esc([nm.rest, xfCity(x.e)].filter(Boolean).join(" · ")) + '</small></span><i class="xf-p ' + (late ? (x.status === "late30" ? "rr" : "r") : "y") + '">' + (late ? T("Atrasado", "Overdue") : T("Faltan " + hrs + " h", hrs + " h left")) + "</i></a>";
+        h += '<div class="xf-list">' + g.L.map(function (i) { return xfCard(x, i, true); }).join("") + "</div>";
+      });
+      if (D.length) h += '<details class="xf-dn"><summary>' + T("Ya contactados · ", "Contacted · ") + D.length + '<em>▾</em></summary><div class="xf-list">' + D.map(function (o) { return xfCard(o.x, o.i, true); }).join("") + "</div></details>";
+      return h;
+    }
+    if (tab === "events") {
+      var ST = { ok: ["g", T("Completo", "Complete")], "in": ["y", T("Dentro de 48 h", "Within 48 h")], late: ["r", T("Atrasado", "Overdue")], late30: ["rr", T("Atrasado · 30+ días", "Overdue · 30+ days")] };
+      var sum = function (k) { return open.reduce(function (s, x) { return s + x[k]; }, 0); };
+      h += '<div class="xf-sum"><div><b class="r">' + sum("pend") + "</b><span>" + T("Por contactar", "To contact") + '</span></div><div><b class="g">' + sum("done") + "</b><span>" + T("Contactados", "Contacted") + '</span></div><div><b class="y">' + sum("apps") + "</b><span>" + T("Aplicaron", "Applied") + "</span></div></div>";
+      h += open.length ? '<div class="xf-evs">' + open.map(function (x) {
+        var nm = xfName(x.e), pc = x.tot ? Math.round(100 * x.done / x.tot) : 100, s = ST[x.status], left = Math.max(1, Math.ceil((x.last + 3 * 864e5 - Date.now()) / 864e5));
+        return '<a class="xf-ev" href="/app/team/seguimiento/' + x.e.id + '"><div class="t">' + xfCal(x.e.starts_at) + '<span class="tx"><b>' + esc(nm.n) + "</b><small>" + esc([nm.rest, xfCity(x.e)].filter(Boolean).join(" · ")) + " · " + xfAgo(x.days) + '</small></span><span class="ch">' + ti("chev") + "</span></div>" +
+          '<div class="xf-bar"><i style="width:' + pc + "%" + (x.complete ? ";background:#1f9d5c" : "") + '"></i></div>' +
+          '<div class="m"><span>' + x.done + T(" de ", " of ") + x.tot + T(" contactados", " contacted") + "</span>" + (x.pend ? '<span class="r">' + x.pend + T(" por contactar", " to contact") + "</span>" : "") + "<span>" + x.apps + T(" aplicaron", " applied") + '</span></div><div class="f"><i class="xf-p ' + s[0] + '">' + s[1] + "</i>" +
+          (x.complete ? (x.e.fu_state === "open" ? "" : "<small>" + T(left === 1 ? "Se archiva mañana" : "Se archiva en " + left + " días", left === 1 ? "Archives tomorrow" : "Archives in " + left + " days") + "</small>") + '<button data-a="xfclose" data-id="' + x.e.id + '">' + T("Cerrar ahora", "Close now") + "</button>" : x.status === "late30" ? '<button data-a="xfclose" data-id="' + x.e.id + '">' + T("Cerrar", "Close") + "</button>" : "") + "</div></a>";
+      }).join("") + "</div>" : emptyHTML("cal", T("Todo al día", "All caught up"), T("Cuando termine un evento, aparece aquí con su lista de llamadas.", "When an event ends, it shows up here with its call list."));
+      if (arch.length) h += '<details class="xf-dn"><summary>' + xfi("box") + T("Terminados · ", "Finished · ") + arch.length + '<em>▾</em></summary><div class="xf-evs">' + arch.sort(function (a, b) { return b.start - a.start; }).map(function (x) {
+        var nm = xfName(x.e);
+        return '<div class="xf-ev g"><a class="t" href="/app/team/seguimiento/' + x.e.id + '">' + xfCal(x.e.starts_at, 1) + '<span class="tx"><b>' + esc(nm.n) + "</b><small>" + x.done + T(" de ", " of ") + x.tot + T(" contactados · ", " contacted · ") + x.apps + T(" aplicaron", " applied") + '</small></span><span class="ch">' + ti("chev") + '</span></a><div class="f"><button data-a="xfreopen" data-id="' + x.e.id + '">' + T("Reabrir", "Reopen") + "</button></div></div>";
+      }).join("") + "</div></details>";
+      return h;
+    }
+    var per = A.fuPer || "90", Rg = xfRange(per), S2 = xfStats(E, Rg[0], Rg[1]), P2 = xfStats(E, Rg[2], Rg[3]);
+    var was = function (a, b, u) { return a == null || b == null ? "" : '<small class="tr">' + T("Antes ", "Before ") + a + u + " → " + T("ahora ", "now ") + b + u + "</small>"; };
+    var lateN = open.reduce(function (s, x) { return s + (Date.now() > x.dl ? x.pend : 0); }, 0);
+    var C = 2 * Math.PI * 30, L0 = S2.rate == null ? 0 : C * S2.rate / 100;
+    h += '<div class="ka-seg xf-per">' + [["month", T("Este mes", "This month")], ["90", T("90 días", "90 days")], ["year", String(new Date().getFullYear())]].map(function (p) { return '<button data-a="xfper" data-v="' + p[0] + '" aria-pressed="' + (per === p[0]) + '">' + p[1] + "</button>"; }).join("") + "</div>";
+    h += '<div class="xf-kpi"><div class="k k1"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#ece6d6" stroke-width="8"/><circle cx="36" cy="36" r="30" fill="none" stroke="' + (S2.rate >= 90 ? "#1f9d5c" : "#c9a23a") + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + L0.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle">' + (S2.rate == null ? "—" : S2.rate + "%") + "</text></svg><div><small>" + T("LLAMADOS EN 48 HORAS", "CALLED IN 48 HOURS") + "</small><b>" + S2.ontime + T(" de ", " of ") + S2.meas + T(" familias", " families") + '</b><small class="tr">' + T("Meta: 90%", "Goal: 90%") + "</small>" + was(P2.rate, S2.rate, "%") + "</div></div>" +
+      '<div class="k"><small>' + T("PRIMERA LLAMADA", "FIRST CALL") + '</small><b class="big nv">' + (S2.avg == null ? "—" : S2.avg + " h") + '</b><small class="tr">' + T("promedio después del evento", "average after the event") + "</small>" + was(P2.avg, S2.avg, " h") + "</div>" +
+      '<div class="k"><small>' + T("ATRASADOS", "OVERDUE") + '</small><b class="big r">' + lateN + '</b><small class="tr">' + T("sin llamar después de 48 h", "not called after 48 h") + "</small></div>" +
+      '<div class="k"><small>' + T("DE LLAMADA A APLICACIÓN", "CALL TO APPLICATION") + '</small><b class="big g">' + (S2.conv == null ? "—" : S2.conv + "%") + '</b><small class="tr">' + S2.capp + T(" de ", " of ") + S2.cont + T(" aplicaron", " applied") + "</small></div></div>";
+    var fmax = Math.max(1, S2.n);
+    h += '<div class="ka-card xf-fun"><small class="lb">' + T("DEL EVENTO A LA MEMBRESÍA", "FROM EVENT TO MEMBERSHIP") + "</small>" + [[T("Por llamar", "To call"), S2.n, "#0b1f4b"], [T("Contactados", "Contacted"), S2.cont, "#0b1f4b"], [T("Interesados", "Interested"), S2.intr, "#2e4a86"], [T("Aplicaron", "Applied"), S2.apps, "#c9a23a"], [T("Pagaron", "Paid"), S2.paid, "#1f9d5c"]].map(function (f) { return '<div class="r"><span>' + f[0] + '</span><i><em style="width:' + Math.max(2, Math.round(100 * f[1] / fmax)) + "%;background:" + f[2] + '"></em></i><b>' + f[1] + "</b></div>"; }).join("") + "</div>";
+    h += '<div class="ka-card xf-fun"><small class="lb">' + T("LLAMADOS EN 48 HORAS POR MATRIMONIO", "CALLED IN 48 HOURS BY COUPLE") + "</small>" + XF_CP.map(function (c) { var v = S2.cp[c.k], pc = v.t ? Math.round(100 * v.ok / v.t) : null; return '<div class="r"><span>' + esc(c.s) + '</span><i class="goal"><em style="width:' + (pc || 0) + "%;background:" + (pc == null ? "transparent" : pc >= 90 ? "#1f9d5c" : pc >= 60 ? "#c9a23a" : "#c0392b") + '"></em></i><b>' + (pc == null ? "—" : pc + "%") + "</b></div>"; }).join("") + '<small class="tr">' + T("La rayita es la meta de 90%", "The mark is the 90% goal") + "</small></div>";
+    return h;
+  }
+  function xfEventHTML(id) {
+    var e = (A.fu.data || []).filter(function (z) { return z.id === id; })[0];
+    var h = xfHead("/app/team/seguimiento", T("Seguimiento", "Follow-ups"));
+    if (!e) return h + emptyHTML("cal", T("No encontramos este evento", "We couldn't find this event"), T("Puede que ya no tenga seguimiento.", "It may no longer have follow-ups."));
+    var x = xfEv(e), nm = xfName(e), mine = xfMine(), L = e.list || [], act = L.filter(function (i) { return i.cat !== "paid"; });
+    var nMine = mine ? act.filter(function (i) { return i.owner === mine.k; }).length : 0, nUn = act.filter(function (i) { return !i.owner; }).length;
+    if (!A.fuF || A.fuFev !== id) { A.fuF = nMine ? "mine" : "all"; A.fuS = "pend"; A.fuFev = id; }
+    var F = A.fuF, Sg = A.fuS || "pend";
+    var who = function (i) { return F === "mine" ? mine && i.owner === mine.k : F === "none" ? !i.owner && i.cat !== "paid" : true; };
+    var scope = L.filter(who), sc = function (s) { return scope.filter(function (i) { return xfStage(i) === s; }).length; };
+    var left = x.dl - Date.now(), hrs = Math.round(Math.abs(left) / 3600e3);
+    h += '<div class="xf-eh">' + xfCal(e.starts_at) + '<div class="tx"><h1>' + esc(nm.n) + "</h1><p>" + esc([nm.rest, e.venue, xfCity(e)].filter(Boolean).join(" · ")) + '</p></div></div><div class="xf-dl' + (left < 0 ? " late" : "") + '"><span>' + xfi("cal") + T("Meta: ", "Goal: ") + esc(xfD(new Date(x.dl).toISOString(), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</span><b>" + (left > 0 ? T("Faltan " + hrs + " h", hrs + " h left") : (hrs < 1 ? T("Venció hace poco", "Just overdue") : T("Venció hace " + (hrs > 72 ? Math.round(hrs / 24) + " días" : hrs + " h"), "Overdue by " + (hrs > 72 ? Math.round(hrs / 24) + " days" : hrs + " h")))) + "</b></div>";
+    h += '<div class="xf-chipsel">' + [["mine", T("Mis llamadas", "My calls"), nMine], ["all", T("Todos", "Everyone"), act.length], ["none", T("Sin asignar", "Unassigned"), nUn]].filter(function (f) { return f[0] !== "mine" || mine; }).map(function (f) { return '<button data-a="xff" data-v="' + f[0] + '" aria-pressed="' + (F === f[0]) + '">' + f[1] + " <i>" + f[2] + "</i></button>"; }).join("") + "</div>";
+    if (nUn) h += '<button class="ka-btn gold wide xf-split" data-a="xfsplit">' + (A.fuSplit === id ? T("¿Repartir " + nUn + " entre los 4 matrimonios? Toque para confirmar", "Split " + nUn + " among the 4 couples? Tap to confirm") : T("Repartir " + nUn + " entre los 4 matrimonios", "Split " + nUn + " among the 4 couples")) + "</button>";
+    h += '<div class="xf-k4">' + [["pend", sc("pend"), T("Por contactar", "To contact")], ["done", sc("done"), T("Contactados", "Contacted")], ["app", sc("app"), T("Aplicaron", "Applied")], ["all", scope.length, T("Todos", "All")]].map(function (t) { return '<button class="' + t[0] + '" data-a="xfs" data-v="' + t[0] + '" aria-pressed="' + (Sg === t[0]) + '"><b>' + t[1] + "</b><span>" + t[2] + "</span></button>"; }).join("") + "</div>";
+    if (F === "all") h += '<div class="ka-card xf-fun"><small class="lb">' + T("AVANCE POR MATRIMONIO", "PROGRESS BY COUPLE") + "</small>" + XF_CP.map(function (c) { var mm = act.filter(function (i) { return i.owner === c.k; }), d = mm.filter(function (i) { return xfStage(i) !== "pend"; }).length, t = mm.length; if (!t) return ""; return '<div class="r"><span>' + esc(c.s) + '</span><i><em style="width:' + Math.round(100 * d / t) + "%;background:" + (d === t ? "#1f9d5c" : "#0b1f4b") + '"></em></i><b>' + d + "/" + t + "</b></div>"; }).join("") + "</div>";
+    var show = function (i) { return who(i) && (Sg === "all" || xfStage(i) === Sg); }, any = 0;
+    ["unpaid", "guest", "paid", "noshow"].forEach(function (c) {
+      var it = L.filter(function (i) { return i.cat === c && show(i); }); if (!it.length) return; any = 1;
+      h += '<div class="xf-sec c-' + c + '"><h3>' + T(XF_CAT[c][0], XF_CAT[c][1]) + " <i>" + it.length + "</i></h3><p>" + T(XF_CAT[c][2], XF_CAT[c][3]) + '</p></div><div class="xf-list">' + it.map(function (i) { return xfCard(x, i, false); }).join("") + "</div>";
+    });
+    if (!any) h += '<div class="kt-none">' + ti("check") + (Sg === "pend" ? T("Ya se contactó a todas las familias de esta lista.", "Every family in this list has been contacted.") : T("No hay familias en esta lista.", "No families in this list.")) + "</div>";
+    return h;
+  }
+  /* Hoja para anotar la llamada (se abre desde la tarjeta) */
+  function xfSheet(key, evId) {
+    var f = xfFind(key, evId); if (!f) return;
+    var e = f.e, i = f.i, ppl = xfPeople(i), names = ppl.map(function (p) { return p.name; }).join(T(" y ", " & ")) || i.church || "—";
+    var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
+    var old = $("xf-sh"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "xf-sh"; d.className = "ka-sheet xf-sh";
+    var hist = (i.notes || []).slice().reverse().map(function (n) {
+      if (n.kind === "assign") { var ab = String(n.note || "").split(">"); return '<li class="re"><time>' + esc(xfD(n.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</time>" + (ab[1] ? T("Reasignada de ", "Reassigned from ") + "<b>" + esc(xfCN(ab[0]) || ab[0]) + "</b>" + T(" a ", " to ") + "<b>" + esc(xfCN(ab[1]) || ab[1]) + "</b>" : T("Se quitó a ", "Removed from ") + "<b>" + esc(xfCN(ab[0]) || ab[0]) + "</b>") + " · " + esc(n.by || "") + "</li>"; }
+      var s = n.status && XF_ST[n.status]; return "<li><time>" + esc(xfD(n.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</time><b>" + esc(n.by || "") + "</b> · " + T((XF_KIND[n.kind] || XF_KIND.note)[0], (XF_KIND[n.kind] || XF_KIND.note)[1]) + (s ? ' <em class="xf-s s-' + s[2] + '">' + T(s[0], s[1]) + "</em>" : "") + (n.note ? "<p>" + esc(n.note) + "</p>" : "") + "</li>";
+    }).join("");
+    var paid = i.cat === "paid";
+    d.innerHTML = '<div class="bg" data-x="1"></div><div class="pn" role="dialog" aria-modal="true"><i class="gr"></i><button class="xf-x" data-x="1" aria-label="' + T("Cerrar", "Close") + '">' + xfi("x") + "</button>" +
+      '<div class="xf-shh c-' + i.cat + '"><small>' + T(XF_CAT[i.cat][0], XF_CAT[i.cat][1]) + "</small><h3>" + esc(names) + "</h3><p>" + esc([i.church, i.city].filter(Boolean).join(" · ")) + "</p></div>" +
+      '<div class="xf-ctl">' + xfPhones(i).map(function (p) { return '<a class="call" href="tel:' + esc(p.t) + '">' + xfi("call") + "<span>" + esc(window.KPH ? KPH(p.show) : p.show) + '</span></a><a href="sms:' + esc(p.t) + "?&body=" + encodeURIComponent(xfSms(e, i, p.first)) + '">' + xfi("sms") + "<span>" + T("Texto listo", "Ready text") + "</span></a>"; }).join("") + emails.map(function (m) { return '<a class="em" href="mailto:' + esc(m) + '">' + xfi("mail") + "<span>" + esc(m) + "</span></a>"; }).join("") + "</div>" +
+      (paid ? '<p class="xf-tip">' + T("Ya aplicaron y pagaron. Solo una llamada de bienvenida.", "They already applied and paid. Just a welcome call.") + "</p>" :
+      '<small class="xf-lb">' + T("¿Cómo le contactó?", "How did you reach them?") + '</small><div class="xf-chipsel sm" id="xf-kind">' + ["call", "text", "email", "visit"].map(function (k, j) { return '<button type="button" data-v="' + k + '" aria-pressed="' + (j === 0) + '">' + T(XF_KIND[k][0], XF_KIND[k][1]) + "</button>"; }).join("") + "</div>" +
+      '<textarea id="xf-note" class="xf-in" rows="2" placeholder="' + T("¿Qué le dijeron? (opcional)", "What did they say? (optional)") + '"></textarea>' +
+      '<label class="xf-cbl">' + xfi("cal") + "<span>" + T("Volver a llamar el (opcional)", "Call back on (optional)") + '</span><input type="date" id="xf-cb" min="' + xfToday() + '"></label>' +
+      '<label class="xf-ndl"><input type="checkbox" id="xf-nd"> ' + T("Compartió una petición de oración o una necesidad", "They shared a prayer request or a need") + "</label>" +
+      '<div id="xf-ndb" hidden><div class="xf-chipsel sm" id="xf-ndk"><button type="button" data-v="prayer" aria-pressed="true">' + T("Petición de oración", "Prayer request") + '</button><button type="button" data-v="care" aria-pressed="false">' + T("Necesidad (confidencial)", "Need (confidential)") + '</button></div><textarea id="xf-ndt" class="xf-in" rows="2" placeholder="' + T("Se manda a Concierge para que el equipo le dé seguimiento.", "It goes to Concierge so the team can follow up.") + '"></textarea></div>' +
+      '<small class="xf-lb">' + T("Resultado · toque uno para guardar", "Outcome · tap one to save") + '</small><div class="xf-out">' + XF_OUT.map(function (o) { return '<button type="button" class="o-' + o[0] + '" data-st="' + o[0] + '">' + T(o[1], o[2]) + "</button>"; }).join("") + '</div><button type="button" class="xf-only" data-st="">' + T("Solo guardar el comentario", "Just save the note") + "</button>" +
+      '<div class="xf-ow"><small class="xf-lb">' + T("Le toca a", "Assigned to") + '</small><select id="xf-own"><option value="">' + T("Sin asignar", "Unassigned") + "</option>" + XF_CP.map(function (c) { return '<option value="' + c.k + '"' + (i.owner === c.k ? " selected" : "") + ">" + esc(T(c.n, c.en)) + "</option>"; }).join("") + '</select><div id="xf-owc" hidden></div></div>') +
+      (hist ? '<small class="xf-lb">' + T("Historial", "History") + '</small><ul class="xf-hi">' + hist + "</ul>" : "") + "</div>";
+    document.body.appendChild(d);
+    var kind = "call", ndk = "prayer";
+    function pick(box, cb) { var b = $(box); if (b) b.addEventListener("click", function (ev) { var t = ev.target.closest("button"); if (!t) return; b.querySelectorAll("button").forEach(function (z) { z.setAttribute("aria-pressed", String(z === t)); }); cb(t.dataset.v); }); }
+    pick("xf-kind", function (v) { kind = v; }); pick("xf-ndk", function (v) { ndk = v; });
+    var nd = $("xf-nd"); if (nd) nd.onchange = function () { $("xf-ndb").hidden = !nd.checked; if (nd.checked) $("xf-ndt").focus(); };
+    var own = $("xf-own");
+    if (own) own.onchange = function () {
+      var nv = own.value, prev = i.owner || "";
+      function save() { own.disabled = true; sb().rpc("staff_followup_set", { p_event: e.id, p_key: i.key, p_owner: nv || null, p_status: null, p_clear_owner: !nv }).then(function (r) { if (r.error) throw r.error; xfToast(nv ? T("Asignado a ", "Assigned to ") + xfCN(nv) : T("Sin asignar", "Unassigned")); xfClose(); xfLoad(true); }).catch(function () { own.disabled = false; own.value = prev; xfToast(T("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), 1); }); }
+      if (!prev) { save(); return; }
+      var c = $("xf-owc"); own.value = prev;
+      c.innerHTML = '<div class="xf-ra"><div><small>' + T("Responsable actual", "Current owner") + "</small><b>" + esc(xfCN(prev)) + '</b></div><i>→</i><div class="to"><small>' + T("Nuevo responsable", "New owner") + "</small><b>" + (nv ? esc(xfCN(nv)) : T("Sin asignar", "Unassigned")) + "</b></div></div><p>" + T("El cambio queda en el historial con su nombre, la fecha y la hora.", "The change is recorded in the history with your name, date and time.") + '</p><div class="xf-2"><button type="button" class="ka-btn line" data-c="0">' + T("Cancelar", "Cancel") + '</button><button type="button" class="ka-btn gold" data-c="1">' + T("Confirmar", "Confirm") + "</button></div>";
+      c.hidden = false;
+      c.onclick = function (ev) { var b = ev.target.closest("[data-c]"); if (!b) return; c.hidden = true; if (b.dataset.c === "1") { own.value = nv; save(); } };
+    };
+    d.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-x]")) { xfClose(); return; }
+      var bt = ev.target.closest("[data-st]"); if (!bt || !d.contains(bt)) return;
+      var txt = ($("xf-note").value || "").trim(), res = bt.dataset.st || null, cb = $("xf-cb").value || null, ndt = nd && nd.checked ? ($("xf-ndt").value || "").trim() : "";
+      if (!txt && !res) { xfToast(T("Escriba un comentario o toque un resultado.", "Write a note or tap an outcome."), 1); $("xf-note").focus(); return; }
+      if (nd && nd.checked && ndt.length < 5) { xfToast(T("Escriba la petición o necesidad que compartió.", "Write the request or need they shared."), 1); $("xf-ndt").focus(); return; }
+      d.querySelectorAll("[data-st]").forEach(function (z) { z.disabled = true; }); bt.classList.add("busy");
+      (ndt ? sb().rpc("staff_followup_need", { p_event: e.id, p_key: i.key, p_kind: ndk, p_body: ndt }).then(function (r) { if (r.error) throw r.error; }) : Promise.resolve())
+        .then(function () { return sb().rpc("staff_followup_note", { p_event: e.id, p_key: i.key, p_kind: kind, p_note: txt || null, p_status: res, p_callback: cb }); })
+        .then(function (r) { if (r.error) throw r.error; xfToast(res === "noanswer" ? T("Anotado. Sigue en «Por contactar».", "Saved. It stays in “To contact”.") : ndt ? T("Guardado y enviado a Concierge", "Saved and sent to Concierge") : T("Guardado · pasó a «Contactados»", "Saved · moved to “Contacted”")); xfClose(); xfLoad(true); })
+        .catch(function () { d.querySelectorAll("[data-st]").forEach(function (z) { z.disabled = false; }); bt.classList.remove("busy"); xfToast(T("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), 1); });
+    });
+  }
+  function xfClose() { var d = $("xf-sh"); if (d) { d.classList.add("out"); setTimeout(function () { d.remove(); }, 220); } }
+  function xfToast(t, bad) { var o = $("xf-toast"); if (o) o.remove(); var d = document.createElement("div"); d.id = "xf-toast"; d.className = "xf-toast" + (bad ? " bad" : ""); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.classList.add("out"); setTimeout(function () { d.remove(); }, 300); }, 2600); }
+  async function xfClick(k, a) {
+    if (k === "xftab") { A.fuTab = a.dataset.v; paint(); return true; }
+    if (k === "xfper") { A.fuPer = a.dataset.v; paint(); return true; }
+    if (k === "xff") { A.fuF = a.dataset.v; paint(); return true; }
+    if (k === "xfs") { A.fuS = a.dataset.v; paint(); return true; }
+    if (k === "xfretry") { A.fu = null; paint(); return true; }
+    if (k === "xfclose" || k === "xfreopen") {
+      if (k === "xfclose" && !a.dataset.armed) { a.dataset.armed = 1; a.textContent = T("¿Seguro? Cerrar", "Sure? Close"); return true; }
+      a.disabled = true;
+      try { var r = await sb().rpc("staff_followup_close", { p_event: a.dataset.id, p_state: k === "xfclose" ? "closed" : "open" }); if (r.error) throw r.error; xfToast(k === "xfclose" ? T("Seguimiento cerrado", "Follow-up closed") : T("Seguimiento reabierto", "Follow-up reopened")); await xfLoad(true); }
+      catch (x) { a.disabled = false; xfToast(T("No se pudo guardar. Intente de nuevo.", "Couldn't save. Try again."), 1); }
+      return true;
+    }
+    if (k === "xfsplit") {
+      var id = xfEvId(), e = (A.fu.data || []).filter(function (z) { return z.id === id; })[0]; if (!e) return true;
+      if (A.fuSplit !== id) { A.fuSplit = id; paint(); return true; }
+      A.fuSplit = null; a.disabled = true;
+      var act = (e.list || []).filter(function (i) { return i.cat !== "paid"; }), todo = act.filter(function (i) { return !i.owner; }), ld = {};
+      XF_CP.forEach(function (c) { ld[c.k] = act.filter(function (i) { return i.owner === c.k; }).length; });
+      var plan = todo.map(function (i) { var kk = XF_CP.slice().sort(function (p, q) { return ld[p.k] - ld[q.k]; })[0].k; ld[kk]++; return [i.key, kk]; });
+      try { for (var j = 0; j < plan.length; j++) { var r2 = await sb().rpc("staff_followup_set", { p_event: id, p_key: plan[j][0], p_owner: plan[j][1], p_status: null, p_clear_owner: false }); if (r2.error) throw r2.error; } xfToast(T("Repartido entre los 4 matrimonios", "Split among the 4 couples")); }
+      catch (x) { xfToast(T("No se pudo repartir. Intente de nuevo.", "Couldn't split. Try again."), 1); }
+      await xfLoad(true); return true;
+    }
+    if (k === "xfopen") { xfSheet(a.dataset.k, a.dataset.e); return true; }
+    return false;
+  }
+  document.addEventListener("click", function (e) {
+    var root = $("kapp"); if (!root || !root.contains(e.target)) return;
+    var b = e.target.closest("[data-xopen]"); if (!b) return;
+    var c = b.closest(".xf-c"); if (!c) return;
+    e.preventDefault(); xfSheet(c.dataset.xk, c.dataset.xe);
+  });
 
   /* ---------- Concierge: el pastor pide ayuda, el equipo da seguimiento ---------- */
   var CCI = {
@@ -1454,6 +1743,7 @@
     if (a.dataset.l) { window.L = a.dataset.l; try { localStorage.setItem("kai-lang", a.dataset.l); } catch (x) {} var lb = document.querySelector('.lang button[data-l="' + a.dataset.l + '"]'); if (lb) lb.click(); else paint(); return; }
     var k = a.dataset.a;
     if (/^cc/.test(k) && await ccClick(k, a)) return;
+    if (/^xf/.test(k) && await xfClick(k, a)) return;
     if (/^vz/.test(k)) { await vzClick(k, a, false); return; }
     if (k === "flip") { A.flip = !A.flip; paint(); return; }
     if (k === "qrfull") { qrFull(); return; }
