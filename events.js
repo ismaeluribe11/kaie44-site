@@ -389,6 +389,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return (msg.textContent = errText("invalid_email"));
       if (!p.phone) return (msg.textContent = T("Escribe tu teléfono.", "Enter your phone."));
       if (!p.city || !p.state) return (msg.textContent = T("Escribe tu ciudad y estado.", "Enter your city and state."));
+      p.guests.forEach(function (g) { var m = String(g.email || ""); if (m && m.indexOf("@") < 0 && m.replace(/\D/g, "").length >= 7) { if (!g.phone) g.phone = m; g.email = ""; } });   // teléfono escrito donde va el correo
       if (p.guests.some(function (g) { return !g.first_name || !g.last_name; })) return (msg.textContent = errText("missing_guest_name"));
       if (EV.preview) { msg.textContent = T("Vista previa: el formulario funciona, pero aquí no se guarda ningún registro.", "Preview: the form works, but no registration is saved here."); return; }
       msg.textContent = ""; btn.disabled = true; btn.textContent = T("Enviando…", "Sending…");

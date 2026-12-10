@@ -173,6 +173,7 @@
           var tp = g.walkin ? xx("<span class=\"pe-pill w\">Sin registro</span>", "<span class=\"pe-pill w\">Walk-in</span>") : p.board ? '<span class="pe-pill y">Board</span>' : p.member ? xx("<span class=\"pe-pill y\">Miembro</span>", "<span class=\"pe-pill y\">Member</span>") : xx("<span class=\"pe-pill s\">No miembro</span>", "<span class=\"pe-pill s\">Non-member</span>");
           if (elig(g, p)) { var ia = invAt(g, p); tp += ia ? '<small class="pe-inv">' + xx("Invitación enviada ✓ ", "Invite sent ✓ ") + esc(new Date(ia).toLocaleDateString(xx("es-US", "en-US"), { day: "numeric", month: "short" })) + "</small>" : '<button class="st-mini pe-invb" data-inv="' + p.id + '">' + xx("Invitar a ser miembro", "Invite to join") + "</button>"; }
           var em = p.email || (p.seq === 1 ? g.email : "") || "", ph = KPH(p.phone || (p.seq === 1 ? g.phone : "") || "");
+          if (em && em.indexOf("@") < 0 && em.replace(/\D/g, "").length >= 7) { if (!ph) ph = KPH(em); em = ""; }   // teléfono escrito en el campo del correo
           var ct = em || ph ? '<span class="pe-ct"> · ' + (em ? '<a href="mailto:' + esc(em) + '">' + esc(em) + "</a>" : "") + (em && ph ? " · " : "") + (ph ? '<a href="tel:' + esc(ph.replace(/[^\d+]/g, "")) + '">' + esc(ph) + "</a>" : "") + "</span>" : "";
           var okp = p.status === "active" && p.in ? ' <span class="pe-okp">✓ ' + xx("Llegó ", "In ") + esc(ltime(p.in)) + "</span>" : "";
           var who = p.seq === 1 ? "<b>" + esc(p.name) + "</b>" + okp + ' <span class="pe-rn">' + esc(g.reg_no || "") + "</span><small>" + ct.replace(/^<span class="pe-ct"> · /, '<span class="pe-ct">') + (g.comments ? ' · <span title="' + esc(g.comments) + '">💬 ' + esc(g.comments.slice(0, 40)) + (g.comments.length > 40 ? "…" : "") + "</span>" : "") + "</small>" : "<b>" + esc(p.name) + "</b>" + okp + "<small>" + (ct ? ct.replace(/^<span class="pe-ct"> · /, '<span class="pe-ct">') : xx("Invitado(a) de ", "Guest of ") + esc(g.by)) + (p.minor ? xx(" · menor", " · minor") : "") + "</small>";
@@ -385,8 +386,9 @@
         function card(i) {
           var ppl = (i.people || []).filter(function (p) { return !p.minor; });
           var names = ppl.map(function (p) { return p.name; }).join(xx(" y ", " & "));
-          var phones = [], seen = {}; [i.phone].concat(ppl.map(function (p) { return p.phone; })).forEach(function (p) { var t = tel(p); if (t && !seen[t]) { seen[t] = 1; phones.push(p); } });
-          var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
+          var isPh = function (v) { v = String(v || ""); return v.indexOf("@") < 0 && v.replace(/\D/g, "").length >= 7; };   // teléfono escrito en el campo del correo
+          var phones = [], seen = {}; [i.phone].concat(ppl.map(function (p) { return p.phone; }), [i.email].concat(ppl.map(function (p) { return p.email; })).filter(isPh)).forEach(function (p) { var t = tel(p); if (t && !seen[t]) { seen[t] = 1; phones.push(p); } });
+          var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && m.indexOf("@") > 0 && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
           var st = FU_ST[i.status] || FU_ST.pending;
           var tries = (i.notes || []).filter(function (n) { return n.status === "noanswer"; }).length;
           var cb = i.callback_on ? String(i.callback_on).slice(0, 10) : "";

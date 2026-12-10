@@ -846,7 +846,9 @@
     return hi + (en ? "Thank you for joining us at " + ev + ". It was a blessing to have you! If you'd like to be part of Kingdom Alliance International, you can apply here: https://kaie44.org/apply Blessings!" : "Gracias por acompañarnos en " + ev + ". ¡Fue una bendición tenerle! Si desea ser parte de Kingdom Alliance International, puede aplicar aquí: https://kaie44.org/apply ¡Bendiciones!");
   }
   function xfPeople(i) { return (i.people || []).filter(function (p) { return !p.minor; }); }
-  function xfPhones(i) { var out = [], seen = {}, ppl = xfPeople(i); [{ phone: i.phone }].concat(ppl).forEach(function (p) { var t = xfTel(p.phone); if (t && !seen[t]) { seen[t] = 1; var who = ppl.filter(function (z) { return xfTel(z.phone) === t; })[0] || ppl[0] || {}; out.push({ t: t, show: p.phone, first: who.first || String(who.name || "").split(" ")[0] }); } }); return out; }
+  // Si alguien escribió su teléfono en el campo del correo, se trata como teléfono (Llamar / Texto), no como correo
+  function xfIsPh(v) { v = String(v || ""); return v.indexOf("@") < 0 && v.replace(/\D/g, "").length >= 7; }
+  function xfPhones(i) { var out = [], seen = {}, ppl = xfPeople(i); [{ phone: i.phone }].concat(ppl, xfIsPh(i.email) ? [{ phone: i.email }] : [], ppl.filter(function (p) { return xfIsPh(p.email); }).map(function (p) { return { phone: p.email, name: p.name, first: p.first }; })).forEach(function (p) { var t = xfTel(p.phone); if (t && !seen[t]) { seen[t] = 1; var who = ppl.filter(function (z) { return xfTel(z.phone) === t; })[0] || ppl[0] || {}; out.push({ t: t, show: p.phone, first: who.first || String(who.name || "").split(" ")[0] }); } }); return out; }
   function xfCard(x, i, showEv) {
     var e = x.e || x, ppl = xfPeople(i), names = ppl.map(function (p) { return p.name; }).join(T(" y ", " & ")) || i.church || "—";
     var st = xfStage(i), s = XF_ST[i.status] || XF_ST.pending, ph = xfPhones(i)[0];
@@ -951,7 +953,7 @@
   function xfSheet(key, evId) {
     var f = xfFind(key, evId); if (!f) return;
     var e = f.e, i = f.i, ppl = xfPeople(i), names = ppl.map(function (p) { return p.name; }).join(T(" y ", " & ")) || i.church || "—";
-    var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
+    var emails = [], se = {}; [i.email].concat(ppl.map(function (p) { return p.email; })).forEach(function (m) { m = String(m || "").trim(); if (m && m.indexOf("@") > 0 && !se[m.toLowerCase()]) { se[m.toLowerCase()] = 1; emails.push(m); } });
     var old = $("xf-sh"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "xf-sh"; d.className = "ka-sheet xf-sh";
     var hist = (i.notes || []).slice().reverse().map(function (n) {
