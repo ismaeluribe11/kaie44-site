@@ -45,7 +45,7 @@
     if (/ev_closed/.test(m)) return T("El registro para este evento ya está cerrado.", "Registration for this event is closed.");
     if (/ev_full/.test(m)) return T("Ya no hay lugares disponibles para este evento.", "This event is full.");
     if (/invalid_email/.test(m)) return T("Revisa tu correo electrónico.", "Please check your email address.");
-    if (/invalid_guest_email/.test(m)) return T("Revisa el correo de tus invitados.", "Please check your guests' email addresses.");
+    if (/invalid_guest_email/.test(m)) return T("Revisa el correo de tus invitados: un correo lleva @, por ejemplo nombre@gmail.com. Si no lo sabes, déjalo vacío.", "Please check your guests' email: an email has an @, for example name@gmail.com. If you don't know it, leave it blank.");
     if (/missing_guest_name/.test(m)) return T("Escribe nombre y apellido de cada invitado.", "Enter first and last name for each guest.");
     if (/missing_name/.test(m)) return T("Escribe tu nombre y apellido.", "Enter your first and last name.");
     if (/courtesy_full:(\d+)/.test(m)) return T("Este enlace de cortesía solo tiene " + m.match(/courtesy_full:(\d+)/)[1] + " lugar(es) disponible(s).", "This courtesy link only has " + m.match(/courtesy_full:(\d+)/)[1] + " spot(s) left.");
@@ -389,7 +389,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return (msg.textContent = errText("invalid_email"));
       if (!p.phone) return (msg.textContent = T("Escribe tu teléfono.", "Enter your phone."));
       if (!p.city || !p.state) return (msg.textContent = T("Escribe tu ciudad y estado.", "Enter your city and state."));
-      p.guests.forEach(function (g) { var m = String(g.email || ""); if (m && m.indexOf("@") < 0 && m.replace(/\D/g, "").length >= 7) { if (!g.phone) g.phone = m; g.email = ""; } });   // teléfono escrito donde va el correo
+      if (p.guests.some(function (g) { return g.email && !EMRX.test(String(g.email).trim()); })) return (msg.textContent = errText("invalid_guest_email"));   // un correo tiene que llevar @ (ej. nombre@gmail.com)
       if (p.guests.some(function (g) { return !g.first_name || !g.last_name; })) return (msg.textContent = errText("missing_guest_name"));
       if (EV.preview) { msg.textContent = T("Vista previa: el formulario funciona, pero aquí no se guarda ningún registro.", "Preview: the form works, but no registration is saved here."); return; }
       msg.textContent = ""; btn.disabled = true; btn.textContent = T("Enviando…", "Sending…");
