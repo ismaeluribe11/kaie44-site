@@ -438,8 +438,29 @@
     $$(".ap-svc", root).forEach(function (w) { var kk = w.getAttribute("data-k"); if (S[kk + "_2"]) w.classList.add("has2"); });
   }
   function sameAddr(on) {
-    var m = { church_addr: "address", church_city: "city", church_state: "state", church_zip: "zip", church_country: "country" };
+    var m = { church_addr: "address", church_addr2: "address2", church_city: "city", church_state: "state", church_state_other: "state_other", church_zip: "zip", church_country: "country" };
+    GEO.forEach(function (g) { if (on && S["addr_" + g] != null) S["church_" + g] = S["addr_" + g]; else delete S["church_" + g]; });
     Object.keys(m).forEach(function (k) { var v = on ? (S[m[k]] || "") : (k === "church_country" ? "US" : ""); S[k] = v; var el = $('[name="' + k + '"]', CUR); if (el) el.value = v; });
+  }
+  /* Autocompletar direcciones (Google): llena calle, ciudad, estado, código postal y país; guarda lat, lng y place_id */
+  var GEO = ["lat", "lng", "place_id"], AFILL = false;
+  function addrInit(root) {
+    if (!window.KADDR || !KADDR.enabled()) return;
+    [["address", "", "addr_"], ["church_addr", "church_", "church_"]].forEach(function (g) {
+      var inp = $('[name="' + g[0] + '"]', root); if (!inp) return;
+      var pre = g[1], gp = g[2], F = function (k) { return $('[name="' + (pre ? pre + k : k) + '"]', root); };
+      KADDR.attach(inp, { fill: function (a) {
+        AFILL = true;
+        try {
+          var cc = a.country || "US"; KADDR.set(F("country"), cc);
+          if (cc === "US" && KADDR.set(F("state"), a.state)) { KADDR.set(F("state_other"), ""); }
+          else if (a.state_name || a.state) { KADDR.set(F("state"), "other"); KADDR.set(F("state_other"), a.state_name || a.state); }
+          KADDR.set(F("city"), a.city); KADDR.set(F("zip"), a.zip); KADDR.set(inp, a.street);
+          GEO.forEach(function (k) { S[gp + k] = a[k]; }); save();
+          var a2 = F(pre ? "addr2" : "address2"); if (a2 && !a2.value) setTimeout(function () { a2.focus(); }, 60);
+        } finally { AFILL = false; }
+      } });
+    });
   }
   function onInput(e) {
     var el = e.target, k = el.name;
@@ -451,6 +472,7 @@
     else if (el.type === "radio") { if (el.checked) S[k] = el.value; }
     else S[k] = el.value;
     if (k === "church_same") sameAddr(el.checked);
+    if (!AFILL && e.type === "input" && e.isTrusted && (k === "address" || k === "church_addr")) GEO.forEach(function (g) { delete S[(k === "address" ? "addr_" : "church_") + g]; });
     var w = el.closest(".fld,.ap-file,.ap-q"); if (w) { w.classList.remove("err"); var em = $(":scope > .ap-errm", w); if (em) em.textContent = ""; }
     credErrClear();
     conds(CUR); progress(CUR); save();
@@ -897,6 +919,7 @@
     Promise.all(uploads).then(function (rs) {
       var err = rs.filter(function (r) { return r && r.error; })[0]; if (err) throw err.error;
       var a = partData("a"); a.title = S.title || "Pastor"; a.cred_name = S.cred_name;
+      ["addr_", "church_"].forEach(function (gp) { GEO.forEach(function (g) { if (S[gp + g] != null && S[gp + g] !== "") a[gp + g] = S[gp + g]; }); });
       ["state", "church_state"].forEach(function (k) { if (a[k] === "other") a[k] = (S[k + "_other"] || "").trim(); });
       var b = partData("b"); b.priorities = S.priorities || [];
       var c = {};   // la Parte C (cuidado pastoral) ahora se pregunta en la entrevista
@@ -964,6 +987,7 @@
     root.innerHTML = '<div class="apx-scr" data-scr="' + scr + '" data-key="' + key + '">' + html + "</div>";
     CUR = root.firstChild; LASTLANG = lang();
     restore(CUR);
+    addrInit(CUR);
     if (scr === "r") sigInit();
     if (GOTO && (scr === "a" || scr === "b")) { var gk = GOTO; GOTO = null; setTimeout(function () { validate(scr); var w = $('[data-k="' + gk + '"]', CUR); if (w) w.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60); }
     if (!CUR.__phBound) { CUR.__phBound = true; CUR.addEventListener("click", function (e) {

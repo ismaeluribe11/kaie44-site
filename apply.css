@@ -656,3 +656,6 @@ button.btn{cursor:pointer;font-family:var(--sans)}button.btn:disabled{opacity:.6
 .ap-tiers2 b{color:#fff}
 .ap-tiers2 span{color:rgba(255,255,255,.8)}
 .ap-road .ap-tl .d{box-shadow:none}
+/* Dirección + Apto/Suite en la misma fila (autocompletar de Google) */
+.ap-g6>.w4{grid-column:span 4}
+@media(max-width:700px){.ap-g6>.w4{grid-column:span 6}}

@@ -517,7 +517,7 @@ footer .c{padding-top:22px;font-size:12px}
 <h3 data-i="m_change_t"></h3><p class="sub" data-i="m_change_p"></p>
 <div class="fld"><label for="mc-full_name" data-i="m_name"></label><input id="mc-full_name" name="full_name" autocomplete="name"></div>
 <div class="fld"><label for="mc-church" data-i="l_church"></label><input id="mc-church" name="church"></div>
-<div class="fld"><label for="mc-caddr" data-i="l_caddr"></label><input id="mc-caddr" name="church_address" data-ph="ph_caddr"></div>
+<div class="fld"><label for="mc-caddr" data-i="l_caddr"></label><input id="mc-caddr" name="church_address" data-ph="ph_caddr" data-kaddr="line"></div>
 <div class="fld"><label for="mc-csvc" data-i="l_csvc"></label><input id="mc-csvc" name="service_times" data-ph="ph_csvc"></div>
 <div class="fld"><label for="mc-spouse" data-i="m_spouse"></label><input id="mc-spouse" name="spouse_name" autocomplete="off"></div>
 <div class="two"><div class="fld"><label for="mc-city" data-i="m_city2"></label><input id="mc-city" name="city" autocomplete="address-level2"></div><div class="fld"><label for="mc-state" data-i="m_state"></label><input id="mc-state" name="state" autocomplete="address-level1"></div></div>
@@ -600,6 +600,8 @@ footer .c{padding-top:22px;font-size:12px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>/* Llave pública de Google Maps (Places API New + Maps JavaScript API). Es pública por diseño: está restringida en Google Cloud a los dominios de KAI y a esas 2 APIs. Vacía = las formas funcionan igual, sin sugerencias. */ window.KAI_GMAPS_KEY = "";</script>
+<script src="address.js"></script>
 <script src="members.js"></script>
 <script>
 /* Guía de bienvenida: botones en los dos idiomas (el de la página va primero) */
