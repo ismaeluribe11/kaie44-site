@@ -1,0 +1,5 @@
+# Solo para el escáner de secretos de Netlify. No cambia la configuración de compilación (esa sigue en el panel de Netlify).
+# La llave de Google Maps es PÚBLICA por diseño (va en el navegador) y está restringida en Google Cloud
+# a los dominios de KAI y a Places API (New) + Maps JavaScript API. Por eso se le dice al escáner que la ignore.
+[build.environment]
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyA8LpkDnOTACH0uufTsj-Pc0I1kW2tk0Wg"
