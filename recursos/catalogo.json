@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updated": "2026-12-09",
+  "categories": [
+    { "id": "anuario", "icon": "book", "gold": true, "es": "Anuario y Planner", "en": "Yearbook & Planner", "sub_es": "Su año pastoral 2027", "sub_en": "Your 2027 pastoral year" },
+    { "id": "newsletter", "icon": "mail", "es": "Newsletters", "en": "Newsletters", "sub_es": "Uno cada mes, el día 1", "sub_en": "One every month, on the 1st", "by_month": true },
+    { "id": "plantillas", "icon": "award", "gold": true, "es": "Plantillas y certificados", "en": "Templates & certificates", "sub_es": "Bautismo, matrimonio, membresía…", "sub_en": "Baptism, marriage, membership…" },
+    { "id": "pulpito", "icon": "pulpit", "es": "Para el púlpito", "en": "For the pulpit", "sub_es": "Bosquejos y series por temporada", "sub_en": "Outlines and seasonal series" },
+    { "id": "ceremonias", "icon": "heart", "es": "Ceremonias", "en": "Ceremonies", "sub_es": "Guiones de boda, funeral y más", "sub_en": "Wedding, funeral and other scripts" },
+    { "id": "videos", "icon": "play", "es": "Videos y talleres", "en": "Videos & workshops", "sub_es": "Del Board de KAI", "sub_en": "From the KAI Board" },
+    { "id": "oficiales", "icon": "shield", "es": "Guías oficiales", "en": "Official guides", "sub_es": "Enlaces a fuentes oficiales", "sub_en": "Links to official sources", "note_es": "KAI comparte enlaces a fuentes oficiales y no ofrece asesoría legal ni contable.", "note_en": "KAI shares links to official sources and does not provide legal or accounting advice." }
+  ],
+  "items": [
+    {
+      "id": "anuario-2027",
+      "cat": "anuario",
+      "date": "2026-12-01",
+      "new_until": "2027-01-31",
+      "es": "Anuario Pastoral 2027",
+      "en": "KAI Pastoral Planner 2027",
+      "desc_es": "Su año completo para la tableta: agenda, devocional semanal, predicación, cuidado pastoral y juntas. Para escribir con lápiz en GoodNotes, Notability o Acrobat.",
+      "desc_en": "Your whole year on your tablet: calendar, weekly devotional, preaching, pastoral care and meetings. Write with a stylus in GoodNotes, Notability or Acrobat.",
+      "meta_es": "PDF para tableta · 630 páginas",
+      "meta_en": "Tablet PDF · 630 pages",
+      "cover": { "es": "/recursos/portadas/anuario-2027-es.jpg", "en": "/recursos/portadas/anuario-2027-en.jpg" },
+      "files": [
+        { "lang": "es", "label_es": "Descargar en español", "label_en": "Download in Spanish", "url": "/anuario/Anuario-Pastoral-KAI-2027.pdf", "type": "pdf", "mb": 6.2 },
+        { "lang": "en", "label_es": "Descargar en inglés", "label_en": "Download in English", "url": "/anuario/KAI-Pastoral-Planner-2027.pdf", "type": "pdf", "mb": 6.2 }
+      ]
+    }
+  ]
+}
