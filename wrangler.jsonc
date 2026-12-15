@@ -1,0 +1,17 @@
+// Cloudflare Workers: kaie44.org
+// Los archivos del sitio se sirven desde la raíz del repositorio (no se movieron a public/).
+// Lo que no se publica está en .assetsignore. El Worker (src/worker.js) va primero en cada visita.
+{
+  "name": "kaie44",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  // A quién le llegan los avisos de los formularios (se puede poner más de uno separado por comas)
+  "vars": { "FORM_TO": "info@kaie44.org" },
+  "observability": { "enabled": true }
+}
