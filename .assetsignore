@@ -1,0 +1,14 @@
+# Lo que NO se publica en Cloudflare (archivos internos del repositorio)
+.git
+.gitignore
+.assetsignore
+.DS_Store
+.wrangler
+node_modules
+README.md
+CLAUDE.md
+wrangler.jsonc
+src
+netlify
+netlify.toml
+_redirects

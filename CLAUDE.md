@@ -8,3 +8,10 @@
 - Textos en español e inglés. El panel del equipo también es bilingüe (sigue el botón English/Español de arriba); los correos internos al equipo van en inglés.
 - Dos chats trabajan en este repo: "KAI Website" (sitio, aplicación, eventos, panel web) y "KAI App" (app.js, app.css, sw.js, /app). Ambos usan la rama `cambios`: hacer `git pull` antes de empezar y, antes de publicar, revisar `git log github/main..cambios` y avisar si salen cambios del otro chat.
 - Reglas completas y registro de cambios en el Proyecto KAI de Claude: `claude/kai-sistema-compartido.md` y `claude/kai-bitacora.md` (anotar ahí cada cambio).
+
+## Migración a Cloudflare (en curso desde 14 dic 2026)
+- kaie44.org SIGUE en Netlify hasta que se cambie el dominio. Las reglas de arriba valen mientras tanto.
+- Ya está listo para Cloudflare Workers: `wrangler.jsonc` (nombre `kaie44`, sirve la raíz del repositorio), `.assetsignore` (lo que no se publica) y `src/` (worker.js, forms.js, ics.js, og.js).
+- `src/ics.js` y `src/og.js` son copias de `netlify/edge-functions/`. Si cambia una tarjeta para compartir o el calendario, cambiar LOS DOS hasta que se quite `netlify/`.
+- Los formularios (contact, member-update, application) los recibe `src/forms.js` y avisa a `FORM_TO` (wrangler.jsonc) con Resend; la clave `RESEND_API_KEY` vive solo en Cloudflare.
+- Al terminar la migración se quitan `netlify/`, `netlify.toml` y `_redirects`, y se actualizan estas instrucciones.
