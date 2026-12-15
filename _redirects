@@ -1,9 +1,0 @@
-# Archivos internos del repositorio: no se muestran en el sitio
-/README.md     /   404!
-/CLAUDE.md     /   404!
-/.gitignore    /   404!
-# Trivia (página escondida: solo con el link)
-/trivia           /trivia/index.html   200
-/trivia/          /trivia/index.html   200
-/trivia/pantalla  /trivia/host.html    200
-/*    /index.html   200

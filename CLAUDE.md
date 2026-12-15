@@ -14,4 +14,4 @@
 - Ya está listo para Cloudflare Workers: `wrangler.jsonc` (nombre `kaie44`, sirve la raíz del repositorio), `.assetsignore` (lo que no se publica) y `src/` (worker.js, forms.js, ics.js, og.js).
 - `src/ics.js` y `src/og.js` son copias de `netlify/edge-functions/`. Si cambia una tarjeta para compartir o el calendario, cambiar LOS DOS hasta que se quite `netlify/`.
 - Los formularios (contact, member-update, application) los recibe `src/forms.js` y avisa a `FORM_TO` (wrangler.jsonc) con Resend; la clave `RESEND_API_KEY` vive solo en Cloudflare.
-- Al terminar la migración se quitan `netlify/`, `netlify.toml` y `_redirects`, y se actualizan estas instrucciones.
+- Al terminar la migración se quitan `netlify/` y `netlify.toml` (las redirecciones de Netlify ya viven en netlify.toml; `_redirects` se quitó porque Cloudflare lo rechaza), y se actualizan estas instrucciones.
