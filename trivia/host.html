@@ -477,7 +477,10 @@ function reveal(){
     controls([last ? { t: 'Finish 🎉', f: () => act('finish') } : { t: LT('Siguiente pregunta ▶', 'Next question ▶'), f: () => act('question', game.round, game.q_index + 1) }]);
     return;
   }
-  controls([{ t: LT('Ver posiciones ▶', 'Leaderboard ▶'), f: () => act('leaderboard') }]);
+  // Última pregunta del juego: directo al podio (3.º, 2.º, 1.º), sin la tabla de totales
+  const lastQ = game.round === TV().rounds.length && game.q_index === TV().rounds[game.round - 1].length - 1;
+  if (lastQ) controls([{ t: LT('Ver al campeón 🏆', 'See the champion 🏆'), f: () => act('finish') }]);
+  else controls([{ t: LT('Ver posiciones ▶', 'Leaderboard ▶'), f: () => act('leaderboard') }]);
 }
 
 function boardRows(list, limit){
