@@ -126,11 +126,13 @@ async function render(){
   if (ph === 'reveal' || ph === 'leaderboard') {
     if (!eligible()) return message('<h2 style="font-size:28px">La final está en juego<span class="en">The final is on</span></h2><p class="mute">Mira la pantalla.<span class="en">Watch the screen.</span></p>');
     const { rank, total } = await myRank();
+    const KR = window.TRIVIA_KINDS[game.trivia] || [[]];   // última pregunta: no decir el lugar, que se descubra en el podio
+    const lastQ = game.round === KR.length && game.q_index === (KR[KR.length - 1] || []).length - 1;
     const cls = !myRow.last_answered ? 'none' : myRow.last_correct ? 'ok' : 'bad';
     const title = !myRow.last_answered ? 'No contestaste<span class="en">No answer</span>' : myRow.last_correct ? '¡Correcto!<span class="en">Correct!</span>' : 'Incorrecto<span class="en">Incorrect</span>';
     return message(`<div class="result ${cls}"><h2 style="font-size:40px">${title}</h2>
       ${myRow.last_correct ? `<div class="big" style="font-size:34px">+${fmt(myRow.last_points)}</div>` : ''}
-      <p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}<span class="en">You’re in place ${rank} of ${total}</span></p></div>`);
+      ${lastQ ? '<p style="font-size:20px;font-weight:700">¡Mira la pantalla para ver quién ganó!<span class="en">Watch the screen to see who won!</span></p>' : `<p style="font-size:20px;font-weight:700">Vas en el lugar ${rank} de ${total}<span class="en">You’re in place ${rank} of ${total}</span></p>`}</div>`);
   }
   if (ph === 'finished') {
     const R = window.TRIVIA_KINDS[game.trivia] || [[]], nq = (R[R.length - 1] || []).length || 8;
