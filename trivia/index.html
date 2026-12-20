@@ -19,6 +19,9 @@
 .result.ok{background:var(--ok)}.result.bad{background:var(--bad)}.result.none{background:rgba(255,255,255,.18)}
 .result{box-shadow:0 10px 0 rgba(0,0,0,.18)}
 #playStage{justify-content:flex-start}
+body.big .tile{font-size:44px}
+body.big #msgBody h2{font-size:40px!important}
+body.big #msgBody p{font-size:22px}
 .en{display:block;font-size:.72em;font-weight:600;opacity:.88;margin-top:.2em;font-family:Inter,sans-serif}
 </style>
 </head>
@@ -81,10 +84,12 @@ function remaining(){
 }
 const preStart = () => game?.q_started_at ? (new Date(game.q_started_at).getTime() - Date.now() - offset) / 1000 : 0;
 
-function message(html){ show('msg'); $('msgBody').innerHTML = html; }
+const enOnly = () => /^xmas-/.test(game?.trivia || '');   // Christmas Trivia: solo inglés y letra grande
+const EO = html => enOnly() ? html.replace(/([^<>]*)<span class="en">([\s\S]*?)<\/span>/g, '$2') : html;
+function message(html){ show('msg'); document.body.classList.toggle('big', enOnly()); $('msgBody').innerHTML = EO(html); }
 function footer(){
   $('meName').textContent = me.name;
-  $('meScore').textContent = myRow ? (game?.round === 2 && !eligible() ? '' : fmt(myRow.score) + ' puntos') : '';
+  $('meScore').textContent = myRow ? (game?.round === 2 && !eligible() ? '' : fmt(myRow.score) + (enOnly() ? ' points' : ' puntos')) : '';
 }
 
 async function myRank(){
@@ -140,9 +145,9 @@ async function render(){
 
 function drawButtons(){
   show('playStage');
-  const tf = game.kind === 'tf';
-  $('qLabel').textContent = (game.round === 2 ? 'Final · ' : '') + 'Pregunta ' + (game.q_index + 1);
-  const opts = tf ? [['V','Verdadero','tv'],['F','Falso','tf']] : [['A','A','ta'],['B','B','tb'],['C','C','tc'],['D','D','td']];
+  const tf = game.kind === 'tf' || game.kind === 'ab';
+  $('qLabel').textContent = (game.round === 2 ? 'Final · ' : '') + (enOnly() ? 'Question ' : 'Pregunta ') + (game.q_index + 1);
+  const opts = game.kind === 'tf' ? (enOnly() ? [['V','True','tv'],['F','False','tf']] : [['V','Verdadero · True','tv'],['F','Falso · False','tf']]) : game.kind === 'ab' ? [['A','A','ta'],['B','B','tb']] : [['A','A','ta'],['B','B','tb'],['C','C','tc'],['D','D','td']];
   $('buttons').className = 'tiles play' + (tf ? ' tf' : '');
   $('buttons').innerHTML = opts.map(([k, t, c]) => `<button class="tile ${c}" data-k="${k}">${t}</button>`).join('');
   const step = () => {
