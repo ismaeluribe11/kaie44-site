@@ -941,7 +941,7 @@
     }).then(function (r) {
       if (r.error) throw r.error;
       DONE = String(r.data || "").split("|").join(" · ");   // pareja: "2026-0011|2026-0012"
-      try { var fd = new URLSearchParams({ "form-name": "application", app_no: DONE, name: ((S.first_name || "") + " " + (S.last_name || "")).trim() + (P ? " + " + ((S.sp_first_name || "") + " " + (S.sp_last_name || "")).trim() : ""), church: S.church || "", city: [S.city, S.state].filter(Boolean).join(", "), email: (S.email || "") + (P ? ", " + (S.sp_email || "") : ""), tier: (S.tier || "") + (P ? " + " + (S.sp_tier || "") : ""), language: lang() }); fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: fd.toString() }); } catch (e) {}
+      try { var fd = new URLSearchParams({ "form-name": "application", _t: String(window.KAI_T0 || ""), app_no: DONE, name: ((S.first_name || "") + " " + (S.last_name || "")).trim() + (P ? " + " + ((S.sp_first_name || "") + " " + (S.sp_last_name || "")).trim() : ""), church: S.church || "", city: [S.city, S.state].filter(Boolean).join(", "), email: (S.email || "") + (P ? ", " + (S.sp_email || "") : ""), tier: (S.tier || "") + (P ? " + " + (S.sp_tier || "") : ""), language: lang() }); fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: fd.toString() }); } catch (e) {}
       btn.textContent = xx("Preparando su copia…", "Preparing your copy…");
       var pdfP = makePdfs(DONE).then(function (pd) {
         if (PDFURL) try { URL.revokeObjectURL(PDFURL); } catch (e) {}

@@ -26,6 +26,33 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const ok = () => new Response("OK", { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 const bad = (n, t) => new Response(t, { status: n, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
+// Filtro de spam (igual que en institutomorphe.org). Invisible para la gente:
+// la página pone _t (hora en que se abrió) y aquí se suman puntos por señales de robot.
+// 3+ puntos: se descarta en silencio · 1–2: aviso con «⚠ Posible spam» · 0: normal.
+// Campos que piden un enlace a propósito no cuentan en la revisión de enlaces:
+// member-update.website y la línea «Website/Sitio web» de member-update.changes.
+function spamScore(data) {
+  const why = [];
+  let score = 0;
+  const t = Number(data._t || 0);
+  const age = Date.now() - t;
+  if (!t) { score += 2; why.push('no se envió desde la página'); }
+  else if (age < 3000) { score += 2; why.push('se llenó en menos de 3 segundos'); }
+  const skip = ['form-name', 'bot-field', '_t', 'email', 'language', 'idioma', 'website', 'credential_no'];
+  const text = Object.entries(data).filter(([k]) => !skip.includes(k)).map(([k, v]) => {
+    let s = String(v);
+    if (k === 'changes') s = s.split('\n').filter((l) => !/^\s*(website|sitio web)\s*:/i.test(l)).join('\n');
+    return s;
+  }).join(' \n ');
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(link|ru|xyz|top|click|shop|online|site|info)\b/i.test(text)) { score += 2; why.push('trae un enlace'); }
+  if (/\$\s?\d{1,3}(,\d{3}){2,}|\b(crypto|bitcoin|casino|viagra|seo|backlinks?|loan|forex|betting)\b/i.test(text)) { score += 2; why.push('palabras típicas de estafa'); }
+  const caps = text.replace(/[^A-Za-zÁÉÍÓÚÑ]/g, '');
+  if (caps.length > 25 && caps === caps.toUpperCase()) { score += 1; why.push('todo en mayúsculas'); }
+  const nm = String(data.nombre || data.name || data.full_name || '').trim().toLowerCase();
+  if (nm && ['estado', 'ciudad', 'titulo', 'apellido', 'city', 'state', 'company', 'church', 'phone', 'message'].some((k) => String(data[k] || '').trim().toLowerCase() === nm)) { score += 1; why.push('el nombre se repite en otros campos'); }
+  return { score, why };
+}
+
 export async function form(request, env) {
   // Solo desde el mismo sitio (kaie44.org, la vista previa o la dirección temporal de Cloudflare)
   const origin = request.headers.get("origin");
@@ -45,14 +72,18 @@ export async function form(request, env) {
   const def = FORMS[f["form-name"]];
   if (!def) return bad(400, "Unknown form");
   if (f["bot-field"]) return ok(); // trampa para robots: se acepta y no se manda nada
+  const spam = spamScore(f);
+  if (spam.score >= 3) return ok(); // casi seguro robot: se acepta y no se manda nada (para que no aprenda)
+  const warn = spam.score > 0
+    ? `<p style="margin:0 0 14px;padding:10px 12px;background:#fdecea;border-left:4px solid #C0392B;color:#7b1d14">⚠ Posible spam: ${esc(spam.why.join(", "))}. Revíselo antes de responder.</p>` : "";
 
   const rows = def.fields.filter(([k]) => f[k]).map(([k, label]) =>
     `<tr><td style="padding:6px 12px 6px 0;color:#6b7280;vertical-align:top;white-space:nowrap">${esc(label)}</td><td style="padding:6px 0;white-space:pre-wrap">${esc(f[k])}</td></tr>`).join("");
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#0b1f4b;max-width:640px">
-<h2 style="margin:0 0 12px;font-size:18px">${esc(def.title)}</h2>
+${warn}<h2 style="margin:0 0 12px;font-size:18px">${esc(def.title)}</h2>
 <table style="border-collapse:collapse">${rows}</table>
 <p style="margin-top:18px;color:#9ca3af;font-size:12px">Sent from ${esc(new URL(request.url).host)} · KAI website</p></div>`;
-  const text = def.fields.filter(([k]) => f[k]).map(([k, label]) => `${label}: ${f[k]}`).join("\n");
+  const text = (spam.score > 0 ? `⚠ Posible spam: ${spam.why.join(", ")}\n\n` : "") + def.fields.filter(([k]) => f[k]).map(([k, label]) => `${label}: ${f[k]}`).join("\n");
   const reply = (f.email || "").split(/[,\s]+/).find((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 
   if (!env.RESEND_API_KEY) return bad(500, "Email not configured");
@@ -62,7 +93,7 @@ export async function form(request, env) {
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: env.FORM_FROM || "KAI Website <website@kaie44.org>",
-      to, subject: def.subject(f).slice(0, 200), html, text,
+      to, subject: ((spam.score > 0 ? "⚠ Posible spam · " : "") + def.subject(f)).slice(0, 200), html, text,
       ...(reply ? { reply_to: reply } : {}),
     }),
   }).catch(() => null);

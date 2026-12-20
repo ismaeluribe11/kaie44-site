@@ -515,7 +515,7 @@ footer .c{padding-top:22px;font-size:12px}
 <div class="macts"><button type="button" class="btn gold" id="m-chg-open" data-i="m_change"></button></div>
 <form class="form chg" id="m-chg" name="member-update" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden novalidate>
 <input type="hidden" name="form-name" value="member-update"><input type="hidden" name="language" value="en"><input type="hidden" name="email" value=""><input type="hidden" name="credential_no" value=""><input type="hidden" name="changes" value="">
-<p hidden><label>Do not fill this out: <input name="bot-field"></label></p>
+<p hidden><label>Do not fill this out: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 <h3 data-i="m_change_t"></h3><p class="sub" data-i="m_change_p"></p>
 <div class="fld"><label for="mc-full_name" data-i="m_name"></label><input id="mc-full_name" name="full_name" autocomplete="name"></div>
 <div class="fld"><label for="mc-church" data-i="l_church"></label><input id="mc-church" name="church"></div>
@@ -561,7 +561,7 @@ footer .c{padding-top:22px;font-size:12px}
 <div class="cgrid"><div>
 <div class="pc"><div class="frame"><img src="images/contact-alan.jpg" alt="Alan Guerra"></div><div><h3>Alan Guerra</h3><p class="role" data-i="r_alan"></p><a href="mailto:alan@kaie44.org">alan@kaie44.org</a></div></div>
 <div class="pc"><div class="frame"><img src="images/contact-ismael.jpg" alt="Ismael Uribe"></div><div><h3>Ismael Uribe</h3><p class="role" data-i="r_ism"></p><a href="mailto:ismael@kaie44.org">ismael@kaie44.org</a></div></div></div>
-<form class="form" id="cf-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field"><input type="hidden" name="form-name" value="contact"><input type="hidden" name="language" value="en"><p hidden><label>Do not fill this out: <input name="bot-field"></label></p><h3 style="font-size:1.5rem;margin-bottom:22px" data-i="f_t"></h3>
+<form class="form" id="cf-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field"><input type="hidden" name="form-name" value="contact"><input type="hidden" name="language" value="en"><p hidden><label>Do not fill this out: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p><h3 style="font-size:1.5rem;margin-bottom:22px" data-i="f_t"></h3>
 <div class="two"><div class="fld"><label data-i="f_name"></label><input type="text" name="name" required autocomplete="name"></div><div class="fld"><label data-i="f_email"></label><input type="email" name="email" required autocomplete="email"></div></div>
 <div class="two"><div class="fld"><label data-i="f_phone"></label><input type="tel" name="phone" autocomplete="tel"></div><div class="fld"><label data-i="f_church"></label><input type="text" name="church"></div></div>
 <div class="fld"><label data-i="f_topic"></label><select name="topic"><option value="Membership" data-i="t1"></option><option value="Events" data-i="t2"></option><option value="Other" data-i="t3"></option></select></div>
@@ -740,5 +740,18 @@ fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlenco
 render();
 </script>
 <script>(function(){function go(){var c=document.querySelectorAll(".kp .card,.kb .card");if(!("IntersectionObserver" in window)){c.forEach(function(e){e.classList.add("kin")});return}var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){var e=en.target,k=[].indexOf.call(e.parentNode.children,e);setTimeout(function(){e.classList.add("kin")},k*90);io.unobserve(e)}})},{threshold:.15});c.forEach(function(e){io.observe(e)})}if(document.readyState!=="loading")setTimeout(go,50);else document.addEventListener("DOMContentLoaded",function(){setTimeout(go,50)})})();</script>
+<script>
+/* Filtro de spam: anota la hora en que se abrió la página (campo _t). apply.js usa window.KAI_T0 para el aviso de la aplicación */
+(function () {
+  var t = String(Date.now());
+  window.KAI_T0 = t;
+  document.querySelectorAll('form').forEach(function (f) {
+    if (f.querySelector('input[name="_t"]')) return;
+    var i = document.createElement('input');
+    i.type = 'hidden'; i.name = '_t'; i.value = t;
+    f.appendChild(i);
+  });
+})();
+</script>
 </body>
 </html>
