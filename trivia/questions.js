@@ -1,5 +1,5 @@
 // Generado por gen.py — preguntas de KAI-hoot! (texto, opciones, respuesta y cita)
-window.TRIVIA_ORDER = ["biblia", "navidad", "quien-lo-dijo", "quien-soy", "milagros", "mujeres"];
+window.TRIVIA_ORDER = ["biblia", "navidad", "quien-lo-dijo", "quien-soy", "milagros", "mujeres", "xmas-back", "xmas-classics", "xmas-traditions"];
 window.TRIVIAS = {
  "biblia": {
   "title": "Bible Trivia",
@@ -963,6 +963,381 @@ window.TRIVIAS = {
       "Euodia"
      ],
      "refe": "Romans 16:1"
+    }
+   ]
+  ]
+ },
+ "xmas-back": {
+  "title": "Christmas Back in the Day",
+  "sub": "Christmas the way we remember it",
+  "tag": "7 questions · True/False or 2 choices",
+  "group": "xmas",
+  "level": "Christmas Back in the Day",
+  "only": "en",
+  "big": true,
+  "rounds": [
+   [
+    {
+     "kind": "tf",
+     "q": "Families used to look through the Sears \"Wish Book\" catalog to pick Christmas toys.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "The Sears Wish Book started in 1933",
+     "qe": "Families used to look through the Sears \"Wish Book\" catalog to pick Christmas toys.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "The Sears Wish Book started in 1933"
+    },
+    {
+     "kind": "ab",
+     "q": "Shiny aluminum Christmas trees were popular in the…",
+     "o": [
+      "1920s",
+      "1960s"
+     ],
+     "a": "B",
+     "ref": "They were the rage from the late 1950s into the 1960s",
+     "qe": "Shiny aluminum Christmas trees were popular in the…",
+     "oe": [
+      "1920s",
+      "1960s"
+     ],
+     "refe": "They were the rage from the late 1950s into the 1960s"
+    },
+    {
+     "kind": "tf",
+     "q": "Many families decorated their trees with strands of silver tinsel.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "Tinsel was a favorite for decades",
+     "qe": "Many families decorated their trees with strands of silver tinsel.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "Tinsel was a favorite for decades"
+    },
+    {
+     "kind": "ab",
+     "q": "Before electric lights, what did people put on Christmas trees?",
+     "o": [
+      "Small candles",
+      "Flashlights"
+     ],
+     "a": "A",
+     "ref": "Candles were used until electric lights became common",
+     "qe": "Before electric lights, what did people put on Christmas trees?",
+     "oe": [
+      "Small candles",
+      "Flashlights"
+     ],
+     "refe": "Candles were used until electric lights became common"
+    },
+    {
+     "kind": "tf",
+     "q": "The first Christmas cards were sent in the 1940s.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "F",
+     "ref": "The first ones were sent in England in 1843",
+     "qe": "The first Christmas cards were sent in the 1940s.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "The first ones were sent in England in 1843"
+    },
+    {
+     "kind": "ab",
+     "q": "Which toy was a big hit in 1958?",
+     "o": [
+      "The iPad",
+      "The Hula Hoop"
+     ],
+     "a": "B",
+     "ref": "Millions of Hula Hoops were sold in 1958",
+     "qe": "Which toy was a big hit in 1958?",
+     "oe": [
+      "The iPad",
+      "The Hula Hoop"
+     ],
+     "refe": "Millions of Hula Hoops were sold in 1958"
+    },
+    {
+     "kind": "tf",
+     "q": "The lighting of the National Christmas Tree at the White House began with President Calvin Coolidge.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "Coolidge lit the first one in 1923",
+     "qe": "The lighting of the National Christmas Tree at the White House began with President Calvin Coolidge.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "Coolidge lit the first one in 1923"
+    }
+   ]
+  ]
+ },
+ "xmas-classics": {
+  "title": "Classic Christmas Movies & Songs",
+  "sub": "The movies and songs we grew up with",
+  "tag": "7 questions · True/False or 2 choices",
+  "group": "xmas",
+  "level": "Classic Christmas Movies & Songs",
+  "only": "en",
+  "big": true,
+  "rounds": [
+   [
+    {
+     "kind": "ab",
+     "q": "In \"It’s a Wonderful Life,\" who plays George Bailey?",
+     "o": [
+      "Cary Grant",
+      "Jimmy Stewart"
+     ],
+     "a": "B",
+     "ref": "It’s a Wonderful Life (1946)",
+     "qe": "In \"It’s a Wonderful Life,\" who plays George Bailey?",
+     "oe": [
+      "Cary Grant",
+      "Jimmy Stewart"
+     ],
+     "refe": "It’s a Wonderful Life (1946)"
+    },
+    {
+     "kind": "tf",
+     "q": "Frank Sinatra was the first to make the song \"White Christmas\" famous.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "F",
+     "ref": "Bing Crosby made it famous in the 1940s",
+     "qe": "Frank Sinatra was the first to make the song \"White Christmas\" famous.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "Bing Crosby made it famous in the 1940s"
+    },
+    {
+     "kind": "ab",
+     "q": "In \"Miracle on 34th Street,\" Kris Kringle works at which store?",
+     "o": [
+      "Macy’s",
+      "Sears"
+     ],
+     "a": "A",
+     "ref": "Miracle on 34th Street (1947)",
+     "qe": "In \"Miracle on 34th Street,\" Kris Kringle works at which store?",
+     "oe": [
+      "Macy’s",
+      "Sears"
+     ],
+     "refe": "Miracle on 34th Street (1947)"
+    },
+    {
+     "kind": "tf",
+     "q": "The \"Rudolph the Red-Nosed Reindeer\" TV special with puppets first aired in 1964.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "It first aired on NBC in December 1964",
+     "qe": "The \"Rudolph the Red-Nosed Reindeer\" TV special with puppets first aired in 1964.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "It first aired on NBC in December 1964"
+    },
+    {
+     "kind": "ab",
+     "q": "Who had a hit with \"Blue Christmas\" in 1957?",
+     "o": [
+      "Frank Sinatra",
+      "Elvis Presley"
+     ],
+     "a": "B",
+     "ref": "From Elvis’ Christmas Album (1957)",
+     "qe": "Who had a hit with \"Blue Christmas\" in 1957?",
+     "oe": [
+      "Frank Sinatra",
+      "Elvis Presley"
+     ],
+     "refe": "From Elvis’ Christmas Album (1957)"
+    },
+    {
+     "kind": "tf",
+     "q": "In \"A Christmas Carol,\" the three spirits visit Tiny Tim.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "F",
+     "ref": "They visit Ebenezer Scrooge",
+     "qe": "In \"A Christmas Carol,\" the three spirits visit Tiny Tim.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "They visit Ebenezer Scrooge"
+    },
+    {
+     "kind": "ab",
+     "q": "\"Silent Night\" was first written in which language?",
+     "o": [
+      "German",
+      "English"
+     ],
+     "a": "A",
+     "ref": "\"Stille Nacht,\" Austria, 1818",
+     "qe": "\"Silent Night\" was first written in which language?",
+     "oe": [
+      "German",
+      "English"
+     ],
+     "refe": "\"Stille Nacht,\" Austria, 1818"
+    }
+   ]
+  ]
+ },
+ "xmas-traditions": {
+  "title": "Christmas Traditions",
+  "sub": "Where our favorite customs come from",
+  "tag": "7 questions · True/False or 2 choices",
+  "group": "xmas",
+  "level": "Christmas Traditions",
+  "only": "en",
+  "big": true,
+  "rounds": [
+   [
+    {
+     "kind": "ab",
+     "q": "Poinsettias first came from…",
+     "o": [
+      "Italy",
+      "Mexico"
+     ],
+     "a": "B",
+     "ref": "They are native to Mexico",
+     "qe": "Poinsettias first came from…",
+     "oe": [
+      "Italy",
+      "Mexico"
+     ],
+     "refe": "They are native to Mexico"
+    },
+    {
+     "kind": "tf",
+     "q": "Stockings are hung by the fireplace for Santa to fill.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "A tradition from the story of Saint Nicholas",
+     "qe": "Stockings are hung by the fireplace for Santa to fill.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "A tradition from the story of Saint Nicholas"
+    },
+    {
+     "kind": "ab",
+     "q": "Many say the candy cane’s shape reminds us of a…",
+     "o": [
+      "Shepherd’s staff",
+      "Fishing hook"
+     ],
+     "a": "A",
+     "ref": "A reminder of the shepherds at Jesus’ birth",
+     "qe": "Many say the candy cane’s shape reminds us of a…",
+     "oe": [
+      "Shepherd’s staff",
+      "Fishing hook"
+     ],
+     "refe": "A reminder of the shepherds at Jesus’ birth"
+    },
+    {
+     "kind": "tf",
+     "q": "Santa Claus is based on a real man, Saint Nicholas, a bishop who lived long ago.",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "V",
+     "ref": "Saint Nicholas of Myra, 4th century",
+     "qe": "Santa Claus is based on a real man, Saint Nicholas, a bishop who lived long ago.",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "Saint Nicholas of Myra, 4th century"
+    },
+    {
+     "kind": "ab",
+     "q": "At Christmas, people traditionally kiss under the…",
+     "o": [
+      "Holly",
+      "Mistletoe"
+     ],
+     "a": "B",
+     "ref": "An old tradition from England",
+     "qe": "At Christmas, people traditionally kiss under the…",
+     "oe": [
+      "Holly",
+      "Mistletoe"
+     ],
+     "refe": "An old tradition from England"
+    },
+    {
+     "kind": "tf",
+     "q": "Rudolph the Red-Nosed Reindeer appears in the 1823 poem \"A Visit from St. Nicholas.\"",
+     "o": [
+      "True",
+      "False"
+     ],
+     "a": "F",
+     "ref": "Rudolph was created in 1939",
+     "qe": "Rudolph the Red-Nosed Reindeer appears in the 1823 poem \"A Visit from St. Nicholas.\"",
+     "oe": [
+      "True",
+      "False"
+     ],
+     "refe": "Rudolph was created in 1939"
+    },
+    {
+     "kind": "ab",
+     "q": "In \"The Twelve Days of Christmas,\" what is given on the first day?",
+     "o": [
+      "A partridge in a pear tree",
+      "Two turtle doves"
+     ],
+     "a": "A",
+     "ref": "A traditional English carol",
+     "qe": "In \"The Twelve Days of Christmas,\" what is given on the first day?",
+     "oe": [
+      "A partridge in a pear tree",
+      "Two turtle doves"
+     ],
+     "refe": "A traditional English carol"
     }
    ]
   ]

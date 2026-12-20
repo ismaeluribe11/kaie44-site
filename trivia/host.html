@@ -87,6 +87,12 @@ display:flex;justify-content:center;align-items:flex-start;padding-top:8px;trans
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){.pcol{transition:none}.podtitle.champ,.vchart.finals .vcol.fin .vbar{animation:none}}
 #status:empty{display:none}
+/* Letra grande (Christmas Trivia para personas mayores) */
+body.big .qtext{font-size:clamp(40px,4.8vw,70px)}
+body.big .qstage.reading .qtext{font-size:clamp(52px,6.2vw,92px)}
+body.big .tiles.host .tile{font-size:clamp(30px,3vw,46px);min-height:150px}
+body.big .tiles.host .tile .k{width:64px;height:64px;font-size:34px}
+body.big .ref{font-size:30px}
 /* Idioma */
 .qtext .qen{display:block;font:600 .74em/1.12 Inter,sans-serif;color:#ffe9a6;margin-top:.3em;text-shadow:none}
 .qstage.reading .qtext .qen{font-size:.7em}
@@ -199,11 +205,12 @@ function toast(msg){ let t = document.getElementById('toast'); if (!t) { t = doc
 let LANG = 'bi';
 try { LANG = localStorage.getItem('trivia_lang') || 'bi'; } catch (e) {}
 // L(): texto fijo según el idioma (en bilingüe, el inglés va debajo y un poco más chico)
-const L = (es, en) => LANG === 'es' ? es : LANG === 'en' ? en : `${es}<span class="en">${en}</span>`;
-const LT = (es, en) => LANG === 'en' ? en : es;   // para textos cortos de una sola línea
-const QT = q => LANG === 'en' ? esc(q.qe) : LANG === 'es' ? esc(q.q) : `${esc(q.q)}<span class="qen">${esc(q.qe)}</span>`;
-const OT = (q, i) => LANG === 'en' ? esc(q.oe[i]) : LANG === 'es' ? esc(q.o[i]) : `<b>${esc(q.o[i])}</b><small>${esc(q.oe[i])}</small>`;
-const RT = q => LANG === 'en' ? esc(q.refe) : LANG === 'es' ? esc(q.ref) : `${esc(q.ref)}<span class="en">${esc(q.refe)}</span>`;
+const LG = () => (game && TV().only) || LANG;   // un juego solo en inglés fuerza el inglés
+const L = (es, en) => LG() === 'es' ? es : LG() === 'en' ? en : `${es}<span class="en">${en}</span>`;
+const LT = (es, en) => LG() === 'en' ? en : es;   // para textos cortos de una sola línea
+const QT = q => LG() === 'en' ? esc(q.qe) : LG() === 'es' ? esc(q.q) : `${esc(q.q)}<span class="qen">${esc(q.qe)}</span>`;
+const OT = (q, i) => LG() === 'en' ? esc(q.oe[i]) : LG() === 'es' ? esc(q.o[i]) : `<b>${esc(q.o[i])}</b><small>${esc(q.oe[i])}</small>`;
+const RT = q => LG() === 'en' ? esc(q.refe) : LG() === 'es' ? esc(q.ref) : `${esc(q.ref)}<span class="en">${esc(q.refe)}</span>`;
 const EN_T = {
   biblia: ['Bible Trivia', 'Old and New Testament', '8 questions · 1 round'],
   'biblia-intermedio': ['Bible Trivia · Intermediate', 'For those who know the Bible well', '8 questions · 1 round', 'Intermediate'],
@@ -216,7 +223,7 @@ const EN_T = {
 };
 // Título/sub/tag de una trivia según el idioma (la pantalla en inglés usa los nombres en inglés)
 const TI = (id, t) => LANG === 'en' && EN_T[id] ? { ...t, title: (t.level && EN_T[id][3]) || EN_T[id][0], sub: EN_T[id][1], tag: EN_T[id][2] } : t;
-const KEYS = { mc: ['A','B','C','D'], tf: ['V','F'] };
+const KEYS = { mc: ['A','B','C','D'], tf: ['V','F'], ab: ['A','B'] };
 const CLS = { A:'ta', B:'tb', C:'tc', D:'td', V:'tv', F:'tf' };
 let H = null, game = null, players = [], offset = 0, tick = null, autoRevealed = '', busy = false, rendered = '';
 
@@ -275,33 +282,79 @@ const IC = {
   tree: '<path d="M12 22v-5"/><path d="M12 2l6.5 8H15l4.5 7h-15L9 10H5.5z"/>',
   crown: '<path d="M3 8l4.5 4.5L12 5l4.5 7.5L21 8l-2 11H5z"/><path d="M5 19h14"/>',
   flag: '<path d="M5 21V3.5"/><path d="M5 4h13l-2.5 4.5L18 13H5"/>',
+  gift: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12"/><path d="M12 9c-1.5-3-5.5-4-6-1.5S9.5 9 12 9zM12 9c1.5-3 5.5-4 6-1.5S14.5 9 12 9z"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+  tv: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   trophy: '<path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H4.5a3.5 3.5 0 0 0 3.8 5M16 5h3.5a3.5 3.5 0 0 1-3.8 5"/><path d="M12 13v4M8 21h8M9.5 17h5"/>'
 };
 const LOOK = {
   biblia: ['book', 'c-gold'], navidad: ['star', 'c-red'], 'quien-lo-dijo': ['quote', 'c-blue'], 'quien-soy': ['who', 'c-green'],
   milagros: ['fish', 'c-orange'], mujeres: ['lamp', 'c-pink'],
   'biblia-principiante': ['seed', 'c-green'], 'biblia-intermedio': ['tree', 'c-blue'], 'biblia-avanzado': ['crown', 'c-gold'],
-  r1: ['flag', 'c-white'], final: ['trophy', 'c-gold']
+  r1: ['flag', 'c-white'], final: ['trophy', 'c-gold'],
+  xmas: ['tree', 'c-green'], 'xmas-back': ['gift', 'c-red'], 'xmas-classics': ['film', 'c-blue'], 'xmas-traditions': ['star', 'c-gold'],
+  phones: ['phone', 'c-white'], tvonly: ['tv', 'c-gold']
 };
 const icon = k => `<span class="mic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg></span>`;
 const card = (id, t0, look = LOOK[id] || ['book', 'c-white'], t = TI(id, t0)) => `<button class="mcard ${look[1]}" data-go="${esc(id)}">${icon(look[0])}<span class="mtx"><span class="mtag">${esc(t.tag)}</span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></span></button>`;
 function start(){
+  document.body.classList.remove('big');
   stopGame(); rendered = ''; game = null; H = null; $('status').textContent = ''; $('menuBtn').classList.add('hidden');
   const prev = loadH();
   const others = window.TRIVIA_ORDER.filter(k => !window.TRIVIAS[k].group);
   $('view').innerHTML = `<h1 class="logo" style="font-size:clamp(48px,6vw,84px)"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
     <div class="menu grid3">
       ${others.map(k => card(k, window.TRIVIAS[k])).join('')}
+      ${card('xmas', { tag: '3 games · English', title: 'Christmas Trivia', sub: 'For seniors · True/False or 2 choices' })}
     </div>
     <div class="langsel" role="group" aria-label="Idioma de la pantalla">
       ${[['es', 'Español'], ['en', 'English'], ['bi', 'Bilingüe']].map(([k, t]) => `<button data-lang="${k}" class="${LANG === k ? 'on' : ''}">${t}</button>`).join('')}
     </div>
     ${prev ? `<button class="btn ghost" id="mPrev">Continuar el juego anterior (código ${esc(prev.code)})</button>` : ''}`;
-  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; newGame(b.dataset.go, 'r1'); };
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; b.dataset.go === 'xmas' ? section('xmas') : newGame(b.dataset.go, 'r1'); };
   if (prev) $('mPrev').onclick = () => { H = prev; boot(); };
   $('view').querySelector('.langsel').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) return;
     LANG = b.dataset.lang; try { localStorage.setItem('trivia_lang', LANG); } catch (er) {} start(); };
   controls([]);
+}
+// Sección con varios juegos (Christmas Trivia) → escoger juego → con teléfonos o solo en la tele
+function section(g){
+  const games = window.TRIVIA_ORDER.filter(k => window.TRIVIAS[k].group === g);
+  $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:44px">Christmas Trivia</h2><p class="mute" style="margin:-10px 0 0">Choose a game · 7 questions each</p>
+    <div class="menu grid3">${games.map(k => { const t = window.TRIVIAS[k]; return card(k, { tag: '7 questions', title: t.title, sub: t.sub }); }).join('')}</div>`;
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) modes(b.dataset.go, g); };
+  controls([{ t: '◀ Menu', ghost: true, f: start }]);
+}
+function modes(trivia, g){
+  const t = window.TRIVIAS[trivia];
+  $('view').innerHTML = `<h1 class="logo" style="font-size:52px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:44px">${esc(t.title)}</h2><p class="mute" style="margin:-10px 0 0">How will you play?</p>
+    <div class="menu two">
+      ${card('phones', { tag: 'With a QR code', title: 'Play with phones', sub: 'Everyone answers on their phone · points and podium' })}
+      ${card('tvonly', { tag: 'No phones needed', title: 'TV only', sub: 'Everyone answers out loud or by raising hands' })}
+    </div>`;
+  $('view').querySelector('.menu').onclick = e => { const b = e.target.closest('[data-go]'); if (b) newGame(trivia, b.dataset.go === 'tvonly' ? 'tv' : 'r1'); };
+  controls([{ t: '◀ Back', ghost: true, f: () => section(g) }]);
+}
+function tvStart(){
+  if (rendered === 'tvstart') return; rendered = 'tvstart';
+  const t = TV();
+  $('view').innerHTML = `<h1 class="logo" style="font-size:64px"><span class="kai">KAI</span><span class="dash">-</span>hoot<span class="bang">!</span></h1>
+    <h2 style="font-size:clamp(48px,6vw,84px);color:var(--gold)">${esc(t.title)}</h2>
+    <p style="font-size:30px;margin:0">${t.rounds[0].length} questions · True or False, or 2 choices</p>
+    <p style="font-size:26px;margin:0" class="mute">Answer out loud — have fun!</p>`;
+  controls([{ t: 'Start ▶', f: () => act('question', 1, 0) }]);
+}
+function tvEnd(){
+  rendered = 'done'; clearInterval(tick);
+  $('view').innerHTML = `<h1 class="podtitle champ">Merry Christmas!</h1>
+    <h2 style="font-size:clamp(36px,4.4vw,60px)">Thank you for playing!</h2>
+    <div class="trophy" style="--tc:#ffd23f"><svg viewBox="0 0 64 64" style="width:150px;height:150px"><path class="tc" d="M18 6h28v14a14 14 0 0 1-28 0z"/><path class="th" d="M18 10H9a10 10 0 0 0 11 13M46 10h9a10 10 0 0 1-11 13" fill="none" stroke-width="5" stroke-linecap="round"/><path class="tc" d="M28 33h8v10h-8z"/><path class="tc" d="M20 44h24l2 8H18z"/></svg></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>`;
+  SFX.crash(); SFX.fanfare(); confetti();
+  controls([{ t: 'Back to menu', f: () => { try{ localStorage.removeItem('trivia_host'); }catch(e){} start(); } }]);
 }
 function levels(){
   const lv = window.TRIVIA_ORDER.filter(k => window.TRIVIAS[k].group === 'biblia');
@@ -325,6 +378,7 @@ function rounds(trivia){
 }
 
 function lobby(){
+  if (H?.mode === 'tv') return tvStart();
   const ps = players;
   if (rendered !== 'lobby') {
     rendered = 'lobby';
@@ -347,7 +401,7 @@ function lobby(){
       await loadPlayers(); lobby();
     };
   }
-  $('count').innerHTML = LANG === 'en' ? (ps.length === 1 ? '1 player' : ps.length + ' players') : LANG === 'es' ? (ps.length === 1 ? '1 jugador' : ps.length + ' jugadores') : (ps.length === 1 ? '1 jugador · 1 player' : `${ps.length} jugadores · ${ps.length} players`);
+  $('count').innerHTML = LG() === 'en' ? (ps.length === 1 ? '1 player' : ps.length + ' players') : LG() === 'es' ? (ps.length === 1 ? '1 jugador' : ps.length + ' jugadores') : (ps.length === 1 ? '1 jugador · 1 player' : `${ps.length} jugadores · ${ps.length} players`);
   const sig = ps.map(p => p.id).join();
   if ($('names').dataset.sig !== sig) {
     $('names').dataset.sig = sig;
@@ -356,7 +410,7 @@ function lobby(){
   if (!$('controls').dataset.lobby) {
     const fin = H.mode === 'final';
     controls([{ t: fin ? 'Empezar Ronda Final ▶' : LT('Empezar ▶', 'Start ▶'), f: async () => {
-      if (!players.length) return toast('Todavía no hay jugadores.');
+      if (!players.length) return toast(LT('Todavía no hay jugadores.', 'No players yet.'));
       if (fin) { await act('final_all'); act('question', 2, 0); } else act('question', 1, 0);
     } }]);
     $('controls').dataset.lobby = '1';
@@ -374,14 +428,14 @@ function question(){
   if (rendered !== key) {
     rendered = key;
     $('view').innerHTML = `<div class="qstage reading" id="qs"><div class="qhead">
-        <span class="pill">${esc(LANG === 'en' && EN_T[game.trivia] ? EN_T[game.trivia][0] : TV().title)} · ${LT('Pregunta', 'Question')} ${game.q_index + 1} ${LT('de', 'of')} ${TV().rounds[game.round - 1].length}</span>
+        <span class="pill">${esc(LG() === 'en' && EN_T[game.trivia] ? EN_T[game.trivia][0] : TV().title)} · ${LT('Pregunta', 'Question')} ${game.q_index + 1} ${LT('de', 'of')} ${TV().rounds[game.round - 1].length}</span>
         <div class="ring" id="ring"><span id="secs"></span></div>
         <span class="pill" id="ans"></span></div>
       <div class="count" id="cd"></div>
       <h2 class="qtext">${QT(q)}</h2>
       <div class="tiles host" id="opts">${tilesHtml(q, false)}</div></div>`;
   }
-  controls([{ t: 'Mostrar respuesta', f: () => act('reveal') }]);
+  controls([{ t: LT('Mostrar respuesta', 'Show answer'), f: () => act('reveal') }]);
   clearInterval(tick);
   const step = () => {
     const r = remaining(), total = eligiblePlayers().length, pre = preStart();
@@ -393,7 +447,7 @@ function question(){
     }
     $('secs').textContent = Math.ceil(r);
     $('ring').style.setProperty('--p', r / game.q_duration);
-    $('ans').textContent = reading ? LT('Prepárate…', 'Get ready…') : game.answer_count + LT(' de ', ' of ') + total + LT(' respondieron', ' answered');
+    $('ans').textContent = reading ? LT('Prepárate…', 'Get ready…') : H?.mode === 'tv' ? LT('¡Contesten en voz alta!', 'Say your answer out loud!') : game.answer_count + LT(' de ', ' of ') + total + LT(' respondieron', ' answered');
     if (reading) return;
     if (window._goKey !== key) { window._goKey = key; if (r > game.q_duration - 1.5) SFX.go(); }
     const sec = Math.ceil(r), bk = key + ':' + sec;
@@ -415,8 +469,14 @@ function reveal(){
     <h2 class="qtext">${QT(q)}</h2>
     <div class="tiles host">${tilesHtml(q, true)}</div>
     <p class="ref">${RT(q)}</p>
-    <p class="note">${LANG === 'en' ? `${right} of ${el.length} got it right` : LANG === 'es' ? `${right} de ${el.length} acertaron` : `${right} de ${el.length} acertaron · ${right} of ${el.length} got it right`}</p>`;
-  controls([{ t: 'Ver posiciones ▶', f: () => act('leaderboard') }]);
+    <p class="note">${LG() === 'en' ? `${right} of ${el.length} got it right` : LG() === 'es' ? `${right} de ${el.length} acertaron` : `${right} de ${el.length} acertaron · ${right} of ${el.length} got it right`}</p>`;
+  if (H?.mode === 'tv') {
+    const n = $('view').querySelector('.note'); if (n) n.remove();
+    const last = game.q_index === TV().rounds[game.round - 1].length - 1;
+    controls([last ? { t: 'Finish 🎉', f: () => act('finish') } : { t: LT('Siguiente pregunta ▶', 'Next question ▶'), f: () => act('question', game.round, game.q_index + 1) }]);
+    return;
+  }
+  controls([{ t: LT('Ver posiciones ▶', 'Leaderboard ▶'), f: () => act('leaderboard') }]);
 }
 
 function boardRows(list, limit){
@@ -462,6 +522,7 @@ function finalIntro(){
 }
 
 function finished(){
+  if (H?.mode === 'tv') return tvEnd();
   rendered = 'done'; clearInterval(tick);
   (window._podT || []).forEach(clearTimeout); window._podT = [];
   const l = eligiblePlayers();
@@ -504,6 +565,7 @@ function confetti(){
 
 function render(force){
   if (!game) return;
+  document.body.classList.toggle('big', !!TV().big);
   $('status').textContent = 'Código ' + game.code;
   const ph = game.phase;
   if (force && ph !== 'question') rendered = '';
