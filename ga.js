@@ -55,8 +55,10 @@
     var d = { page_location: SITE + p + (started ? "" : utm()), page_title: title(p), page_referrer: ref };
     if (!started) {
       started = true;
-      gtag("js", new Date());
+      // El "set" va ANTES de "js": la etiqueta de Google arranca con "js" y, si no, manda la dirección completa por su cuenta.
       gtag("set", d);
+      gtag("set", { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+      gtag("js", new Date());
       gtag("config", ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
         page_location: d.page_location, page_title: d.page_title, page_referrer: d.page_referrer });
       var s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;
