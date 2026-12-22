@@ -40,7 +40,8 @@
     qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-4M17 21v-1"/>',
     zoom: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>',
     send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
-    pin: '<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+    pin: '<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>"; }
 
@@ -98,6 +99,7 @@
       else if (tab === "inbox") html += inboxHTML();
       else if (tab === "profile") html += profileHTML();
       else if (tab === "help") html += helpHTML();
+      else if (tab === "recursos") html += rsHTML();
       else if (tab === "team" && sub2() === "cc" && A.team && A.team.st === "ok") html += ccTeamHTML();
       else if (tab === "team" && sub2() === "visita" && A.team && A.team.st === "ok") html += visitNewHTML();
       else if (tab === "team" && sub2() === "seguimiento" && A.team && A.team.st === "ok") html += fuHTML();
@@ -113,6 +115,7 @@
     if (A.st === "out") wireLogin();
     if (tab === "team") { wireTeam(); if (sub2()) wireCompose(); if (sub2() === "entrevista") xiMount(); }
     if (tab === "inbox") inboxOpened();
+    if (tab === "recursos") rsLoad();
     setBadge();
   }
 
@@ -558,8 +561,9 @@
   function emptyHTML(ic, h, p) { return '<div class="ka-empty"><div class="ic">' + svg(ic) + "</div><h3>" + h + "</h3><p>" + p + "</p></div>"; }
 
   function navHTML(tab) {
-    var items = [["home", "/app", "home", T("Inicio", "Home")], ["events", "/app/events", "cal", T("Eventos", "Events")], ["inbox", "/app/inbox", "bell", T("Avisos", "Notices")], ["profile", "/app/profile", "user", T("Perfil", "Profile")]];
-    if (A.roles.length || tab === "team") items.push(["team", "/app/team", "team", T("Equipo", "Team")]);
+    /* 5 botones iguales (decisión de Ismael, 22 dic 2026). El equipo cambia Perfil por Equipo; entra a su perfil con su foto en Inicio. */
+    var items = [["home", "/app", "home", T("Inicio", "Home")], ["events", "/app/events", "cal", T("Eventos", "Events")], ["recursos", "/app/recursos", "grid", T("Recursos", "Resources")], ["inbox", "/app/inbox", "bell", T("Avisos", "Notices")]];
+    items.push(A.roles.length || tab === "team" ? ["team", "/app/team", "team", T("Equipo", "Team")] : ["profile", "/app/profile", "user", T("Perfil", "Profile")]);
     if (tab === "help") tab = "home";
     return '<div class="ka-nav" role="navigation" aria-label="' + T("Menú de la app", "App menu") + '"><div class="in">' + items.map(function (x) {
       return '<a href="' + x[1] + '" class="' + (tab === x[0] ? "on" : "") + '"' + (tab === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[2]) + x[3] +
@@ -2159,6 +2163,124 @@
   document.addEventListener("input", function (e) { if (e.target && /^vz/.test(e.target.id || "") && A.vzCur) vzSync(A.vzCur); });
   document.addEventListener("change", function (e) { if (e.target && /^vz/.test(e.target.id || "") && A.vzCur) vzSync(A.vzCur); });
 
+  /* ---------- Recursos para miembros (/app/recursos) ----------
+     Lee recursos/catalogo.json (lo mantiene el chat Recursos). La pestaña la ven todos; descargar solo
+     quien tiene su cuota pagada (res_access). Archivos de /recursos/… se piden a la carpeta privada
+     «recursos» de Supabase Storage con un enlace de 10 minutos; los demás (p. ej. /anuario/…) se abren directo.
+     Mismas reglas que resources.js del sitio. Prefijo CSS: rs- */
+  var RSI = {
+    book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    award: '<circle cx="12" cy="9" r="5"/><path d="m9 13.5-1.5 6.5L12 18l4.5 2-1.5-6.5"/>',
+    pulpit: '<path d="M6 9h12l-1.5 11h-9z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    play: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    shield: '<path d="M12 3.5 19 6v5.5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    doc: '<path d="M7 3.5h7l4 4V20H7z"/><path d="M14 3.5V8h4"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    dl: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5"/><path d="M5 19h14"/>',
+    ext: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M17 14v5H5V7h5"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>'
+  };
+  function rsi(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (RSI[k] || RSI.doc) + "</svg>"; }
+  function rsToday() { try { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function rsLive(it) { return !it.date || it.date <= rsToday(); }
+  function rsNew(it) { return it.new_until && it.new_until >= rsToday(); }
+  function rsNm(o) { return o ? T(o.es || o.en, o.en || o.es) : ""; }
+  function rsTx(o, k) { return o ? T(o[k + "_es"] || o[k + "_en"] || "", o[k + "_en"] || o[k + "_es"] || "") : ""; }
+  function rsCover(it) { var c = it.cover || {}; return T(c.es || c.en, c.en || c.es); }
+  function rsCatId() { var m = location.pathname.match(/^\/app\/recursos\/([a-z0-9_-]+)/i); return m ? m[1] : ""; }
+  function rsItems(cat) { return ((A.rs && A.rs.cat && A.rs.cat.items) || []).filter(function (it) { return rsLive(it) && (!cat || it.cat === cat); }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); }); }
+
+  function rsLoad(force) {
+    if (A.rs && (A.rs.st === "load" || (A.rs.st === "ok" && !force))) return;
+    var cached = null; try { cached = JSON.parse(localStorage.getItem("kai-rs-cat") || "null"); } catch (e) {}
+    A.rs = { st: cached ? "ok" : "load", cat: cached, acc: A.rs && A.rs.acc };
+    var pc = fetch("/recursos/catalogo.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { A.rs.cat = d; A.rs.st = "ok"; try { localStorage.setItem("kai-rs-cat", JSON.stringify(d)); } catch (e) {} })
+      .catch(function () { if (!A.rs.cat) A.rs.st = "err"; else A.rs.st = "ok"; });
+    var c = sb();
+    var pa = c ? c.rpc("res_access").then(function (x) { if (x.error) throw x.error; var d = x.data || {}; A.rs.acc = { ok: !!d.ok, state: d.state || "none" }; })
+      .catch(function () { if (!A.rs.acc) A.rs.acc = { ok: false, state: "err" }; }) : Promise.resolve();
+    Promise.all([pc, pa]).then(function () { if (A.tab === "recursos") paint(); });
+  }
+
+  function rsGate(acc) {
+    var st = acc.state, h = '<div class="rs-gate"><span class="rs-lk">' + rsi("lock") + "</span><h3>" + T("Esta área es solo para miembros", "This area is for members only") + "</h3><p>";
+    if (st === "err") return h + T("No pudimos revisar su acceso. Revise su internet e intente de nuevo.", "We couldn't check your access. Check your internet and try again.") + '</p><button class="ka-btn navy" data-a="rsretry">' + T("Intentar de nuevo", "Try again") + "</button></div>";
+    h += T("Los miembros de KAI reciben certificados, guiones de ceremonias, el boletín mensual, el Anuario Pastoral y más, gratis para su ministerio.", "KAI members get certificates, ceremony scripts, the monthly newsletter, the Pastoral Planner and more, free for their ministry.") + '</p><div class="rs-acts">';
+    if (st === "applied") h += '<a class="ka-btn gold" href="/app/profile">' + T("Pagar mi cuota", "Pay my dues") + '</a><a class="rs-lnk" href="/membership">' + T("Ver mi aplicación", "View my application") + "</a>";
+    else if (st === "expired") h += '<a class="ka-btn gold" href="/app/profile">' + T("Renovar mi membresía", "Renew my membership") + "</a>";
+    else h += '<a class="ka-btn gold" href="/apply">' + T("Hacerme miembro", "Become a member") + '</a><a class="rs-lnk" href="/join">' + T("Conocer los beneficios", "See the benefits") + "</a>";
+    return h + "</div></div>";
+  }
+  function rsCard(it) {
+    var cv = rsCover(it);
+    return '<button type="button" class="rs-it" data-a="rsit" data-id="' + esc(it.id) + '"><span class="rs-cv">' + (cv ? '<img src="' + esc(cv) + '" alt="" loading="lazy">' : rsi("doc")) +
+      (rsNew(it) ? '<i class="rs-new">' + T("Nuevo", "New") + "</i>" : "") + "</span><b>" + esc(rsNm(it)) + "</b><small>" + esc(rsTx(it, "meta")) + "</small></button>";
+  }
+  function rsRow(it) {
+    var cv = rsCover(it);
+    return '<button type="button" class="rs-li" data-a="rsit" data-id="' + esc(it.id) + '"><span class="rs-th">' + (cv ? '<img src="' + esc(cv) + '" alt="" loading="lazy">' : rsi("doc")) + "</span><span class=\"rs-lt\"><b>" + esc(rsNm(it)) +
+      (rsNew(it) ? ' <i class="rs-new in">' + T("Nuevo", "New") + "</i>" : "") + "</b><span>" + esc(rsTx(it, "desc")) + "</span><small>" + esc(rsTx(it, "meta")) + "</small></span></button>";
+  }
+  function rsHTML() {
+    var h = hero({ cls: "rs", eb: T("Para miembros", "For members"), title: T("Recursos", "Resources"), sub: T("Material gratis para su ministerio. Descárguelo y úselo en su iglesia.", "Free material for your ministry. Download it and use it in your church.") });
+    var R = A.rs;
+    if (!R || R.st === "load") return h + '<div class="ka-load"><div class="ka-sp"></div>' + T("Cargando…", "Loading…") + "</div>";
+    if (R.st === "err") return h + '<div class="ka-empty"><h3>' + T("No pudimos cargar los recursos", "We couldn't load the resources") + "</h3><p>" + T("Intente de nuevo.", "Please try again.") + '</p><button class="ka-btn navy" data-a="rsretry">' + T("Reintentar", "Try again") + "</button></div>";
+    var cats = R.cat.categories || [], id = rsCatId(), acc = R.acc, locked = acc && !acc.ok;
+    var c = id && cats.filter(function (x) { return x.id === id; })[0];
+    if (c && !locked) {
+      var list = rsItems(c.id);
+      h += xfHead("/app/recursos", T("Recursos", "Resources")) + '<h2 class="rs-ch"><span class="rs-ic' + (c.gold ? " gold" : "") + '">' + rsi(c.icon) + "</span>" + esc(rsNm(c)) + "</h2>";
+      if (!list.length) h += '<p class="rs-empty">' + T("Pronto habrá recursos en esta sección.", "Resources for this section are coming soon.") + "</p>";
+      else if (c.by_month) {
+        var g = {}; list.forEach(function (it) { var k = (it.date || "").slice(0, 7); (g[k] = g[k] || []).push(it); });
+        Object.keys(g).sort().reverse().forEach(function (k) { h += '<h3 class="rs-mo">' + esc(cap(new Date(k + "-15T12:00:00").toLocaleDateString(T("es-MX", "en-US"), { month: "long", year: "numeric" }))) + '</h3><div class="rs-list">' + g[k].map(rsRow).join("") + "</div>"; });
+      } else h += '<div class="rs-list">' + list.map(rsRow).join("") + "</div>";
+      var nt = rsTx(c, "note"); if (nt) h += '<p class="rs-note">' + esc(nt) + "</p>";
+      return h;
+    }
+    if (locked) h += rsGate(acc);
+    var nw = rsItems().filter(rsNew);
+    if (nw.length && !locked) h += '<div class="rs-hd"><h2>' + T("Nuevo este mes", "New this month") + "</h2><span>" + esc(cap(new Date().toLocaleDateString(T("es-MX", "en-US"), { month: "long", year: "numeric" }))) + '</span></div><div class="rs-row">' + nw.map(rsCard).join("") + "</div>";
+    h += '<div class="rs-hd"><h2>' + T("Categorías", "Categories") + '</h2></div><div class="rs-cats' + (locked ? " locked" : "") + '">' + cats.map(function (k) {
+      var n = rsItems(k.id).length, inner = '<span class="rs-ic' + (k.gold ? " gold" : "") + '">' + rsi(k.icon) + '</span><span class="rs-ct"><b>' + esc(rsNm(k)) + "</b><small>" + esc(rsTx(k, "sub")) + "</small></span>" +
+        (locked ? "" : n ? '<em class="n">' + n + "</em>" + rsi("chev") : '<em class="rs-soon">' + T("Pronto", "Coming soon") + "</em>");
+      return n && !locked ? '<a class="rs-cat" href="/app/recursos/' + esc(k.id) + '">' + inner + "</a>" : '<div class="rs-cat off">' + inner + "</div>";
+    }).join("") + "</div>";
+    return h;
+  }
+  function rsSheet(id) {
+    var it = ((A.rs && A.rs.cat && A.rs.cat.items) || []).filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    var acc = A.rs.acc, cv = rsCover(it), L0 = L_();
+    var files = (it.files || []).slice().sort(function (a, b) { return (a.lang === L0 ? 0 : 1) - (b.lang === L0 ? 0 : 1); });
+    var old = $("rs-sh"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "rs-sh"; d.className = "ka-sheet rs-sh";
+    var body = !acc ? '<p class="rs-wait">' + T("Revisando su acceso…", "Checking your access…") + "</p>" : !acc.ok ? rsGate(acc) :
+      files.map(function (f, i) { return '<button type="button" class="rs-dl' + (i ? "" : " main") + '" data-i="' + i + '">' + rsi(f.type === "link" ? "ext" : "dl") + "<span>" + esc(T(f.label_es, f.label_en)) + "</span>" + (f.mb ? "<small>" + esc(f.mb) + " MB</small>" : "") + "</button>"; }).join("") + '<p class="rs-msg" id="rs-msg" role="status"></p>';
+    d.innerHTML = '<div class="bg" data-x="1"></div><div class="pn" role="dialog" aria-modal="true" aria-label="' + esc(rsNm(it)) + '"><i class="gr"></i><button class="rs-x" data-x="1" aria-label="' + T("Cerrar", "Close") + '">' + rsi("x") + "</button>" +
+      '<div class="rs-top">' + (cv ? '<img src="' + esc(cv) + '" alt="">' : "") + "<div><h3>" + esc(rsNm(it)) + "</h3><p>" + esc(rsTx(it, "desc")) + "</p><small>" + esc(rsTx(it, "meta")) + '</small></div></div><div class="rs-files">' + body + "</div></div>";
+    document.body.appendChild(d);
+    d.addEventListener("click", function (e) {
+      if (e.target.closest("[data-x]")) { d.classList.add("out"); setTimeout(function () { d.remove(); }, 200); return; }
+      if (e.target.closest(".rs-gate a")) { d.remove(); return; }
+      if (e.target.closest("[data-a=rsretry]")) { d.remove(); A.rs.acc = null; A.rs.st = "ok"; A.rs = null; rsLoad(); return; }
+      var b = e.target.closest(".rs-dl"); if (!b) return;
+      var f = files[+b.dataset.i], url = (f && f.url) || "", m = url.match(/^\/recursos\/(.+)$/), msg = $("rs-msg");
+      if (!m) { window.open(url, "_blank", "noopener"); return; }
+      var w = null; try { w = window.open("", "_blank"); } catch (x) {}
+      if (msg) { msg.className = "rs-msg"; msg.textContent = T("Preparando su archivo…", "Preparing your file…"); }
+      sb().storage.from("recursos").createSignedUrl(decodeURIComponent(m[1]), 600, { download: m[1].split("/").pop() }).then(function (r) {
+        if (r.error || !r.data) throw r.error || 0;
+        if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl;
+        if (msg) msg.textContent = "";
+      }).catch(function () { if (w) try { w.close(); } catch (x) {} if (msg) { msg.className = "rs-msg err"; msg.textContent = T("No pudimos preparar el archivo. Intente de nuevo.", "We couldn't prepare the file. Please try again."); } });
+    });
+  }
+
   /* ---------- acciones ---------- */
   document.addEventListener("click", async function (e) {
     var root = $("kapp"); if (!root || !root.contains(e.target)) return;
@@ -2200,6 +2322,8 @@
       return;
     }
     if (k === "retry") { A.st = "load"; paint(); load(); return; }
+    if (k === "rsit") { rsSheet(a.dataset.id); return; }
+    if (k === "rsretry") { A.rs = null; rsLoad(); paint(); return; }
     if (k === "instx") { store("kai-app-inst-x", 1); paint(); return; }
     if (k === "install" && A.deferred) { A.deferred.prompt(); try { await A.deferred.userChoice; } catch (x) {} A.deferred = null; paint(); return; }
     if (k === "out") {
@@ -2250,7 +2374,7 @@
   /* ---------- Jalar hacia abajo para actualizar ---------- */
   (function () {
     var y0 = null, dy = 0, ind = null;
-    function on() { return !(window.KAI_SHEET_OPEN && KAI_SHEET_OPEN()) && document.body.classList.contains("is-app") && !document.body.classList.contains("is-appteam") && /^(home|inbox|team|events)$/.test(A.tab) && (A.st === "in" || A.st === "none"); }
+    function on() { return !(window.KAI_SHEET_OPEN && KAI_SHEET_OPEN()) && document.body.classList.contains("is-app") && !document.body.classList.contains("is-appteam") && /^(home|inbox|team|events|recursos)$/.test(A.tab) && (A.st === "in" || A.st === "none"); }
     window.addEventListener("touchstart", function (e) { if (!on() || window.scrollY > 0) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     window.addEventListener("touchmove", function (e) {
       if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0) return;
@@ -2265,6 +2389,7 @@
   })();
   function refresh() {
     var jobs = [loadEvents()];
+    if (A.tab === "recursos") { if (A.rs) A.rs.st = "stale"; rsLoad(true); }
     if (A.roles.length) jobs.push(loadTeam());
     jobs.push(load());
     return Promise.all(jobs).catch(function () {});
