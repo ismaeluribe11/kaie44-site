@@ -42,6 +42,9 @@ export default {
     if (p === "/" && request.method === "POST") return form(request, env);
     if (p === "/cal.ics") return ics(request);
     if (HIDDEN.test(p)) return new Response("Not found", { status: 404 });
+    // Recursos para miembros: los archivos viven en Supabase Storage (carpeta privada «recursos»).
+    // Aquí solo se publican el catálogo y las portadas; lo demás de /recursos/ no se sirve.
+    if (/^\/recursos\//i.test(p) && !/^\/recursos\/(catalogo\.json|portadas\/)/i.test(p)) return new Response("Not found", { status: 404 });
 
     let req = request;
     if (TRIVIA[p]) { const u = new URL(url); u.pathname = TRIVIA[p]; req = new Request(u, request); }
