@@ -637,7 +637,7 @@ c1t:"Connect",c1p:"Like-minded pastors in healthy relationships that foster life
 e2:"About KAI",st:"Who we are",sp:"We are an alliance of autonomous pastors who connect, grow and support one another, with legal, ministerial and educational resources, without interfering in the governance of their church.",sq:"There is one body and one Spirit.",
 e3:"Members",mt:"Your credential, always at hand",mp:"Members sign in to see their status and their ministry credential at any time.",mb:"Visit the Members Area",cl:"MINISTRY CREDENTIAL",ca:"ACTIVE",
 et:"Upcoming events",
-n_home:"Home",n_vision:"Vision & Mission",n_leadership:"Leadership",n_membership:"Members Area",n_events:"Events",n_contact:"Contact",n_faith:"Statement of Faith",
+n_home:"Home",n_vision:"Vision & Mission",n_leadership:"Leadership",n_membership:"Members Area",n_members:"Members",n_events:"Events",n_contact:"Contact",n_faith:"Statement of Faith",
 vk:"VISION",vh:"A united body of ministries impacting every nation.",vp:"To cultivate a thriving community of healthy, empowered and autonomous pastors and churches, united as one body by one Spirit, strengthening one another to advance the Kingdom of God.",
 mk:"MISSION",mh:"Connect, empower and commission leaders.",mpp:"Kingdom Alliance International (KAI) exists to Connect, Empower and Commission independent pastors through healthy relationships, valuable resources and relational spiritual covering, for greater Kingdom impact, always honoring the autonomy of each pastor and each local church.",
 
@@ -670,7 +670,7 @@ c1t:"Conectar",c1p:"Pastores afines en relaciones sanas que fomentan y construye
 e2:"Sobre KAI",st:"Quiénes somos",sp:"Somos una alianza de pastores autónomos que se conectan, se forman y se respaldan mutuamente, con recursos legales, ministeriales y educativos, sin intervenir en el gobierno de su iglesia.",sq:"Hay un solo cuerpo y un solo Espíritu.",
 e3:"Miembros",mt:"Tu credencial, siempre a la mano",mp:"Los miembros inician sesión para ver su estado y su credencial ministerial en cualquier momento.",mb:"Ir al Área de Miembros",cl:"CREDENCIAL MINISTERIAL",ca:"ACTIVO",
 et:"Próximos eventos",
-n_home:"Inicio",n_vision:"Visión y Misión",n_leadership:"Liderazgo",n_membership:"Área de Miembros",n_events:"Eventos",n_contact:"Contacto",n_faith:"Declaración de Fe",
+n_home:"Inicio",n_vision:"Visión y Misión",n_leadership:"Liderazgo",n_membership:"Área de Miembros",n_members:"Miembros",n_events:"Eventos",n_contact:"Contacto",n_faith:"Declaración de Fe",
 vk:"VISIÓN",vh:"Un cuerpo unido de ministerios que impacta cada nación.",vp:"Cultivar una comunidad próspera de pastores e iglesias saludables, empoderadas y autónomas, unidos como un solo cuerpo por un mismo Espíritu, fortaleciéndose mutuamente para avanzar el Reino de Dios.",
 mk:"MISIÓN",mh:"Conectar, empoderar y comisionar líderes.",mpp:"Kingdom Alliance International (KAI) existe para Conectar, Empoderar y Comisionar a pastores independientes a través de relaciones sanas, recursos valiosos y cobertura espiritual relacional para un mayor impacto en el Reino, honrando siempre la autonomía de cada pastor y cada iglesia local.",
 
@@ -704,7 +704,7 @@ back:"Volver al inicio"}};
 
 var K=["home","vision","leadership","membership","events","contact","faith","join"],L="en",H=document.documentElement;
 function t(k){return D[L][k]||k}
-function lk(k,c){return '<a href="#/'+k+'"'+(k===c?' class="on"':'')+'>'+t("n_"+k)+'</a>'}
+function lk(k,c){return '<a href="#/'+k+'"'+(k===c?' class="on"':'')+'>'+t(k==="membership"?"n_members":"n_"+k)+'</a>'}
 function shut(){document.getElementById("nav").classList.remove("open");document.getElementById("bg").setAttribute("aria-expanded","false")}
 function nav(){shut();var h=(KR()||"#/home").slice(2),c=/^(ev|evr|checkin|eval|fotos)\/|^events\/[^\/?#]/.test(h)?"events":h.indexOf("verify/")===0?"verify":h.indexOf("apply")===0?"join":(h.indexOf("staff")===0||h.indexOf("pago")===0)?"membership":h==="password"?"membership":K.indexOf(h)<0?"home":h,ab=(c==="leadership"||c==="faith");
 document.getElementById("nav").innerHTML=lk("home",c)+lk("vision",c)+'<div class="dd'+(ab?' cur':'')+'"><button type="button" class="ddt" aria-haspopup="true">'+t("n_about")+' <i></i></button><div class="ddm">'+lk("leadership",c)+lk("faith",c)+'</div></div>'+lk("events",c)+lk("contact",c)+lk("membership",c)+'<a class="join'+(c==="join"?" on":"")+'" href="#/join">'+t("n_join")+'</a>';
