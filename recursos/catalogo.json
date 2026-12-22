@@ -1,14 +1,68 @@
 {
   "version": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-22",
   "categories": [
-    { "id": "anuario", "icon": "book", "gold": true, "es": "Anuario y Planner", "en": "Yearbook & Planner", "sub_es": "Su año pastoral 2027", "sub_en": "Your 2027 pastoral year" },
-    { "id": "newsletter", "icon": "mail", "es": "Newsletters", "en": "Newsletters", "sub_es": "Uno cada mes, el día 1", "sub_en": "One every month, on the 1st", "by_month": true },
-    { "id": "plantillas", "icon": "award", "gold": true, "es": "Plantillas y certificados", "en": "Templates & certificates", "sub_es": "Bautismo, matrimonio, membresía…", "sub_en": "Baptism, marriage, membership…" },
-    { "id": "pulpito", "icon": "pulpit", "es": "Para el púlpito", "en": "For the pulpit", "sub_es": "Bosquejos y series por temporada", "sub_en": "Outlines and seasonal series" },
-    { "id": "ceremonias", "icon": "heart", "es": "Ceremonias", "en": "Ceremonies", "sub_es": "Guiones de boda, funeral y más", "sub_en": "Wedding, funeral and other scripts" },
-    { "id": "videos", "icon": "play", "es": "Videos y talleres", "en": "Videos & workshops", "sub_es": "Del Board de KAI", "sub_en": "From the KAI Board" },
-    { "id": "oficiales", "icon": "shield", "es": "Guías oficiales", "en": "Official guides", "sub_es": "Enlaces a fuentes oficiales", "sub_en": "Links to official sources", "note_es": "KAI comparte enlaces a fuentes oficiales y no ofrece asesoría legal ni contable.", "note_en": "KAI shares links to official sources and does not provide legal or accounting advice." }
+    {
+      "id": "anuario",
+      "icon": "book",
+      "gold": true,
+      "es": "Anuario y Planner",
+      "en": "Yearbook & Planner",
+      "sub_es": "Su año pastoral 2027",
+      "sub_en": "Your 2027 pastoral year"
+    },
+    {
+      "id": "newsletter",
+      "icon": "mail",
+      "es": "Newsletters",
+      "en": "Newsletters",
+      "sub_es": "Uno cada mes, el día 1",
+      "sub_en": "One every month, on the 1st",
+      "by_month": true
+    },
+    {
+      "id": "plantillas",
+      "icon": "award",
+      "gold": true,
+      "es": "Plantillas y certificados",
+      "en": "Templates & certificates",
+      "sub_es": "Bautismo, matrimonio, membresía…",
+      "sub_en": "Baptism, marriage, membership…"
+    },
+    {
+      "id": "pulpito",
+      "icon": "pulpit",
+      "es": "Para el púlpito",
+      "en": "For the pulpit",
+      "sub_es": "Bosquejos y series por temporada",
+      "sub_en": "Outlines and seasonal series"
+    },
+    {
+      "id": "ceremonias",
+      "icon": "heart",
+      "es": "Ceremonias",
+      "en": "Ceremonies",
+      "sub_es": "Guiones de boda, funeral y más",
+      "sub_en": "Wedding, funeral and other scripts"
+    },
+    {
+      "id": "videos",
+      "icon": "play",
+      "es": "Videos y talleres",
+      "en": "Videos & workshops",
+      "sub_es": "Del Board de KAI",
+      "sub_en": "From the KAI Board"
+    },
+    {
+      "id": "oficiales",
+      "icon": "shield",
+      "es": "Guías oficiales",
+      "en": "Official guides",
+      "sub_es": "Enlaces a fuentes oficiales",
+      "sub_en": "Links to official sources",
+      "note_es": "KAI comparte enlaces a fuentes oficiales y no ofrece asesoría legal ni contable.",
+      "note_en": "KAI shares links to official sources and does not provide legal or accounting advice."
+    }
   ],
   "items": [
     {
@@ -22,10 +76,367 @@
       "desc_en": "Your whole year on your tablet: calendar, weekly devotional, preaching, pastoral care and meetings. Write with a stylus in GoodNotes, Notability or Acrobat.",
       "meta_es": "PDF para tableta · 630 páginas",
       "meta_en": "Tablet PDF · 630 pages",
-      "cover": { "es": "/recursos/portadas/anuario-2027-es.jpg", "en": "/recursos/portadas/anuario-2027-en.jpg" },
+      "cover": {
+        "es": "/recursos/portadas/anuario-2027-es.jpg",
+        "en": "/recursos/portadas/anuario-2027-en.jpg"
+      },
       "files": [
-        { "lang": "es", "label_es": "Descargar en español", "label_en": "Download in Spanish", "url": "/anuario/Anuario-Pastoral-KAI-2027.pdf", "type": "pdf", "mb": 6.2 },
-        { "lang": "en", "label_es": "Descargar en inglés", "label_en": "Download in English", "url": "/anuario/KAI-Pastoral-Planner-2027.pdf", "type": "pdf", "mb": 6.2 }
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/anuario/Anuario-Pastoral-KAI-2027.pdf",
+          "type": "pdf",
+          "mb": 6.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/anuario/KAI-Pastoral-Planner-2027.pdf",
+          "type": "pdf",
+          "mb": 6.2
+        }
+      ]
+    },
+    {
+      "id": "newsletter-2027-01",
+      "cat": "newsletter",
+      "date": "2027-01-01",
+      "new_until": "2027-01-31",
+      "es": "Boletín Pastoral · Enero 2027: El Poder de la Visión",
+      "en": "Pastoral Newsletter · January 2027: The Power of Vision",
+      "desc_es": "Carta del presidente, tres artículos (para usted, su familia y su llamado), la serie de 4 predicaciones «El Poder de la Visión» y el próximo evento de KAI.",
+      "desc_en": "President's letter, three articles (for you, your family and your calling), the 4-sermon series «The Power of Vision» and KAI's next event.",
+      "meta_es": "PDF · 12 páginas · tamaño carta",
+      "meta_en": "PDF · 12 pages · letter size",
+      "cover": {
+        "es": "/recursos/portadas/newsletter-2027-01-es.jpg",
+        "en": "/recursos/portadas/newsletter-2027-01-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/newsletter/boletin-pastoral-enero-2027.pdf",
+          "type": "pdf",
+          "mb": 2.5
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/newsletter/pastoral-newsletter-january-2027.pdf",
+          "type": "pdf",
+          "mb": 2.5
+        }
+      ]
+    },
+    {
+      "id": "certificados-bautismo",
+      "cat": "plantillas",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Certificados de Bautismo",
+      "en": "Baptism Certificates",
+      "desc_es": "Cuatro diseños para imprimir (Salpicadura, Luz, Olas y Cristalina). Escriba el nombre, la fecha y las firmas en Word.",
+      "desc_en": "Four printable designs (Splash, Light, Waves and Crystal). Type the name, date and signatures in Word.",
+      "meta_es": "Word · 4 diseños · horizontal",
+      "meta_en": "Word · 4 designs · landscape",
+      "cover": {
+        "es": "/recursos/portadas/certificados-bautismo-es.jpg",
+        "en": "/recursos/portadas/certificados-bautismo-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/certificados/certificados-bautismo-es.zip",
+          "type": "zip",
+          "mb": 10.3
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/certificados/baptism-certificates-en.zip",
+          "type": "zip",
+          "mb": 10.2
+        }
+      ]
+    },
+    {
+      "id": "certificados-presentacion",
+      "cat": "plantillas",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Certificados de Presentación de Niños",
+      "en": "Child Dedication Certificates",
+      "desc_es": "Dos diseños para imprimir (Ovejita y Manitas). Escriba el nombre del niño, los padres, la fecha y las firmas en Word.",
+      "desc_en": "Two printable designs (Lamb and Little Hands). Type the child's name, parents, date and signatures in Word.",
+      "meta_es": "Word · 2 diseños · horizontal",
+      "meta_en": "Word · 2 designs · landscape",
+      "cover": {
+        "es": "/recursos/portadas/certificados-presentacion-es.jpg",
+        "en": "/recursos/portadas/certificados-presentacion-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/certificados/presentacion/certificados-presentacion-es.zip",
+          "type": "zip",
+          "mb": 3.0
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/certificados/presentacion/child-dedication-certificates-en.zip",
+          "type": "zip",
+          "mb": 3.0
+        }
+      ]
+    },
+    {
+      "id": "guion-boda-primer-matrimonio",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Boda · Primer matrimonio",
+      "en": "Wedding Script · First Marriage",
+      "desc_es": "Ceremonia completa para una pareja joven: bienvenida, mensaje, votos, anillos, oración y presentación. Versículos RVR1960.",
+      "desc_en": "A complete ceremony for a young couple: welcome, message, vows, rings, prayer and presentation. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/boda-primer-matrimonio-es.jpg",
+        "en": "/recursos/portadas/boda-primer-matrimonio-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-boda-primer-matrimonio.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-wedding-first-marriage.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-boda-segundas-nupcias",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Boda · Segundas nupcias",
+      "en": "Wedding Script · Remarriage",
+      "desc_es": "Para una pareja que se vuelve a casar, con un compromiso especial con los hijos de la nueva familia. Versículos RVR1960.",
+      "desc_en": "For a couple marrying again, with a special commitment to the children of the new family. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/boda-segundas-nupcias-es.jpg",
+        "en": "/recursos/portadas/boda-segundas-nupcias-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-boda-segundas-nupcias.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-wedding-remarriage.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-boda-tercera-edad",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Boda · Tercera edad",
+      "en": "Wedding Script · Later in Life",
+      "desc_es": "Para una pareja mayor: un mensaje sobre la fidelidad de Dios en cada etapa y una bendición para toda la familia. Versículos RVR1960.",
+      "desc_en": "For an older couple: a message on God's faithfulness in every season and a blessing for the whole family. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/boda-tercera-edad-es.jpg",
+        "en": "/recursos/portadas/boda-tercera-edad-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-boda-tercera-edad.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-wedding-later-in-life.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-funeral-creyente",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Funeral · Creyente",
+      "en": "Funeral Script · Believer",
+      "desc_es": "Servicio de despedida centrado en la esperanza de la resurrección y el consuelo de la familia. Versículos RVR1960.",
+      "desc_en": "A farewell service centered on the hope of the resurrection and comfort for the family. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/funeral-creyente-es.jpg",
+        "en": "/recursos/portadas/funeral-creyente-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-funeral-creyente.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-funeral-believer.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-funeral-no-creyente",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Funeral · Familia en duelo",
+      "en": "Funeral Script · Grieving Family",
+      "desc_es": "Para despedir a alguien que no profesaba la fe: honra su vida, consuela a la familia y presenta a Cristo con respeto. Versículos RVR1960.",
+      "desc_en": "For someone who did not profess faith: honors the life, comforts the family and presents Christ with respect. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/funeral-no-creyente-es.jpg",
+        "en": "/recursos/portadas/funeral-no-creyente-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-funeral-no-creyente.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-funeral-non-believer.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-santa-cena",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de la Santa Cena",
+      "en": "The Lord's Supper Script",
+      "desc_es": "Orden del servicio con palabras de institución, examen, oración por el pan y la copa, y lista de preparación. Versículos RVR1960.",
+      "desc_en": "Order of service with words of institution, self-examination, prayers for the bread and cup, and a preparation checklist. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/santa-cena-es.jpg",
+        "en": "/recursos/portadas/santa-cena-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-santa-cena.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-lords-supper.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guion-presentacion-ninos",
+      "cat": "ceremonias",
+      "date": "2026-12-22",
+      "new_until": "2027-01-31",
+      "es": "Guion de Presentación de Niños",
+      "en": "Child Dedication Script",
+      "desc_es": "Presentación del niño al Señor con compromiso de los padres, de la iglesia y oración de bendición. Versículos RVR1960.",
+      "desc_en": "Presenting a child to the Lord with commitments from the parents and the church and a prayer of blessing. Scripture from the KJV.",
+      "meta_es": "Word editable · listo para imprimir",
+      "meta_en": "Editable Word · ready to print",
+      "cover": {
+        "es": "/recursos/portadas/presentacion-ninos-es.jpg",
+        "en": "/recursos/portadas/presentacion-ninos-en.jpg"
+      },
+      "files": [
+        {
+          "lang": "es",
+          "label_es": "Descargar en español",
+          "label_en": "Download in Spanish",
+          "url": "/recursos/ceremonias/guion-presentacion-de-ninos.docx",
+          "type": "docx",
+          "mb": 0.2
+        },
+        {
+          "lang": "en",
+          "label_es": "Descargar en inglés",
+          "label_en": "Download in English",
+          "url": "/recursos/ceremonias/en/ceremony-child-dedication.docx",
+          "type": "docx",
+          "mb": 0.2
+        }
       ]
     }
   ]
