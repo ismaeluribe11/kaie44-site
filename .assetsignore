@@ -11,3 +11,7 @@ wrangler.jsonc
 src
 netlify
 netlify.toml
+recursos/ceremonias
+recursos/certificados
+recursos/maquetas
+recursos/README.md
