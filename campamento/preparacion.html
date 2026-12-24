@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Campamento de Jóvenes 2027 · Preparación · KAI</title>
+<meta property="og:title" content="Campamento de Jóvenes 2027 · Antes de la reunión">
+<meta property="og:description" content="Preguntas y documentos para preparar juntos el sistema del campamento.">
+<meta property="og:image" content="https://kaie44.org/images/hero-vision.jpg">
+<link rel="icon" href="/favicon.ico">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--nv:#0b1f4b;--nv2:#071536;--cy:#2b7cff;--co:#ff5a3c;--ye:#ffc93c;--tl:#14b8a6;--pu:#7c5cff;--or:#f59e0b;--ink:#141b2d;--mu:#5b6577;--bg:#f4f6fb;--ln:#e3e7f0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;color:var(--nv)}
+a{color:var(--cy)}
+.hero{background:var(--nv2) url(/images/hero-vision.jpg) 70% 45%/cover;position:relative;color:#fff}
+.hero:before{content:"";position:absolute;inset:0;background:#071536;opacity:.62}
+.hero .in{position:relative;max-width:860px;margin:0 auto;padding:22px 20px 34px}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.bar img{height:38px}
+.lang{background:none;border:1.5px solid var(--ye);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:6px 12px;border-radius:30px;cursor:pointer}
+.chip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-radius:30px;background:var(--co);color:#fff}
+.hero h1{color:#fff;font-size:clamp(30px,6vw,46px);line-height:1.05;margin:16px 0 10px}
+.hero h1 span{color:var(--ye)}
+.hero p{color:#e3e8f4;font-size:16px;max-width:620px}
+.meet{display:inline-flex;gap:8px;align-items:center;margin-top:16px;background:#fff;color:var(--nv);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.meet b{color:var(--co)}
+main{max-width:860px;margin:-18px auto 0;padding:0 14px 80px;position:relative}
+.card{background:#fff;border-radius:22px;padding:22px 20px;margin-bottom:14px;border:1px solid var(--ln)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--nv);margin-bottom:6px}
+input[type=text],input[type=email],textarea,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--ln);border-radius:12px;padding:11px 13px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cy)}
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:14px;padding:13px 20px;cursor:pointer;background:var(--nv);color:#fff}
+.btn.co{background:var(--co)}.btn.ln{background:#fff;color:var(--nv);border:1.5px solid var(--ln)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:13px;color:var(--mu);margin-top:6px}
+.err{color:#c0262d;font-size:13.5px;margin-top:8px;font-weight:600}
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 2px 8px;margin:0 -2px 6px}
+.prog .t{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--nv)}
+.prog .t span{color:var(--mu);font-weight:600}
+.prog .b{height:10px;border-radius:10px;background:#e3e7f0;margin-top:6px;overflow:hidden}
+.prog .b i{display:block;height:100%;width:0;background:var(--tl);border-radius:10px;transition:width .3s}
+.cat{border-radius:22px;background:#fff;border:1px solid var(--ln);margin-bottom:12px;overflow:hidden}
+.cat>button{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}
+.ic{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+.cat h2{font-size:18px}
+.cat .s{font-size:13px;color:var(--mu)}
+.cat .n{margin-left:auto;font-size:12px;font-weight:800;padding:5px 10px;border-radius:20px;background:var(--bg);color:var(--nv);white-space:nowrap}
+.cat .n.ok{background:#dff6f2;color:#0f766e}
+.cat .bd{display:none;padding:0 18px 18px}
+.cat.open .bd{display:block}
+.q{margin-top:16px}
+.q label{display:block;font-weight:700;font-size:15px;color:var(--nv);margin-bottom:6px}
+.q small{display:block;font-size:12.5px;color:var(--mu);margin:-2px 0 6px}
+.up{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.ub{border:2px dashed #cfd6e4;border-radius:16px;padding:14px;background:#fbfcfe}
+.ub b{display:block;font-size:14.5px;color:var(--nv)}
+.ub span{display:block;font-size:12.5px;color:var(--mu);margin:2px 0 10px}
+.ub label.pick{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px;color:#fff;background:var(--cy);padding:8px 13px;border-radius:12px;cursor:pointer}
+.ub input[type=file]{display:none}
+.ub ul{list-style:none;margin-top:10px}
+.ub li{font-size:12.5px;padding:6px 8px;border-radius:10px;background:#eef3ff;margin-top:5px;word-break:break-all;color:var(--nv)}
+.ub li.wait{background:#fff6dc}.ub li.bad{background:#fde8e6;color:#9b1c1c}
+.note{border-radius:16px;padding:12px 14px;background:#fff1ec;border:1.5px solid #ffc4b6;font-size:13.5px;color:#6b2b1d;margin-top:10px}
+.save{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--nv);color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:30px;z-index:9;display:none}
+.done{background:var(--tl);color:#fff;border:0}
+.done h2{color:#fff}
+.end{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.hide{display:none!important}
+@media(max-width:600px){.who{grid-template-columns:1fr}.cat>button{padding:14px}.cat .bd{padding:0 14px 16px}.card{padding:18px 16px}}
+</style>
+</head><body>
+<header class="hero"><div class="in">
+  <div class="bar"><img src="/images/logo-white.png" alt="Kingdom Alliance International"><button class="lang" id="lang">English</button></div>
+  <span class="chip" style="margin-top:22px" data-t="chip"></span>
+  <h1 data-th="h1"></h1>
+  <p data-t="lead"></p>
+  <div class="meet">📅 <span data-th="meet"></span></div>
+</div></header>
+<main>
+  <div class="card hide" id="badkey"><h2 data-t="badk"></h2><p class="hint" data-t="badk2"></p></div>
+
+  <section class="card" id="start">
+    <h2 style="font-size:20px" data-t="who"></h2>
+    <p class="hint" style="margin:4px 0 14px" data-t="who2"></p>
+    <div class="who">
+      <div><label class="f" for="nm" data-t="nm"></label><input id="nm" type="text" autocomplete="name"></div>
+      <div><label class="f" for="em" data-t="em"></label><input id="em" type="email" autocomplete="email" inputmode="email"></div>
+    </div>
+    <div style="margin-top:12px"><label class="f" for="rl" data-t="rl"></label>
+      <select id="rl"><option value="" data-t="rl0"></option><option value="lider" data-t="rl1"></option><option value="board" data-t="rl2"></option><option value="equipo" data-t="rl3"></option></select></div>
+    <div style="margin-top:16px"><button class="btn co" id="go" data-t="go"></button></div>
+    <p class="err hide" id="e1"></p>
+  </section>
+
+  <div id="form" class="hide">
+    <div class="prog"><div class="t"><span data-t="prog"></span><span id="pc"></span></div><div class="b"><i id="pb"></i></div></div>
+    <div id="cats"></div>
+    <section class="card done hide" id="sent"><h2 data-t="sent"></h2><p data-t="sent2" style="color:#fff"></p></section>
+    <section class="card end" id="endc">
+      <div><h2 style="font-size:19px" data-t="end"></h2><p class="hint" data-t="end2"></p></div>
+      <button class="btn co" id="send" data-t="send"></button>
+    </section>
+  </div>
+</main>
+<div class="save" id="sv"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+  var SB_URL="https://mejypcqqpejsxackkngb.supabase.co", SB_KEY="sb_publishable_l8led4zWMBxUVnCY06WJzQ_GPPMcBke";
+  var KEY=(new URLSearchParams(location.search).get("k")||"").trim();
+  var L=(localStorage.getItem("kai-lang")||((navigator.language||"es").slice(0,2)==="en"?"en":"es"));
+  try{var ql=new URLSearchParams(location.search).get("lang");if(ql==="en"||ql==="es")L=ql;}catch(e){}
+  function T(es,en){return L==="en"?en:es}
+  var sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}}):null;
+  var S={email:"",name:"",role:"",answers:{},files:[],submitted:null};
+
+  var TX={
+    chip:["Campamento de Jóvenes · Junio 2027","Youth Camp · June 2027"],
+    h1:["Ayúdenos a <span>conocer su campamento</span>","Help us <span>get to know your camp</span>"],
+    lead:["Antes de la reunión queremos aprender cómo lo hacen hoy. Contesten lo que puedan, cuando puedan: se guarda solo. Y suban sus formas y documentos; así el día de la reunión no empezamos de cero.","Before our meeting we want to learn how you run camp today. Answer what you can, when you can: it saves automatically. Upload your forms and documents, so we don't start from zero at the meeting."],
+    meet:["Reunión: <b>martes 5 de enero · 9:00 a.m.</b>","Meeting: <b>Tuesday, January 5 · 9:00 a.m.</b>"],
+    badk:["Este enlace no es válido","This link isn't valid"],badk2:["Pídale a Ismael el enlace completo.","Ask Ismael for the full link."],
+    who:["¿Quién está contestando?","Who's answering?"],who2:["Con su correo guardamos sus respuestas para que pueda seguir después, desde cualquier teléfono o computadora.","We save your answers under your email so you can come back later from any phone or computer."],
+    nm:["Su nombre","Your name"],em:["Su correo","Your email"],rl:["Su papel en el campamento","Your role at camp"],
+    rl0:["Escoja una opción","Choose one"],rl1:["Encargado de jóvenes / líder del campamento","Youth leader / camp lead"],rl2:["Board de KAI","KAI Board"],rl3:["Equipo del campamento","Camp team"],
+    go:["Empezar →","Start →"],prog:["Su avance","Your progress"],
+    end:["¿Terminó por ahora?","Done for now?"],end2:["Puede enviar aunque falten preguntas. Si regresa con el mismo enlace y correo, sigue donde se quedó.","You can send even if some questions are blank. Come back with the same link and email to pick up where you left off."],
+    send:["Enviar respuestas","Send answers"],sent:["¡Gracias! Recibimos sus respuestas 🙌","Thank you! We got your answers 🙌"],sent2:["Las vamos a revisar antes del martes 5 de enero. Puede seguir agregando cosas cuando quiera.","We'll review them before Tuesday, January 5. You can keep adding things anytime."]
+  };
+
+  var CATS=[
+    {id:"camp",ic:"⛺",c:"#2b7cff",t:["El campamento","The camp"],s:["Lo básico","The basics"],q:[
+      ["nombre",["Nombre o tema del campamento (si ya tiene)","Camp name or theme (if you have one)"]],
+      ["proposito",["¿Cuál es el propósito principal del campamento?","What is the main purpose of the camp?"]],
+      ["fechas",["Fechas tentativas y lugar. ¿Ya está reservado?","Tentative dates and place. Is it booked?"]],
+      ["edades",["¿De qué edades son los jóvenes?","What ages are the youth?"]],
+      ["cuantos",["¿Cuántos jóvenes esperan y de cuántas iglesias?","How many youth do you expect, and from how many churches?"]],
+      ["historia",["¿Cuántos campamentos han hecho? ¿Cuántos fueron al último?","How many camps have you run? How many came to the last one?"]]]},
+    {id:"equipo",ic:"👥",c:"#7c5cff",t:["Equipo y decisiones","Team and decisions"],s:["Quién hace qué","Who does what"],q:[
+      ["equipo",["¿Quiénes forman el equipo y qué hace cada uno?","Who is on the team and what does each person do?"],["Nombre · tarea (inscripción, dinero, transporte, salud, programa, consejeros…)","Name · role (registration, money, transportation, health, program, counselors…)"]],
+      ["decide",["¿Quién toma las decisiones finales y quién aprueba el presupuesto?","Who makes final decisions and who approves the budget?"]],
+      ["consejeros",["¿Cuántos adultos o consejeros van por cada grupo de jóvenes?","How many adults or counselors go per group of youth?"]],
+      ["voluntarios",["¿Cómo invitan y preparan a los consejeros y voluntarios?","How do you recruit and prepare counselors and volunteers?"]]]},
+    {id:"inscripcion",ic:"📝",c:"#14b8a6",t:["Inscripción","Registration"],s:["Cómo se apuntan","How youth sign up"],q:[
+      ["como",["¿Cómo se inscriben hoy los jóvenes?","How do youth register today?"],["Papel, Google Forms, WhatsApp, en la iglesia…","Paper, Google Forms, WhatsApp, at church…"]],
+      ["datos",["¿Qué datos piden en la inscripción?","What information do you ask for?"]],
+      ["recibe",["¿Quién recibe las inscripciones y dónde las guardan?","Who receives registrations and where are they kept?"]],
+      ["abre",["¿Cuándo abren y cuándo cierran la inscripción?","When does registration open and close?"]]]},
+    {id:"waivers",ic:"✍️",c:"#ff5a3c",t:["Waivers y permisos","Waivers and permissions"],s:["Lo que se firma","What gets signed"],q:[
+      ["firman",["¿Qué documentos firman los papás? ¿Y el pastor del joven?","What do parents sign? And the youth's pastor?"]],
+      ["lugar",["¿El lugar del campamento pide su propio waiver? ¿Aceptaría firma electrónica?","Does the camp venue require its own waiver? Would it accept e-signatures?"]],
+      ["juntan",["¿Cómo juntan hoy las firmas y quién revisa que estén completas?","How do you collect signatures today and who checks they're complete?"]]]},
+    {id:"dinero",ic:"💵",c:"#f59e0b",t:["Dinero","Money"],s:["Costos, pagos y becas","Costs, payments and scholarships"],q:[
+      ["costo",["¿Cuánto cuesta por joven y qué incluye?","How much per youth and what does it include?"]],
+      ["deposito",["¿Piden depósito? ¿Cuándo vence el pago final?","Is there a deposit? When is the final payment due?"]],
+      ["becas",["¿Tienen becas o descuentos (por hermanos, por iglesia, por pagar temprano)?","Do you offer scholarships or discounts (siblings, church, early bird)?"]],
+      ["pagan",["¿Cómo pagan hoy y quién lleva las cuentas?","How do people pay today and who keeps the books?"],["Efectivo, Zelle, tarjeta, cheque…","Cash, Zelle, card, check…"]],
+      ["cancela",["¿Qué pasa si alguien cancela?","What happens if someone cancels?"]]]},
+    {id:"salud",ic:"🩺",c:"#e11d48",t:["Salud y seguridad","Health and safety"],s:["Medicinas, reglas, voluntarios","Meds, rules, volunteers"],q:[
+      ["medica",["¿Qué información médica piden?","What medical information do you collect?"],["Alergias, medicinas, seguro médico, condiciones…","Allergies, medications, insurance, conditions…"]],
+      ["medicinas",["¿Quién guarda y da las medicinas en el campamento? ¿Va alguien con primeros auxilios o enfermería?","Who keeps and gives medications at camp? Is there someone with first aid or nursing?"]],
+      ["livescan",["¿Sus consejeros y voluntarios ya tienen Live Scan y la capacitación para reportar abuso (ley AB 506 de California)?","Do your counselors and volunteers have Live Scan and the abuse-reporting training (California AB 506)?"]],
+      ["reglas",["¿Qué reglas o código de conducta tienen? ¿Cómo manejan un incidente o una emergencia?","What rules or code of conduct do you have? How do you handle an incident or emergency?"]]]},
+    {id:"logistica",ic:"🚌",c:"#0ea5e9",t:["Transporte y logística","Transportation and logistics"],s:["Viaje, cuartos, comida","Travel, cabins, food"],q:[
+      ["transporte",["¿Cómo llegan los jóvenes al campamento? ¿Quién maneja?","How do youth get to camp? Who drives?"]],
+      ["cuartos",["¿Cómo arman los cuartos y los grupos?","How do you set up cabins and groups?"]],
+      ["comida",["¿Qué incluye la comida? ¿Cómo manejan dietas especiales y alergias?","What do meals include? How do you handle special diets and allergies?"]],
+      ["programa",["¿Cómo es un día típico del programa?","What does a typical program day look like?"]]]},
+    {id:"comunicacion",ic:"📣",c:"#7c5cff",t:["Comunicación","Communication"],s:["Con papás y pastores","With parents and pastors"],q:[
+      ["canal",["¿Cómo se comunican con los papás y los pastores? ¿Por dónde?","How do you communicate with parents and pastors? Which channels?"]],
+      ["avisos",["¿Qué avisos mandan y cuándo?","Which updates do you send, and when?"],["Promoción, carta antes del viaje, lista de qué traer, aviso de llegada…","Promotion, pre-trip letter, packing list, arrival notice…"]]]},
+    {id:"aprendido",ic:"💡",c:"#14b8a6",t:["Lo que funciona y lo que cuesta","What works and what's hard"],s:["Para mejorar juntos","So we can improve together"],q:[
+      ["funciono",["¿Qué funcionó muy bien en campamentos anteriores?","What worked really well in past camps?"]],
+      ["cuesta",["¿Qué les dio más trabajo o dolores de cabeza?","What took the most work or caused headaches?"]],
+      ["unacosa",["Si el sistema pudiera hacer una sola cosa por ustedes, ¿qué sería?","If the system could do just one thing for you, what would it be?"]]]},
+    {id:"docs",ic:"📎",c:"#0b1f4b",t:["Sus documentos","Your documents"],s:["Formas, PDFs, listas","Forms, PDFs, lists"],docs:[
+      ["inscripcion",["Forma de inscripción","Registration form"]],
+      ["waiver",["Waiver o permiso de los papás","Waiver or parent permission"]],
+      ["medica",["Ficha médica / permiso de medicinas","Medical form / medication permission"]],
+      ["reglas",["Reglas o código de conducta","Rules or code of conduct"]],
+      ["traer",["Lista de qué traer","Packing list"]],
+      ["presupuesto",["Presupuesto","Budget"]],
+      ["pendientes",["Lista de pendientes o timeline","Checklist or timeline"]],
+      ["programa",["Programa u horario","Program or schedule"]],
+      ["carta",["Carta o avisos a los papás","Letter or notices to parents"]],
+      ["otro",["Otro documento","Other document"]]]}
+  ];
+
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function paintText(){
+    document.documentElement.lang=L;
+    $("lang").textContent=L==="en"?"Español":"English";
+    document.querySelectorAll("[data-t]").forEach(function(e){var v=TX[e.dataset.t];if(v)e.textContent=T(v[0],v[1])});
+    document.querySelectorAll("[data-th]").forEach(function(e){var v=TX[e.dataset.th];if(v)e.innerHTML=T(v[0],v[1])});
+  }
+  function totalQ(){var n=0;CATS.forEach(function(c){if(c.q)n+=c.q.length});return n}
+  function answeredIn(c){return (c.q||[]).filter(function(q){return (S.answers[c.id+"."+q[0]]||"").trim()}).length}
+  function progress(){
+    var a=0;CATS.forEach(function(c){a+=answeredIn(c)});var tq=totalQ();var nf=S.files.length;
+    var pct=Math.round(100*(a+Math.min(nf,3))/(tq+3));
+    $("pb").style.width=pct+"%";$("pc").textContent=a+"/"+tq+T(" preguntas · "," questions · ")+nf+T(" documentos"," documents");
+    CATS.forEach(function(c){var el=document.querySelector('[data-cn="'+c.id+'"]');if(!el)return;
+      if(c.docs){var k=S.files.length;el.textContent=k?k+T(" subidos"," uploaded"):T("Subir","Upload");el.className="n"+(k?" ok":"");}
+      else{var x=answeredIn(c);el.textContent=x+"/"+c.q.length;el.className="n"+(x===c.q.length?" ok":"");}});
+  }
+  function renderCats(){
+    var open={};document.querySelectorAll(".cat.open").forEach(function(e){open[e.dataset.id]=1});
+    var h=CATS.map(function(c,i){
+      var body;
+      if(c.docs){
+        body='<div class="note">'+T("Suba las formas <b>en blanco o de ejemplo</b>. Por favor no suba formas llenas con datos de los jóvenes. Cualquier archivo: PDF, Word, Excel o foto (hasta 25 MB).","Please upload <b>blank or sample</b> forms. Don't upload filled-in forms with youth's personal information. Any file: PDF, Word, Excel or photo (up to 25 MB).")+'</div><div class="up">'+
+          c.docs.map(function(d){var mine=S.files.filter(function(f){return f.cat===d[0]});
+            return '<div class="ub"><b>'+esc(T(d[1][0],d[1][1]))+'</b><span>'+T("Opcional","Optional")+'</span><label class="pick">⬆ '+T("Subir archivo","Upload file")+'<input type="file" multiple data-up="'+d[0]+'"></label><ul id="ul-'+d[0]+'">'+mine.map(function(f){return '<li>✓ '+esc(f.name)+'</li>'}).join("")+'</ul></div>'}).join("")+
+          '</div><div class="q"><label for="a-docs-links">'+T("¿Tienen enlaces (Google Drive, formularios en línea)? Péguelos aquí","Any links (Google Drive, online forms)? Paste them here")+'</label><textarea id="a-docs-links" data-a="docs.links">'+esc(S.answers["docs.links"]||"")+'</textarea></div>';
+      } else {
+        body=c.q.map(function(q){var k=c.id+"."+q[0];return '<div class="q"><label for="a-'+k+'">'+esc(T(q[1][0],q[1][1]))+'</label>'+(q[2]?'<small>'+esc(T(q[2][0],q[2][1]))+'</small>':'')+'<textarea id="a-'+k+'" data-a="'+k+'">'+esc(S.answers[k]||"")+'</textarea></div>'}).join("");
+      }
+      return '<section class="cat'+(open[c.id]||(!Object.keys(open).length&&i===0)?" open":"")+'" data-id="'+c.id+'"><button type="button" aria-expanded="false"><span class="ic" style="background:'+c.c+'">'+c.ic+'</span><span><h2>'+esc(T(c.t[0],c.t[1]))+'</h2><span class="s">'+esc(T(c.s[0],c.s[1]))+'</span></span><span class="n" data-cn="'+c.id+'"></span></button><div class="bd">'+body+'</div></section>';
+    }).join("");
+    $("cats").innerHTML=h;progress();
+  }
+  var tmr=null;
+  function flash(t){var e=$("sv");e.textContent=t;e.style.display="block";clearTimeout(flash.t);flash.t=setTimeout(function(){e.style.display="none"},1800)}
+  function local(){try{localStorage.setItem("kai-camp-prep:"+S.email,JSON.stringify({answers:S.answers,files:S.files}))}catch(e){}}
+  function save(submit){
+    local();
+    if(!sb)return Promise.reject(0);
+    return sb.rpc("camp_prep_save",{p_key:KEY,p_email:S.email,p_name:S.name,p_role:S.role,p_answers:S.answers,p_files:S.files,p_submit:!!submit}).then(function(r){
+      if(r.error)throw r.error; flash(T("Guardado ✓","Saved ✓"));
+    }).catch(function(){flash(T("Sin conexión: se guardó en este teléfono","Offline: saved on this device"))});
+  }
+  function later(){clearTimeout(tmr);tmr=setTimeout(function(){save(false)},1200)}
+
+  $("lang").onclick=function(){L=L==="en"?"es":"en";try{localStorage.setItem("kai-lang",L)}catch(e){}paintText();if(S.email)renderCats();
+    var o=$("rl").options;for(var i=0;i<o.length;i++){var v=TX[o[i].dataset.t];if(v)o[i].textContent=T(v[0],v[1])}};
+  paintText();
+  if(!/^[a-z0-9]{8,40}$/.test(KEY)){$("badkey").classList.remove("hide");$("start").classList.add("hide");return}
+  try{var last=JSON.parse(localStorage.getItem("kai-camp-prep-me")||"null");if(last){$("nm").value=last.name||"";$("em").value=last.email||"";$("rl").value=last.role||""}}catch(e){}
+
+  $("go").onclick=function(){
+    var nm=$("nm").value.trim(),em=$("em").value.trim().toLowerCase(),rl=$("rl").value,e1=$("e1");
+    e1.classList.add("hide");
+    if(!nm||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){e1.textContent=T("Escriba su nombre y un correo válido.","Please enter your name and a valid email.");e1.classList.remove("hide");return}
+    S.name=nm;S.email=em;S.role=rl;
+    try{localStorage.setItem("kai-camp-prep-me",JSON.stringify({name:nm,email:em,role:rl}))}catch(e){}
+    $("go").disabled=true;
+    var loc=null;try{loc=JSON.parse(localStorage.getItem("kai-camp-prep:"+em)||"null")}catch(e){}
+    var p=sb?sb.rpc("camp_prep_load",{p_key:KEY,p_email:em}):Promise.resolve({data:null});
+    p.then(function(r){
+      if(r.error){ if(/bad key/.test(r.error.message||"")){$("badkey").classList.remove("hide");$("start").classList.add("hide");return} throw r.error }
+      var d=r.data;
+      if(d){S.answers=d.answers||{};S.files=d.files||[];S.submitted=d.submitted_at}
+      else if(loc){S.answers=loc.answers||{};S.files=loc.files||[]}
+      show();
+    }).catch(function(){ if(loc){S.answers=loc.answers||{};S.files=loc.files||[]} show() });
+  };
+  function show(){
+    $("start").classList.add("hide");$("form").classList.remove("hide");
+    if(S.submitted)$("sent").classList.remove("hide");
+    renderCats();save(false);
+  }
+  $("cats").addEventListener("click",function(e){
+    var b=e.target.closest(".cat>button");if(!b)return;var s=b.parentNode;s.classList.toggle("open");b.setAttribute("aria-expanded",s.classList.contains("open"));
+  });
+  $("cats").addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.a;if(!k)return;S.answers[k]=e.target.value;progress();later()});
+  $("cats").addEventListener("change",function(e){
+    var cat=e.target.dataset&&e.target.dataset.up;if(!cat)return;
+    var files=[].slice.call(e.target.files||[]);e.target.value="";
+    var ul=$("ul-"+cat);
+    files.forEach(function(f){
+      var li=document.createElement("li");li.className="wait";li.textContent="⏳ "+f.name;ul.appendChild(li);
+      if(f.size>26214400){li.className="bad";li.textContent="✕ "+f.name+T(" · pesa más de 25 MB"," · larger than 25 MB");return}
+      var safe=f.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]+/g,"-").slice(-80);
+      var who=S.email.replace(/[^a-z0-9]+/g,"-");
+      var path=KEY+"/"+who+"/"+cat+"/"+Date.now()+"-"+safe;
+      sb.storage.from("campamento").upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false}).then(function(r){
+        if(r.error)throw r.error;
+        S.files.push({cat:cat,name:f.name,path:path,size:f.size,at:new Date().toISOString()});
+        li.className="";li.textContent="✓ "+f.name;progress();save(false);
+      }).catch(function(){li.className="bad";li.textContent="✕ "+f.name+T(" · no se pudo subir, intente de nuevo"," · upload failed, please try again")});
+    });
+  });
+  $("send").onclick=function(){
+    var b=$("send");b.disabled=true;clearTimeout(tmr);
+    save(true).then(function(){
+      $("sent").classList.remove("hide");$("sent").scrollIntoView({behavior:"smooth",block:"center"});b.disabled=false;
+      // Aviso al equipo de KAI (correo interno)
+      var sum=CATS.filter(function(c){return c.q}).map(function(c){return "== "+c.t[0]+" ==\n"+c.q.map(function(q){var v=(S.answers[c.id+"."+q[0]]||"").trim();return v?("• "+q[1][0]+"\n  "+v):""}).filter(Boolean).join("\n")}).join("\n\n");
+      var fd=new URLSearchParams();fd.set("form-name","camp-prep");fd.set("_t",String(window.KAI_T0||Date.now()-60000));
+      fd.set("name",S.name);fd.set("email",S.email);fd.set("role",S.role);fd.set("progress",$("pc").textContent);
+      fd.set("files",S.files.map(function(f){return f.cat+": "+f.name}).join("\n"));fd.set("summary",sum.slice(0,4800));
+      fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:fd.toString()}).catch(function(){});
+    });
+  };
+  window.KAI_T0=Date.now();
+})();
+</script>
+</body></html>
