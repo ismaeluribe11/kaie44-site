@@ -22,7 +22,7 @@ function headers(p, res) {
   h.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
   if (p === "/sw.js") { h.set("Cache-Control", "no-cache"); h.set("Service-Worker-Allowed", "/"); }
   if (p === "/manifest.webmanifest") { h.set("Content-Type", "application/manifest+json"); h.set("Cache-Control", "no-cache"); }
-  if (p.startsWith("/trivia")) h.set("X-Robots-Tag", "noindex, nofollow");
+  if (p.startsWith("/trivia") || p.startsWith("/campamento")) h.set("X-Robots-Tag", "noindex, nofollow");
   const pdf = { "/anuario/Anuario-Pastoral-KAI-2027.pdf": 1, "/anuario/KAI-Pastoral-Planner-2027.pdf": 1 };
   if (pdf[p]) {
     h.set("Content-Type", "application/pdf");

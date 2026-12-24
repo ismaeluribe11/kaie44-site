@@ -1,5 +1,5 @@
 // Formularios del sitio (antes los recibía Netlify Forms).
-// El sitio manda POST "/" con form-name = contact | member-update | application.
+// El sitio manda POST "/" con form-name = contact | member-update | application | camp-prep.
 // Aquí se revisan y se avisa por correo al equipo con Resend (correo interno: en inglés).
 // Secreto RESEND_API_KEY: lo pega Ismael en Cloudflare (nunca en GitHub).
 // FORM_TO (en wrangler.jsonc): a quién le llegan los avisos.
@@ -14,6 +14,11 @@ const FORMS = {
     subject: (f) => `Member info update · ${f.full_name || f.email || ""} ${f.credential_no ? "(" + f.credential_no + ")" : ""}`.trim(),
     title: "A member asked to update their information",
     fields: [["full_name", "Name"], ["credential_no", "Credential"], ["email", "Email"], ["changes", "Changes"], ["comments", "Comments"], ["phone", "Phone"], ["spouse_name", "Spouse"], ["church", "Church"], ["church_address", "Church address"], ["city", "City"], ["state", "State"], ["service_times", "Service times"], ["website", "Website"], ["language", "Language"]],
+  },
+  "camp-prep": {
+    subject: (f) => `Youth camp 2027 · pre-meeting answers · ${f.name || f.email || ""}`.trim(),
+    title: "Answers from the youth camp pre-meeting page (kaie44.org/campamento/preparacion)",
+    fields: [["name", "Name"], ["email", "Email"], ["role", "Role"], ["progress", "Progress"], ["files", "Files uploaded"], ["summary", "Answers (in Spanish, as typed)"]],
   },
   application: {
     subject: (f) => `New membership application ${f.app_no || ""} · ${f.name || ""}`.trim(),
@@ -38,7 +43,7 @@ function spamScore(data) {
   const age = Date.now() - t;
   if (!t) { score += 2; why.push('no se envió desde la página'); }
   else if (age < 3000) { score += 2; why.push('se llenó en menos de 3 segundos'); }
-  const skip = ['form-name', 'bot-field', '_t', 'email', 'language', 'idioma', 'website', 'credential_no'];
+  const skip = ['form-name', 'bot-field', '_t', 'email', 'language', 'idioma', 'website', 'credential_no', 'summary', 'files'];
   const text = Object.entries(data).filter(([k]) => !skip.includes(k)).map(([k, v]) => {
     let s = String(v);
     if (k === 'changes') s = s.split('\n').filter((l) => !/^\s*(website|sitio web)\s*:/i.test(l)).join('\n');
