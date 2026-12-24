@@ -18,6 +18,7 @@ const FORMS = {
   "camp-prep": {
     subject: (f) => `Youth camp 2027 · pre-meeting answers · ${f.name || f.email || ""}`.trim(),
     title: "Answers from the youth camp pre-meeting page (kaie44.org/campamento/preparacion)",
+    to: ["ismael@kaie44.org"], // pedido de Ismael (23 dic 2026): estos avisos le llegan a él, no a info@
     fields: [["name", "Name"], ["email", "Email"], ["role", "Role"], ["progress", "Progress"], ["files", "Files uploaded"], ["summary", "Answers (in Spanish, as typed)"]],
   },
   application: {
@@ -92,7 +93,7 @@ ${warn}<h2 style="margin:0 0 12px;font-size:18px">${esc(def.title)}</h2>
   const reply = (f.email || "").split(/[,\s]+/).find((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 
   if (!env.RESEND_API_KEY) return bad(500, "Email not configured");
-  const to = String(env.FORM_TO || "info@kaie44.org").split(",").map((x) => x.trim()).filter(Boolean);
+  const to = def.to || String(env.FORM_TO || "info@kaie44.org").split(",").map((x) => x.trim()).filter(Boolean);
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
