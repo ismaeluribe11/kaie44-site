@@ -98,6 +98,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cy)}
 
   <div id="form" class="hide">
     <div class="prog"><div class="t"><span data-t="prog"></span><span id="pc"></span></div><div class="b"><i id="pb"></i></div></div>
+    <div class="card hide" id="back" style="background:#eef3ff;border-color:#cfdcff"></div>
     <div id="cats"></div>
     <section class="card done hide" id="sent"><h2 data-t="sent"></h2><p data-t="sent2" style="color:#fff"></p></section>
     <section class="card end" id="endc">
@@ -256,7 +257,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cy)}
     p.then(function(r){
       if(r.error){ if(/bad key/.test(r.error.message||"")){$("badkey").classList.remove("hide");$("start").classList.add("hide");return} throw r.error }
       var d=r.data;
-      if(d){S.answers=d.answers||{};S.files=d.files||[];S.submitted=d.submitted_at}
+      if(d){S.answers=d.answers||{};S.files=d.files||[];S.submitted=d.submitted_at;S.back=d.updated_at}
       else if(loc){S.answers=loc.answers||{};S.files=loc.files||[]}
       show();
     }).catch(function(){ if(loc){S.answers=loc.answers||{};S.files=loc.files||[]} show() });
@@ -264,7 +265,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cy)}
   function show(){
     $("start").classList.add("hide");$("form").classList.remove("hide");
     if(S.submitted)$("sent").classList.remove("hide");
-    renderCats();save(false);
+    if(S.back){var b=$("back"),dt=new Date(S.back);
+      b.innerHTML="<b style='color:#0b1f4b;font-size:16px'>👋 "+esc(T("Bienvenido de nuevo, ","Welcome back, ")+S.name.split(" ")[0])+"</b><p class='hint' style='margin-top:4px'>"+esc(T("Todo lo que ya contestó y subió está guardado. Última vez: ","Everything you answered and uploaded is saved. Last time: ")+dt.toLocaleString(T("es-MX","en-US"),{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+"</p>";
+      b.classList.remove("hide");}
+    renderCats();
+    if(S.back){var first=CATS.filter(function(c){return c.q&&answeredIn(c)<c.q.length})[0];
+      document.querySelectorAll(".cat").forEach(function(e){e.classList.toggle("open",!!first&&e.dataset.id===first.id)});}
+    save(false);
   }
   $("cats").addEventListener("click",function(e){
     var b=e.target.closest(".cat>button");if(!b)return;var s=b.parentNode;s.classList.toggle("open");b.setAttribute("aria-expanded",s.classList.contains("open"));
