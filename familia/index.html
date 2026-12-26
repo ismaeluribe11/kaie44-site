@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>La Familia Dice</title>
-<meta name="claude:search" content="A two-team family survey game for a TV, in the style of a classic TV game show: a glowing board hides the top answers to questions like 'something that always gets lost at home'. It follows the show's rules: face-off, play or pass, three strikes, the steal, double and triple rounds, first to 300, and a Fast Money bonus round with a timer. Questions are bilingual, English with Spanish underneath, grouped by topic (family, daily life, food, Christmas, church), never repeated between games, and more can be created with Claude. Also known as a Family Feud style party game.">
+<meta name="claude:search" content="A two-team family survey game for a TV, in the style of a classic TV game show: a glowing board hides the top answers to questions like 'something that always gets lost at home'. It follows the show's rules: face-off, play or pass, three strikes, the steal, double and triple rounds, first to 300, and a Fast Money bonus round with a timer. The screen can be in English, Spanish or bilingual (English large with Spanish underneath in gold), grouped by topic (family, daily life, food, Christmas, church), never repeated between games, and more can be created with Claude. Also known as a Family Feud style party game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pot .s{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,6.5vw,88px);line-height:1}
 .q{text-align:center}
 .q .es{font-family:'Archivo Black',sans-serif;font-size:clamp(22px,3.4vw,48px);line-height:1.1}
-.q .en{font-size:clamp(16px,2.2vw,30px);color:#cfe0ff;font-weight:800;margin-top:4px}
+.q .en{font-size:clamp(20px,2.9vw,40px);color:#ffd66b;font-weight:900;margin-top:4px;line-height:1.15}
 .q .hp{font-size:clamp(13px,1.5vw,20px);font-weight:800;color:#fff;opacity:.85;margin-bottom:2px}
 .q .r{font-size:clamp(13px,1.4vw,18px);color:var(--gold);font-weight:900;margin-bottom:4px}
 .board{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(clamp(58px,10vh,140px),1fr);gap:clamp(10px,1.4vw,20px);background:#000c;border:clamp(6px,.8vw,10px) solid var(--gold);border-radius:28px;padding:clamp(8px,1.2vw,18px);box-shadow:0 0 50px #ffc83d55,inset 0 0 30px #000}
@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .b{transform:rotateX(180deg);background:linear-gradient(#2d62ff,#0f34a8 55%,#0a2580);color:#fff;text-shadow:0 2px 0 #00104a;padding:0 0 0 clamp(10px,1.4vw,20px);overflow:hidden;border:2px solid var(--gold)}
 .b .t{flex:1;line-height:1.05}
 .b .t b{display:block;font-family:'Archivo Black',sans-serif;font-weight:400;font-size:clamp(16px,max(2.2vw,2.4vh),40px);text-transform:uppercase}
-.b .t i{display:block;font-style:normal;font-weight:800;font-size:clamp(13px,max(1.3vw,1.5vh),24px);color:#cfe0ff;text-shadow:none}
+.b .t i{display:block;font-style:normal;font-weight:900;font-size:clamp(15px,max(1.7vw,1.9vh),30px);color:#ffd66b;text-shadow:0 1px 0 #00104a;line-height:1.1}
 .b .p{align-self:stretch;width:clamp(56px,7vw,110px);display:grid;place-items:center;font-size:clamp(22px,max(3vw,3.2vh),52px)!important;background:linear-gradient(#0a1f6e,#061548);border-left:3px solid var(--gold);color:#fff;font-family:'Archivo Black',sans-serif;font-size:clamp(22px,3.4vw,46px)}
 .tile.empty{visibility:hidden}
 .tile.late .b{background:linear-gradient(#5a6788,#3a4566);border-color:#9aa6c6}
@@ -91,7 +91,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
  #app{gap:8px;padding-top:8px;padding-bottom:8px}
  .team{padding:4px 12px}.team .s{font-size:clamp(28px,4vw,48px)}.team .tag{min-height:0}
  .pot .s{font-size:clamp(30px,4.6vw,56px)}
- .q .es{font-size:clamp(20px,2.8vw,36px)}.q .en{font-size:clamp(15px,1.8vw,22px);margin-top:0}.q .hp,.q .r{font-size:13px;margin:0}
+ .q .es{font-size:clamp(20px,2.8vw,36px)}.q .en{font-size:clamp(18px,2.4vw,30px);margin-top:0}.q .hp,.q .r{font-size:13px;margin:0}
  .cue{font-size:15px;padding:3px 16px}
 }
 @media (max-width:700px){
@@ -108,6 +108,8 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
 }
 .cue{text-align:center;font-weight:900;font-size:clamp(16px,2vw,26px);background:#000a;border:2px solid #3b6cff;border-radius:999px;padding:6px 22px;align-self:center;max-width:100%}
 .cue b{color:var(--gold)}
+.cue .c2{display:block;color:#ffd66b;font-size:.85em}
+.cue .c2 b{color:#fff}
 .team.ctl{border-color:var(--gold);box-shadow:0 0 0 3px #ffc83d66}
 .team .tag{font-size:clamp(11px,1.2vw,15px);font-weight:900;color:var(--gold);min-height:1.2em}
 .board.sd{grid-template-columns:minmax(0,1fr)}
@@ -125,7 +127,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
 .fr .t{flex:1;padding:0 16px;font-family:'Archivo Black',sans-serif;font-size:clamp(16px,2.4vw,34px);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .p{align-self:stretch;width:clamp(56px,7vw,100px);display:grid;place-items:center;background:#061548;border-left:3px solid var(--gold);font-family:'Archivo Black',sans-serif;font-size:clamp(20px,3vw,42px)}
 .fr.hid .t,.fr.hid .p{color:transparent}
-.fmq{text-align:center}.fmq .es{font-family:'Archivo Black',sans-serif;font-size:clamp(20px,3vw,40px)}.fmq .en{color:#cfe0ff;font-weight:800;font-size:clamp(15px,2vw,26px)}
+.fmq{text-align:center}.fmq .es{font-family:'Archivo Black',sans-serif;font-size:clamp(20px,3vw,40px)}.fmq .en{color:#ffd66b;font-weight:900;font-size:clamp(18px,2.4vw,32px)}
 
 </style>
 <div id="app">
@@ -134,7 +136,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
     <div class="pot"><div class="l" id="potL">Points · Puntos</div><div class="s" id="pot">0</div></div>
     <div class="team" id="tB"><div class="tag" id="gB"></div><div class="n" id="nB"></div><div class="s" id="sB">0</div></div>
   </div>
-  <div class="q"><div class="r" id="rnd"></div><div class="hp">We asked 100 people · Le preguntamos a 100 personas</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
+  <div class="q"><div class="r" id="rnd"></div><div class="hp" id="hp">We asked 100 people · Le preguntamos a 100 personas</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
   <div class="cuerow"><div class="cue" id="cue"></div><div class="sbox" id="sbox" hidden><span class="sl">Strikes</span><span class="sx">✕</span><span class="sx">✕</span><span class="sx">✕</span></div></div>
   <div class="board" id="board"></div>
   <form class="say" id="say"><input id="ans" placeholder="Type their answer and press Enter · Escribe lo que dijeron" autocomplete="off"><span id="msg"></span></form>
@@ -161,7 +163,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
 
 <div id="fm">
   <div class="fmtop">
-    <div><h2>Dinero rápido</h2><div style="font-weight:900;color:#cfe0ff">Fast Money · meta 200 puntos</div></div>
+    <div><h2 id="fmH">Fast Money</h2><div style="font-weight:900;color:#cfe0ff" id="fmH2">Dinero rápido · goal 200</div></div>
     <div class="clock" id="clock">20</div>
     <div class="fmtot"><div class="l">Total</div><div class="s" id="fmTot">0</div></div>
   </div>
@@ -188,6 +190,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
       <label for="inA">Nombre del equipo 1 · Team 1 name<input id="inA" value="Los Gutiérrez" maxlength="22"></label>
       <label for="inB">Nombre del equipo 2 · Team 2 name<input id="inB" value="Los López" maxlength="22"></label>
       <label for="inT">Gana quien llegue a · Play to<select id="inT"><option value="200">200 puntos (juego corto)</option><option value="300" selected>300 puntos (como en la tele)</option><option value="400">400 puntos</option></select></label>
+      <label for="inL">Idioma en la tele · Screen language<select id="inL"><option value="bi" selected>Bilingüe (inglés grande, español abajo)</option><option value="en">Solo inglés · English only</option><option value="es">Solo español</option></select></label>
       <label for="inC">Tiempo para contestar · Answer time<select id="inC"><option value="0">Sin reloj</option><option value="5">5 segundos (como en la tele)</option><option value="7" selected>7 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option></select></label>
       <label for="inF">Al final · At the end<select id="inF"><option value="1" selected>Dinero rápido para el ganador</option><option value="0">Sin Dinero rápido</option></select></label>
     </div>
@@ -329,13 +332,20 @@ function startAT() {
 }
 const bigX = n => { const bx = $('bigx'); bx.innerHTML = '<span>✕</span>'.repeat(n); bx.classList.remove('show'); void bx.offsetWidth; bx.classList.add('show'); };
 
+const LANG = () => (S && S.lang) || 'bi';
+const T = (en, es) => LANG() === 'en' ? en : LANG() === 'es' ? es : en + ' · ' + es;
+const P = a => LANG() === 'es' ? a[0] : a[1];            // respuesta principal
+const Pq = q => LANG() === 'es' ? q.es : q.en;          // pregunta principal
+const Sq = q => LANG() === 'bi' ? q.es : '';           // pregunta debajo (solo bilingüe)
+const TC = (en, es) => LANG() === 'bi' ? en + '<span class="c2">' + es + '</span>' : T(en, es);
 const CUE = () => {
   const c = S.control, m = mult(S.round);
-  if (S.phase === 'faceoff') return sudden(S.round) ? `<b>Sudden death, triple points:</b> the #1 answer wins the round · Muerte súbita` : `<b>Face-off:</b> one player from each family · Gana la respuesta más alta`;
-  if (S.phase === 'decide') return `<b>${esc(nm(S.fo))}</b> won the face-off. Play or pass? · ¿Juegan o pasan?`;
-  if (S.phase === 'play') return `<b>${esc(nm(c))}</b> is playing · 3 strikes and they lose control`;
-  if (S.phase === 'steal') return `<b>${esc(nm(other(c)))}</b> can steal: ONE answer · pueden robar con una respuesta`;
-  if (S.phase === 'done') return S.winner ? `<b>${esc(nm(S.winner))}</b> wins ${S.won} points${m > 1 ? ' (x' + m + ')' : ''} · ${S.why}` : '';
+  const N = t => `<b>${esc(nm(t))}</b>`;
+  if (S.phase === 'faceoff') return sudden(S.round) ? TC('<b>Sudden death, triple points:</b> the #1 answer wins', '<b>Muerte súbita, triples:</b> gana la respuesta n.º 1') : TC('<b>Face-off:</b> one player from each family', '<b>Face-off:</b> un jugador de cada familia');
+  if (S.phase === 'decide') return TC(`${N(S.fo)} won the face-off. Play or pass?`, `${N(S.fo)} ganó el face-off. ¿Juegan o pasan?`);
+  if (S.phase === 'play') return TC(`${N(c)} is playing · 3 strikes and they lose control`, `Juega ${N(c)} · con 3 strikes pierden el control`);
+  if (S.phase === 'steal') return TC(`${N(other(c))} can steal with ONE answer`, `${N(other(c))} puede robar con UNA respuesta`);
+  if (S.phase === 'done') { const w = Array.isArray(S.why) ? S.why : [S.why || '', S.why || '']; return S.winner ? TC(`${N(S.winner)} wins ${S.won} points${m > 1 ? ' (x' + m + ')' : ''} · ${w[0]}`, `${N(S.winner)} gana ${S.won} puntos${m > 1 ? ' (x' + m + ')' : ''} · ${w[1]}`) : ''; }
   return '';
 };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -345,18 +355,20 @@ function render() {
   const q = Q(), m = mult(S.round), sd = sudden(S.round), ph = S.phase;
   $('nA').textContent = S.names[0]; $('nB').textContent = S.names[1];
   $('sA').textContent = S.score[0]; $('sB').textContent = S.score[1];
-  $('gA').textContent = S.control === 1 && ph !== 'done' ? 'In control' : '';
-  $('gB').textContent = S.control === 2 && ph !== 'done' ? 'In control' : '';
+  $('gA').textContent = S.control === 1 && ph !== 'done' ? T('In control', 'Tiene el control') : '';
+  $('gB').textContent = S.control === 2 && ph !== 'done' ? T('In control', 'Tiene el control') : '';
   $('tA').classList.toggle('ctl', S.control === 1 && ph !== 'done'); $('tB').classList.toggle('ctl', S.control === 2 && ph !== 'done');
   $('tA').classList.toggle('win', ph === 'done' && S.winner === 1); $('tB').classList.toggle('win', ph === 'done' && S.winner === 2);
   $('pot').textContent = ph === 'done' ? 0 : S.pot * m;
-  $('potL').textContent = m > 1 ? `Points · x${m}` : 'Points · Puntos';
-  $('rnd').textContent = `Round ${S.round} · play to ${S.target}` + (m === 2 ? ' · Double points! · ¡Puntos dobles!' : m === 3 ? ' · Sudden death, triple points! · ¡Triples!' : '');
-  $('qes').textContent = q.en + '…'; $('qen').textContent = q.es + '…';
+  $('potL').textContent = T('Points', 'Puntos') + (m > 1 ? ` · x${m}` : '');
+  $('rnd').textContent = T(`Round ${S.round} · play to ${S.target}`, `Ronda ${S.round} · meta ${S.target}`) + (m === 2 ? ' · ' + T('Double points!', '¡Puntos dobles!') : m === 3 ? ' · ' + T('Triple points!', '¡Puntos triples!') : '');
+  $('hp').textContent = T('We asked 100 people', 'Le preguntamos a 100 personas');
+  document.body.dataset.lang = LANG();
+  $('qes').textContent = Pq(q) + '…'; $('qen').textContent = Sq(q) ? Sq(q) + '…' : '';
   $('cue').innerHTML = CUE();
   const list = sd ? q.a.slice(0, 1) : q.a, n = sd ? 1 : list.length <= 6 ? 6 : 8;
   $('board').classList.toggle('sd', sd);
-  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][1])}</b><i>${esc(list[i][0])}${(S.late || []).includes(i) ? ' · no one said it' : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
+  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(P(list[i]))}</b><i>${LANG() === 'bi' ? esc(list[i][0]) : ''}${(S.late || []).includes(i) ? (LANG() === 'bi' ? ' · ' : '') + T('no one said it', 'nadie la dijo').split(' · ')[0] : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
   $('board').style.gridTemplateRows = '';
   [...$('sbox').querySelectorAll('.sx')].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
   const show = (id, on) => { $(id).hidden = !on; };
@@ -386,15 +398,15 @@ function reveal(i, quiet) {
   stopAT(); push(); S.shown.push(i);
   if (S.phase === 'done') { (S.late = S.late || []).push(i); if (!quiet) SFX.ding(); return render(); }   // destapar al final, sin puntos
   S.pot += q.a[i][2]; if (!quiet) SFX.ding();
-  if (S.phase === 'steal') award(other(S.control), 'they stole it! · ¡se la robaron!');
-  else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, 'they cleared the board · destaparon todo');
+  if (S.phase === 'steal') award(other(S.control), ['they stole it!', '¡se la robaron!']);
+  else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, ['they cleared the board', 'destaparon todo el tablero']);
   render();
 }
 function miss() {
   if (!['faceoff', 'play', 'steal'].includes(S.phase)) return;
   stopAT(); push(); SFX.buzz();
   if (S.phase === 'play') { S.strikes++; bigX(S.strikes); if (S.strikes >= 3) S.phase = 'steal'; }
-  else if (S.phase === 'steal') { bigX(1); award(S.control, 'steal failed · el robo falló'); }
+  else if (S.phase === 'steal') { bigX(1); award(S.control, ['steal failed', 'el robo falló']); }
   else bigX(1);
   render();
 }
@@ -403,13 +415,13 @@ async function guess(txt) {
   const q = Q(), sd = sudden(S.round), list = sd ? q.a.slice(0, 1) : q.a, m = $('msg');
   let i = match(txt, list);
   if (i < 0 && judge) {
-    pauseAT(); m.textContent = 'Revisando la idea… · Checking…'; m.style.color = '#cfe0ff'; $('ans').disabled = true;
+    pauseAT(); m.textContent = T('Checking…', 'Revisando la idea…'); m.style.color = '#cfe0ff'; $('ans').disabled = true;
     try { i = await judge(txt, q, list); } catch (e) { i = -1; }
     $('ans').disabled = false; $('ans').focus();
   }
-  if (i < 0) { m.textContent = '“' + txt + '” no está · not on the board'; m.style.color = '#ff8a80'; miss(); }
-  else if (S.shown.includes(i)) { m.textContent = 'Esa ya salió · Already on the board'; m.style.color = '#ffc83d'; }
-  else { m.textContent = '¡Sí está! · It’s on the board!'; m.style.color = '#7dffb0'; reveal(i); }
+  if (i < 0) { m.textContent = '“' + txt + '” ' + T('is not on the board', 'no está'); m.style.color = '#ff8a80'; miss(); }
+  else if (S.shown.includes(i)) { m.textContent = T('Already on the board', 'Esa ya salió'); m.style.color = '#ffc83d'; }
+  else { m.textContent = T('It’s on the board!', '¡Sí está!'); m.style.color = '#7dffb0'; reveal(i); }
 }
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const STOP = new Set('el la los las un una unos unas de del a al en y o que mi mis tu su sus por para con se lo le les me te mas muy algo the a an of to my your and or in on at for is it some get go do'.split(' '));
@@ -468,15 +480,16 @@ function next() {
 }
 function finish(extra) {
   const [a, b] = S.score; const w = a === b ? null : a > b ? 0 : 1;
-  $('wTxt').textContent = w === null ? '¡Empate! · It’s a tie!' : `¡Ganó ${S.names[w]}!`;
+  $('wTxt').textContent = w === null ? T('It’s a tie!', '¡Empate!') : T(`${S.names[w]} win!`, `¡Ganó ${S.names[w]}!`);
   $('wScore').textContent = extra || `${S.names[0]} ${a} · ${S.names[1]} ${b}`;
   $('fm').classList.remove('on'); $('end').classList.add('on'); SFX.fan(); confetti(); S.done = true; save();
 }
 function newGame() {
+  try { localStorage.setItem('fd-lang', $('inL').value); } catch (e) {}
   let th = pickThemes(); if (!th.length) th = Object.keys(THEMES);
   let pool = BANK.filter(q => th.includes(q.t) && !used.has(q.id));
   if (pool.length < 8) { BANK.filter(q => th.includes(q.t)).forEach(q => used.delete(q.id)); saveUsed(); pool = BANK.filter(q => th.includes(q.t)); }
-  S = { names: [$('inA').value.trim() || 'Equipo 1', $('inB').value.trim() || 'Equipo 2'], target: +$('inT').value, fast: $('inF').value === '1', clock: +$('inC').value, order: shuffle(pool.map(q => q.id)), round: 1, score: [0, 0], shown: [], pot: 0, strikes: 0, phase: 'faceoff', control: 0, fo: 0, winner: 0, done: false };
+  S = { names: [$('inA').value.trim() || 'Equipo 1', $('inB').value.trim() || 'Equipo 2'], target: +$('inT').value, fast: $('inF').value === '1', clock: +$('inC').value, lang: $('inL').value, order: shuffle(pool.map(q => q.id)), round: 1, score: [0, 0], shown: [], pot: 0, strikes: 0, phase: 'faceoff', control: 0, fo: 0, winner: 0, done: false };
   hist = []; $('setup').classList.remove('on'); $('end').classList.remove('on'); render(); markUsed();
 }
 // ---- Dinero rápido ----
@@ -490,18 +503,18 @@ function fmPts(p, k) { const a = S.fm.ans[p][k]; return a && a.i >= 0 ? FAST[S.f
 function renderFast() {
   const F = S.fm, p = F.player - 1;
   const tot = [0, 1].reduce((s, pp) => s + [0, 1, 2, 3, 4].reduce((t, k) => t + (k < F.rev[pp] ? fmPts(pp, k) : 0), 0), 0);
-  $('fmTot').textContent = tot;
+  $('fmTot').textContent = tot; document.body.dataset.lang = LANG(); $('fmH').textContent = T('Fast Money', 'Dinero rápido').split(' · ')[0]; $('fmH2').textContent = LANG() === 'bi' ? 'Dinero rápido · goal 200' : T('Goal: 200 points', 'Meta: 200 puntos');
   $('clock').textContent = F.time; $('clock').classList.toggle('low', F.time <= 5);
   const top = F.step === 'rev' && F.player === 2 && F.rev[1] >= 5;
-  $('fmTop').hidden = !top; if (top) $('fmTop').innerHTML = '<b>Top answers · Respuestas n.º 1:</b> ' + F.qs.map((qi, k) => `${k + 1}. ${esc(FAST[qi].en)}: <b>${esc(FAST[qi].a[0][1])}</b> (${FAST[qi].a[0][2]})`).join(' · ');
-  const col = pp => [0, 1, 2, 3, 4].map(k => { const a = F.ans[pp][k], hid = k >= F.rev[pp] || (pp === 0 && F.player === 2 && F.step !== 'rev'); return `<div class="fr${hid ? ' hid' : ''}"><div class="t">${a ? esc(a.t || '—') : ''}</div><div class="p">${a ? fmPts(pp, k) : ''}</div></div>`; }).join('');
+  $('fmTop').hidden = !top; if (top) $('fmTop').innerHTML = '<b>' + T('Top answers', 'Respuestas n.º 1') + ':</b> ' + F.qs.map((qi, k) => `${k + 1}. ${esc(Pq(FAST[qi]))}: <b>${esc(P(FAST[qi].a[0]))}</b> (${FAST[qi].a[0][2]})`).join(' · ');
+  const col = pp => [0, 1, 2, 3, 4].map(k => { const a = F.ans[pp][k], hid = k >= F.rev[pp] || (pp === 0 && F.player === 2 && F.step !== 'rev'); return `<div class="fr${hid ? ' hid' : ''}"><div class="t">${a ? esc(a.i >= 0 ? P(FAST[F.qs[k]].a[a.i]) : (a.t || '—')) : ''}</div><div class="p">${a ? fmPts(pp, k) : ''}</div></div>`; }).join('');
   $('fm1').innerHTML = col(0); $('fm2').innerHTML = col(1);
   const ask = F.step === 'ask' || F.step === 'ready';
   const q = FAST[F.qs[Math.min(F.cur, 4)]];
   $('fmQ').style.visibility = F.step === 'ask' ? 'visible' : 'hidden';
-  $('fmQes').textContent = (F.cur + 1) + '. ' + q.en + '…'; $('fmQen').textContent = q.es + '…';
-  $('fmCue').innerHTML = F.step === 'ready' ? `<b>${esc(nm(F.team))}</b> · Jugador ${F.player}: ${F.player === 1 ? '20' : '25'} segundos para 5 preguntas${F.player === 2 ? '. No puede repetir las respuestas del jugador 1' : ''}`
-    : F.step === 'ask' ? `Jugador ${F.player} · pregunta ${F.cur + 1} de 5` : F.step === 'rev' ? `Revelen las respuestas del jugador ${F.player} una por una` : '';
+  $('fmQes').textContent = (F.cur + 1) + '. ' + Pq(q) + '…'; $('fmQen').textContent = Sq(q) ? Sq(q) + '…' : '';
+  $('fmCue').innerHTML = F.step === 'ready' ? `<b>${esc(nm(F.team))}</b> · ` + T(`Player ${F.player}: ${F.player === 1 ? 20 : 25} seconds for 5 questions${F.player === 2 ? '. No repeating player 1' : ''}`, `Jugador ${F.player}: ${F.player === 1 ? 20 : 25} segundos para 5 preguntas${F.player === 2 ? '. No puede repetir las del jugador 1' : ''}`)
+    : F.step === 'ask' ? T(`Player ${F.player} · question ${F.cur + 1} of 5`, `Jugador ${F.player} · pregunta ${F.cur + 1} de 5`) : F.step === 'rev' ? T(`Revealing player ${F.player}'s answers`, `Revelando las respuestas del jugador ${F.player}`) : '';
   $('fmGo').hidden = F.step !== 'ready'; $('fmGo').textContent = `Empezar el reloj (${F.player === 1 ? 20 : 25} s)`;
   $('fmSay').hidden = F.step !== 'ask'; $('fmSkip').hidden = F.step !== 'ask';
   $('fmRev').hidden = F.step !== 'rev' || F.rev[p] >= 5;
@@ -512,7 +525,7 @@ function renderFast() {
 function fmAnswer(txt) {
   const F = S.fm, p = F.player - 1, q = FAST[F.qs[F.cur]];
   const i = txt ? match(txt, q.a) : -1;
-  if (F.player === 2 && txt && i >= 0 && F.ans[0][F.cur] && F.ans[0][F.cur].i === i) { SFX.buzz(); $('fmMsg').textContent = 'Repetida · otra respuesta · Duplicate, try again'; return; }
+  if (F.player === 2 && txt && i >= 0 && F.ans[0][F.cur] && F.ans[0][F.cur].i === i) { SFX.buzz(); $('fmMsg').textContent = T('Duplicate, try again', 'Repetida, otra respuesta'); return; }
   push(); $('fmMsg').textContent = '';
   F.ans[p][F.cur] = { t: txt ? (i >= 0 ? q.a[i][1] : txt) : '', i };
   F.cur++; if (F.cur >= 5) stopClock();
@@ -550,8 +563,8 @@ $('fA').onclick = () => fo(1); $('fB').onclick = () => fo(2);
 $('bPlay').onclick = () => { push(); S.control = S.fo; S.phase = 'play'; S.strikes = 0; render(); };
 $('bPass').onclick = () => { push(); S.control = other(S.fo); S.phase = 'play'; S.strikes = 0; render(); };
 $('bStealNo').onclick = miss;
-$('sdA').onclick = () => { push(); award(1, 'they said the #1 answer'); render(); };
-$('sdB').onclick = () => { push(); award(2, 'they said the #1 answer'); render(); };
+$('sdA').onclick = () => { push(); award(1, ['they said the #1 answer', 'dijeron la respuesta n.º 1']); render(); };
+$('sdB').onclick = () => { push(); award(2, ['they said the #1 answer', 'dijeron la respuesta n.º 1']); render(); };
 $('bAll').onclick = () => { const q = Q(), n = sudden(S.round) ? 1 : q.a.length; push(); S.late = S.late || []; for (let i = 0; i < n; i++) if (!S.shown.includes(i)) { S.shown.push(i); S.late.push(i); } SFX.ding(); render(); };
 $('bNext').onclick = () => { stopAT(); next(); };
 $('bUndo').onclick = () => { stopAT(); if (hist.length) { S = JSON.parse(hist.pop()); render(); } };
@@ -573,6 +586,7 @@ const start = d => {
     S = { names: ['Los Gutiérrez', 'Los López'], target: 300, fast: true, order: ['b03', 'b01', 'b05'], round: 1, score: [0, 0], shown: [0, 1], pot: 55, strikes: 1, phase: 'play', control: 1, fo: 1, winner: 0, done: false, preview: true }; render(); S = null;
   }
 };
+try { const l = localStorage.getItem('fd-lang'); if (l) $('inL').value = l; } catch (e) {}
 renderThemes();
 const okQ = q => q && typeof q.es === 'string' && typeof q.en === 'string' && Array.isArray(q.a) && q.a.length >= 4 && q.a.length <= 8 && q.a.every(a => Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && typeof a[1] === 'string' && Number.isFinite(+a[2]));
 const addQ = (q, id, t) => { if (BY[id] || !okQ(q) || !THEMES[t]) return false; BANK.push({ id, t, es: q.es.slice(0, 90), en: q.en.slice(0, 90), a: q.a.slice(0, 8).map(a => [String(a[0]).slice(0, 40), String(a[1]).slice(0, 40), Math.max(1, Math.round(+a[2]))]).sort((x, y) => y[2] - x[2]) }); BY[id] = BANK[BANK.length - 1]; return true; };
