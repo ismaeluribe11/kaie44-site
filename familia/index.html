@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>La Familia Dice</title>
+<meta name="claude:search" content="A two-team family survey game for a TV, in the style of a classic TV game show: a glowing board hides the top answers to questions like 'something that always gets lost at home'. It follows the show's rules: face-off, play or pass, three strikes, the steal, double and triple rounds, first to 300, and a Fast Money bonus round with a timer. Questions are bilingual, Spanish with English underneath, grouped by topic (family, daily life, food, Christmas, church), never repeated between games, and more can be created with Claude. Also known as a Family Feud style party game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--stage:#0b1f6b;--deep:#06113d;--blue:#1d4fe0;--tile:#1540c4;--gold:#ffc83d;--red:#ff3b30;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% -10%,#2a63ff 0%,var(--stage) 45%,var(--deep) 100%);color:var(--ink);font:600 17px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:'Archivo Black',Impact,sans-serif;font-weight:400;margin:0}
+button{font:800 17px Nunito,sans-serif;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;color:#fff;background:#2b3c8f}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:flex;flex-direction:column;padding:clamp(10px,2vw,24px) max(16px,2.5vw);gap:clamp(8px,1.4vw,16px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,2vw,24px);align-items:stretch}
+.team{background:linear-gradient(#183aa8,#0d2475);border:3px solid #3b6cff;border-radius:18px;padding:8px 14px;text-align:center;transition:box-shadow .3s}
+.team .n{font-size:clamp(16px,2vw,26px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .s{font-family:'Archivo Black',sans-serif;font-size:clamp(34px,5.5vw,72px);line-height:1;color:var(--gold)}
+.team.win{box-shadow:0 0 0 4px var(--gold),0 0 40px #ffc83d88}
+.pot{background:#000a;border:4px solid var(--gold);border-radius:18px;padding:6px clamp(14px,3vw,40px);text-align:center}
+.pot .l{font-size:clamp(12px,1.3vw,16px);color:#cfd8ff}
+.pot .s{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,6.5vw,88px);line-height:1}
+.q{text-align:center}
+.q .es{font-family:'Archivo Black',sans-serif;font-size:clamp(22px,3.4vw,48px);line-height:1.1}
+.q .en{font-size:clamp(16px,2.2vw,30px);color:#cfe0ff;font-weight:800;margin-top:4px}
+.q .hp{font-size:clamp(13px,1.5vw,20px);font-weight:800;color:#fff;opacity:.85;margin-bottom:2px}
+.q .r{font-size:clamp(13px,1.4vw,18px);color:var(--gold);font-weight:900;margin-bottom:4px}
+.board{flex:1;border-radius:60px / 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1vw,14px);background:#000c;border:clamp(6px,.8vw,10px) solid var(--gold);border-radius:28px;padding:clamp(8px,1.2vw,18px);box-shadow:0 0 50px #ffc83d55,inset 0 0 30px #000}
+.tile{perspective:900px;cursor:pointer}
+.tile .in{position:relative;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.tile.up .in{transform:rotateX(180deg)}
+.f,.b{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center}
+.f{background:linear-gradient(#2f66ff,#123bb8 60%,#0b2c90);border:2px solid #6c94ff;justify-content:center}
+.f span{width:clamp(52px,7.5vw,96px);height:clamp(34px,5vw,62px);border-radius:50%;background:#0a2378;border:3px solid #9db8ff;display:grid;place-items:center;font-family:'Archivo Black',sans-serif;font-size:clamp(18px,2.6vw,34px)}
+.b{transform:rotateX(180deg);background:linear-gradient(#2d62ff,#0f34a8 55%,#0a2580);color:#fff;text-shadow:0 2px 0 #00104a;padding:0 0 0 clamp(10px,1.4vw,20px);overflow:hidden;border:2px solid var(--gold)}
+.b .t{flex:1;line-height:1.05}
+.b .t b{display:block;font-family:'Archivo Black',sans-serif;font-weight:400;font-size:clamp(16px,2.3vw,32px);text-transform:uppercase}
+.b .t i{display:block;font-style:normal;font-weight:800;font-size:clamp(12px,1.4vw,19px);color:#cfe0ff;text-shadow:none}
+.b .p{align-self:stretch;width:clamp(56px,7vw,100px);display:grid;place-items:center;background:linear-gradient(#0a1f6e,#061548);border-left:3px solid var(--gold);color:#fff;font-family:'Archivo Black',sans-serif;font-size:clamp(22px,3.4vw,46px)}
+.tile.empty{visibility:hidden}
+.say{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.say input{width:min(620px,100%)}
+#msg{font-weight:900;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.bar .x{background:var(--red)}.bar .a{background:#1e9e5a}.bar .gold{background:var(--gold);color:#1a1300}
+.bar .ghost{background:#ffffff1f}
+.tclock{font-family:'Archivo Black',sans-serif;font-size:34px;line-height:1;background:#000c;border:3px solid var(--gold);border-radius:12px;padding:4px 14px;min-width:2.4ch;text-align:center}
+.tclock.low{color:var(--red)}
+.strikes{display:flex;gap:6px;min-width:120px;justify-content:center}
+.strikes span{font-family:'Archivo Black',sans-serif;font-size:34px;line-height:1;color:#ffffff33}
+.strikes span.on{color:var(--red);text-shadow:0 0 12px #ff3b30}
+#bigx{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:5;gap:3vw;grid-auto-flow:column;justify-content:center}
+#bigx.show{display:grid;animation:pop .9s ease-out forwards}
+#bigx span{font-family:'Archivo Black',sans-serif;font-size:min(42vw,60vh);line-height:.8;color:var(--red);-webkit-text-stroke:8px #fff;text-shadow:0 0 60px #ff3b30}
+@keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.08);opacity:1}80%{opacity:1}100%{opacity:0}}
+.screen{position:fixed;inset:0;display:none;place-items:center;padding:20px;z-index:4;background:radial-gradient(ellipse at 50% 20%,#2a63ff,var(--stage) 50%,var(--deep))}
+.screen.on{display:grid}
+.card{width:min(920px,100%);text-align:center;display:grid;gap:16px}
+.logo{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,8vw,96px);line-height:.95;color:var(--gold);text-shadow:0 6px 0 #b3430a,0 10px 30px #000a}
+.logo small{display:block;font-size:.42em;color:#fff;text-shadow:0 4px 0 #0a2378}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
+label{display:grid;gap:6px;font-weight:800}
+input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid #6c94ff;background:#0a1f6e;color:#fff;min-height:44px;width:100%}
+.themes{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:#0a1f6e;border:2px solid #6c94ff;border-radius:999px;padding:6px 14px;font-weight:900;cursor:pointer}
+.chip input{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+.chip small{font-weight:700;color:#aebbe8}
+.card{max-height:100%;overflow:auto}
+.start{font-size:24px;min-height:60px;background:var(--gold);color:#1a1300;border-radius:16px}
+.keys{font-size:14px;color:#cfd8ff}
+.note{font-size:13px;color:#aebbe8}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:6}
+.cue{text-align:center;font-weight:900;font-size:clamp(16px,2vw,26px);background:#000a;border:2px solid #3b6cff;border-radius:999px;padding:6px 22px;align-self:center;max-width:100%}
+.cue b{color:var(--gold)}
+.team.ctl{border-color:var(--gold);box-shadow:0 0 0 3px #ffc83d66}
+.team .tag{font-size:clamp(11px,1.2vw,15px);font-weight:900;color:var(--gold);min-height:1.2em}
+.board.sd{grid-template-columns:minmax(0,1fr)}
+[hidden]{display:none!important}
+#fm{position:fixed;inset:0;display:none;flex-direction:column;gap:clamp(8px,1.4vw,16px);padding:clamp(10px,2vw,24px) max(16px,2.5vw);z-index:3;background:radial-gradient(ellipse at 50% -10%,#2a63ff 0%,var(--stage) 45%,var(--deep) 100%)}
+#fm.on{display:flex}
+.fmtop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center}
+.fmtop h2{font-size:clamp(26px,4vw,54px);color:var(--gold);text-shadow:0 4px 0 #b3430a}
+.clock{font-family:'Archivo Black',sans-serif;font-size:clamp(44px,7vw,96px);line-height:1;background:#000c;border:4px solid var(--gold);border-radius:18px;padding:4px 24px;text-align:center;min-width:3ch}
+.clock.low{color:var(--red)}
+.fmtot{text-align:right}.fmtot .s{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,6vw,84px);line-height:1}.fmtot .l{font-weight:900;color:#cfd8ff}
+.fmb{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(8px,1.4vw,18px);background:#000c;border:clamp(6px,.8vw,10px) solid var(--gold);border-radius:28px;padding:clamp(8px,1.2vw,18px)}
+.fmc{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,12px)}
+.fr{display:flex;align-items:center;border-radius:12px;overflow:hidden;background:linear-gradient(#2d62ff,#0f34a8 55%,#0a2580);border:2px solid #6c94ff}
+.fr .t{flex:1;padding:0 16px;font-family:'Archivo Black',sans-serif;font-size:clamp(16px,2.4vw,34px);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .p{align-self:stretch;width:clamp(56px,7vw,100px);display:grid;place-items:center;background:#061548;border-left:3px solid var(--gold);font-family:'Archivo Black',sans-serif;font-size:clamp(20px,3vw,42px)}
+.fr.hid .t,.fr.hid .p{color:transparent}
+.fmq{text-align:center}.fmq .es{font-family:'Archivo Black',sans-serif;font-size:clamp(20px,3vw,40px)}.fmq .en{color:#cfe0ff;font-weight:800;font-size:clamp(15px,2vw,26px)}
+
+</style>
+<div id="app">
+  <div class="top">
+    <div class="team" id="tA"><div class="tag" id="gA"></div><div class="n" id="nA"></div><div class="s" id="sA">0</div></div>
+    <div class="pot"><div class="l" id="potL">Puntos en juego · Points</div><div class="s" id="pot">0</div></div>
+    <div class="team" id="tB"><div class="tag" id="gB"></div><div class="n" id="nB"></div><div class="s" id="sB">0</div></div>
+  </div>
+  <div class="q"><div class="r" id="rnd"></div><div class="hp">Le preguntamos a 100 personas · We asked 100 people</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
+  <div class="cue" id="cue"></div>
+  <div class="board" id="board"></div>
+  <form class="say" id="say"><input id="ans" placeholder="Escribe lo que dijeron y presiona Enter · Type their answer" autocomplete="off"><span id="msg"></span></form>
+  <div class="bar" id="bar">
+    <button class="gold" id="bT">Reloj</button>
+    <span class="tclock" id="tc" hidden></span>
+    <button class="x" id="bX">✕ No está</button>
+    <div class="strikes" id="strk"><span>✕</span><span>✕</span><span>✕</span></div>
+    <button class="a" id="fA">Ganó el face-off: A</button>
+    <button class="a" id="fB">Ganó el face-off: B</button>
+    <button class="gold" id="bPlay">Jugar · Play</button>
+    <button class="ghost" id="bPass">Pasar · Pass</button>
+    <button class="x" id="bStealNo">El robo falló</button>
+    <button class="a" id="sdA">Lo dijo A</button>
+    <button class="a" id="sdB">Lo dijo B</button>
+    <button class="ghost" id="bAll">Mostrar las que faltaron</button>
+    <button class="gold" id="bNext">Siguiente ronda ▶</button>
+    <button class="ghost" id="bUndo">↶ Deshacer</button>
+    <button class="ghost" id="bSnd">Sonido: sí</button>
+    <button class="ghost" id="bFull">Pantalla completa</button>
+    <button class="ghost" id="bMenu">Menú</button>
+  </div>
+</div>
+<div id="bigx"></div>
+
+<div id="fm">
+  <div class="fmtop">
+    <div><h2>Dinero rápido</h2><div style="font-weight:900;color:#cfe0ff">Fast Money · meta 200 puntos</div></div>
+    <div class="clock" id="clock">20</div>
+    <div class="fmtot"><div class="l">Total</div><div class="s" id="fmTot">0</div></div>
+  </div>
+  <div class="cue" id="fmCue"></div>
+  <div class="fmq" id="fmQ"><div class="es" id="fmQes"></div><div class="en" id="fmQen"></div></div>
+  <div class="fmb"><div class="fmc" id="fm1"></div><div class="fmc" id="fm2"></div></div>
+  <form class="say" id="fmSay"><input id="fmAns" placeholder="Escribe su respuesta y presiona Enter · Type the answer" autocomplete="off"><span id="fmMsg"></span></form>
+  <div class="bar">
+    <button class="gold" id="fmGo">Empezar el reloj</button>
+    <button class="ghost" id="fmSkip">Pasar · Pass</button>
+    <button class="a" id="fmRev">Revelar la siguiente</button>
+    <button class="gold" id="fmNext">Jugador 2 ▶</button>
+    <button class="ghost" id="fmUndo">↶ Deshacer</button>
+    <button class="ghost" id="fmExit">Terminar</button>
+  </div>
+</div>
+
+<div class="screen on" id="setup">
+  <div class="card">
+    <div class="logo">La Familia Dice<small>Family Says</small></div>
+    <p style="margin:0;font-size:19px">Le preguntamos a 100 personas… ¿Qué respuestas están en el tablero?<br><span style="color:#cfe0ff">We asked 100 people… Which answers are on the board?</span></p>
+    <div class="row">
+      <label for="inA">Nombre del equipo 1 · Team 1 name<input id="inA" value="Los Gutiérrez" maxlength="22"></label>
+      <label for="inB">Nombre del equipo 2 · Team 2 name<input id="inB" value="Los López" maxlength="22"></label>
+      <label for="inT">Gana quien llegue a · Play to<select id="inT"><option value="200">200 puntos (juego corto)</option><option value="300" selected>300 puntos (como en la tele)</option><option value="400">400 puntos</option></select></label>
+      <label for="inC">Tiempo para contestar · Answer time<select id="inC"><option value="0">Sin reloj</option><option value="5">5 segundos (como en la tele)</option><option value="7" selected>7 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option></select></label>
+      <label for="inF">Al final · At the end<select id="inF"><option value="1" selected>Dinero rápido para el ganador</option><option value="0">Sin Dinero rápido</option></select></label>
+    </div>
+    <div style="text-align:left"><div style="font-weight:900;margin-bottom:6px">Temas · Topics</div><div class="themes" id="themes"></div></div>
+    <div id="ai" hidden style="text-align:left;background:#0008;border-radius:14px;padding:12px 16px;display:grid;gap:8px">
+      <div style="font-weight:900">¿Se acabaron las preguntas? Crea más con Claude · Make more questions</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><select id="aiTheme" style="width:auto;flex:1"></select><button class="gold" id="aiGo" style="background:var(--gold);color:#1a1300">Crear 8 preguntas nuevas</button></div>
+      <div id="aiMsg" style="font-weight:800;color:#cfe0ff"></div>
+    </div>
+    <button class="start" id="go">¡A jugar! · Let’s play!</button>
+    <details style="text-align:left;background:#0008;border-radius:14px;padding:10px 16px"><summary style="font-weight:900;cursor:pointer">Reglas · Rules</summary>
+      <ol style="margin:8px 0 0;padding-left:22px;line-height:1.45">
+        <li><b>Reloj:</b> toca <b>Reloj</b> cuando le toque contestar a alguien. Si se acaba el tiempo sin respuesta, cuenta como strike (en el robo, el robo falla).</li>
+        <li><b>Face-off:</b> pasa un jugador de cada equipo. El primero que toca la mesa contesta. Si no dice la respuesta n.º 1, contesta el otro. Gana el face-off quien diga la respuesta más alta.</li>
+        <li>El equipo que ganó el face-off decide: <b>jugar o pasar</b> la ronda al otro equipo.</li>
+        <li>El equipo que juega contesta uno por uno. Cada respuesta que falla es un <b>strike</b>. Con 3 strikes pierden el control.</li>
+        <li><b>El robo:</b> el otro equipo se pone de acuerdo y da una sola respuesta. Si está en el tablero, se roban todos los puntos de la ronda. Si no, los puntos son del equipo que jugaba.</li>
+        <li>Si el equipo que juega destapa todas las respuestas, gana la ronda sin robo.</li>
+        <li>Rondas 1 a 3: puntos normales. Ronda 4: <b>dobles</b>. Desde la ronda 5: <b>triples, muerte súbita</b> (solo se busca la respuesta n.º 1).</li>
+        <li>Gana el primer equipo que llegue a la meta. Luego dos de sus jugadores juegan <b>Dinero rápido</b>: 5 preguntas, 20 segundos el primero y 25 el segundo. Si juntan 200 puntos, ¡ganan!</li>
+      </ol>
+    </details>
+    <p class="note">Los puntos de cada respuesta son un cálculo nuestro, no una encuesta real. Teclas: 1–8 voltear · T reloj · X no está · Z deshacer · F pantalla completa.</p>
+  </div>
+</div>
+
+<div class="screen" id="end">
+  <div class="card">
+    <div class="logo" id="wTxt">¡Ganó!</div>
+    <p class="big" style="font-size:clamp(28px,5vw,56px)" id="wScore"></p>
+    <p style="font-size:22px;margin:0">¡Gracias por jugar! · Thanks for playing!</p>
+    <button class="start" id="again">Jugar otra vez · Play again</button>
+  </div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+{
+const BANK = [
+ {id:'b01', t:'vida', es:'Algo que haces en cuanto te levantas', en:'Something you do as soon as you wake up', a:[['Ir al baño','Go to the bathroom',28],['Ver el teléfono','Check my phone',22],['Tomar café','Drink coffee',16],['Orar','Pray',12],['Lavarme los dientes','Brush my teeth',10],['Estirarme','Stretch',7],['Apagar la alarma','Turn off the alarm',5]]},
+ {id:'b02', t:'familia', es:'Algo que mamá siempre dice', en:'Something mom always says', a:[['“Ponte un suéter”','“Put on a sweater”',25],['“¿Ya comiste?”','“Did you eat?”',20],['“Porque yo lo digo”','“Because I said so”',18],['“Recoge tu cuarto”','“Clean your room”',15],['“Cuídate”','“Be careful”',12],['“Te lo dije”','“I told you so”',10]]},
+ {id:'b03', t:'vida', es:'Algo que siempre se pierde en casa', en:'Something that always gets lost at home', a:[['El control de la tele','The TV remote',30],['Las llaves','The keys',25],['Un calcetín','A sock',15],['Los lentes','Glasses',12],['El teléfono','The phone',10],['El cargador','The charger',8]]},
+ {id:'b04', t:'comida', es:'Algo que llevas a un día de campo', en:'Something you take on a picnic', a:[['Sándwiches','Sandwiches',24],['Una cobija','A blanket',20],['Refrescos','Sodas',18],['La hielera','A cooler',14],['Fruta','Fruit',10],['Una pelota','A ball',8],['Servilletas','Napkins',6]]},
+ {id:'b05', t:'vida', es:'Un lugar donde la gente se queda dormida', en:'A place where people fall asleep', a:[['En el sillón','On the couch',30],['En la iglesia','In church',18],['En el carro','In the car',16],['En el cine','At the movies',12],['En el trabajo','At work',10],['En el avión','On a plane',8],['En la mesa','At the table',6]]},
+ {id:'b06', t:'familia', es:'Algo que la abuela hace mejor que nadie', en:'Something grandma does better than anyone', a:[['Cocinar','Cook',35],['Dar abrazos','Give hugs',18],['Consentir a los nietos','Spoil the grandkids',15],['Orar','Pray',12],['Tejer','Knit',10],['Dar consejos','Give advice',10]]},
+ {id:'b07', t:'vida', es:'Una razón para llegar tarde', en:'A reason for being late', a:[['El tráfico','Traffic',35],['Me quedé dormido','I overslept',25],['No hallaba las llaves','Couldn’t find my keys',12],['Los niños','The kids',12],['Poner gasolina','Getting gas',8],['El clima','The weather',8]]},
+ {id:'b08', t:'familia', es:'Algo que se hace en una reunión familiar', en:'Something people do at a family get-together', a:[['Comer','Eat',35],['Platicar','Talk',22],['Tomar fotos','Take pictures',13],['Jugar','Play games',12],['Chismear','Gossip',10],['Bailar','Dance',8]]},
+ {id:'b09', t:'comida', es:'Algo de la cocina que hace mucho ruido', en:'Something in the kitchen that makes a lot of noise', a:[['La licuadora','The blender',32],['El microondas','The microwave',20],['El lavaplatos','The dishwasher',14],['La cafetera','The coffee maker',12],['La olla exprés','The pressure cooker',12],['El refrigerador','The fridge',10]]},
+ {id:'b10', t:'vida', es:'Algo que la gente hace en domingo', en:'Something people do on Sunday', a:[['Ir a la iglesia','Go to church',35],['Descansar','Rest',20],['Comer en familia','Eat with family',18],['Ver fútbol','Watch football',12],['Comer fuera','Eat out',9],['Lavar ropa','Do laundry',6]]},
+ {id:'b11', t:'familia', es:'Algo que los niños preguntan en un viaje largo', en:'Something kids ask on a long road trip', a:[['“¿Ya llegamos?”','“Are we there yet?”',40],['Ir al baño','To go to the bathroom',22],['Algo de comer','A snack',16],['Cambiar la música','Change the music',10],['Agua','Water',7],['El teléfono o la tablet','The phone or tablet',5]]},
+ {id:'b12', t:'comida', es:'Algo que compras cada semana en el súper', en:'Something you buy every week at the grocery store', a:[['Leche','Milk',28],['Pan o tortillas','Bread or tortillas',22],['Huevos','Eggs',18],['Fruta','Fruit',12],['Carne','Meat',12],['Café','Coffee',8]]},
+ {id:'b13', t:'familia', es:'Algo que encuentras en la bolsa de mamá', en:'Something you find in mom’s purse', a:[['Pañuelos','Tissues',24],['Lápiz labial','Lipstick',20],['Dulces o chicles','Candy or gum',18],['La cartera','Her wallet',14],['Llaves','Keys',12],['Recibos','Receipts',7],['Crema de manos','Hand lotion',5]]},
+ {id:'b14', t:'familia', es:'Algo que papá hace los sábados', en:'Something dad does on Saturdays', a:[['Cortar el pasto','Mow the lawn',30],['Lavar el carro','Wash the car',22],['Dormir la siesta','Take a nap',18],['Hacer carne asada','Barbecue',14],['Ver deportes','Watch sports',10],['Arreglar algo','Fix something',6]]},
+ {id:'b15', t:'familia', es:'Algo que aprendiste de tus papás', en:'Something you learned from your parents', a:[['Respetar','To be respectful',26],['Trabajar duro','To work hard',22],['Orar','To pray',16],['Ahorrar dinero','To save money',12],['Cocinar','To cook',10],['Manejar','To drive',8],['Decir gracias','To say thank you',6]]},
+ {id:'b16', t:'vida', es:'Algo que la gente hace cuando está estresada', en:'Something people do when they are stressed', a:[['Comer','Eat',26],['Dormir','Sleep',18],['Orar','Pray',16],['Salir a caminar','Go for a walk',14],['Llorar','Cry',10],['Ver la tele','Watch TV',9],['Escuchar música','Listen to music',7]]},
+ {id:'b17', t:'familia', es:'Un consejo para unos recién casados', en:'Advice for newlyweds', a:[['Comunicarse','Communicate',30],['Orar juntos','Pray together',20],['Perdonar','Forgive',16],['No gastar de más','Don’t overspend',12],['Salir en citas','Keep dating',12],['Tener paciencia','Be patient',10]]},
+ {id:'b18', t:'vida', es:'Algo que la gente quiere hacer cuando se jubila', en:'Something people want to do when they retire', a:[['Viajar','Travel',38],['Descansar','Rest',20],['Estar con los nietos','Spend time with grandkids',16],['Pescar','Go fishing',10],['Cuidar el jardín','Gardening',9],['Ser voluntario','Volunteer',7]]},
+ {id:'b19', t:'vida', es:'Algo que no puede faltar en una casa', en:'Something every home must have', a:[['Una cama','A bed',24],['Comida','Food',20],['Papel de baño','Toilet paper',18],['El refrigerador','A fridge',14],['Una Biblia','A Bible',12],['La tele','A TV',7],['Café','Coffee',5]]},
+ {id:'b20', t:'vida', es:'Algo que la gente promete en Año Nuevo', en:'A New Year’s resolution people make', a:[['Bajar de peso','Lose weight',32],['Hacer ejercicio','Exercise',22],['Ahorrar','Save money',16],['Leer la Biblia','Read the Bible',12],['Comer más sano','Eat healthier',10],['Dejar un vicio','Quit a bad habit',8]]},
+ {id:'b21', t:'vida', es:'Algo que se aprende con los años', en:'Something you learn as you get older', a:[['Paciencia','Patience',26],['Valorar a la familia','To value family',22],['Ahorrar','To save money',14],['No preocuparse tanto','Not to worry so much',14],['Perdonar','To forgive',12],['Cuidar la salud','To take care of your health',12]]},
+ {id:'b22', t:'vida', es:'Algo que haces cuando no puedes dormir', en:'Something you do when you can’t sleep', a:[['Ver el teléfono','Look at my phone',28],['Ver la tele','Watch TV',22],['Orar','Pray',16],['Contar ovejas','Count sheep',12],['Leer','Read',10],['Comer algo','Have a snack',8],['Tomar leche o té','Drink milk or tea',4]]},
+ {id:'b23', t:'vida', es:'Algo que te hace feliz', en:'Something that makes you happy', a:[['La familia','Family',32],['Dios','God',20],['La comida','Food',16],['La música','Music',12],['Viajar','Traveling',10],['Mis mascotas','My pets',10]]},
+ {id:'c01', t:'comida', es:'Algo que le pones a los tacos', en:'Something you put on tacos', a:[['Salsa','Salsa',30],['Cebolla y cilantro','Onion and cilantro',24],['Limón','Lime',18],['Queso','Cheese',12],['Aguacate','Avocado',10],['Lechuga','Lettuce',6]]},
+ {id:'c02', t:'comida', es:'Algo que se come en el desayuno', en:'Something people eat for breakfast', a:[['Huevos','Eggs',34],['Pan tostado','Toast',18],['Cereal','Cereal',16],['Hot cakes','Pancakes',12],['Chilaquiles','Chilaquiles',10],['Fruta','Fruit',10]]},
+ {id:'c03', t:'comida', es:'Algo que se asa en la parrilla', en:'Something you cook on the grill', a:[['Carne asada','Steak',36],['Hamburguesas','Burgers',22],['Pollo','Chicken',16],['Salchichas','Hot dogs',12],['Elotes','Corn',8],['Cebollitas','Green onions',6]]},
+ {id:'c04', t:'comida', es:'Un postre favorito', en:'A favorite dessert', a:[['Pastel','Cake',30],['Helado','Ice cream',26],['Flan','Flan',16],['Pay','Pie',12],['Galletas','Cookies',9],['Arroz con leche','Rice pudding',7]]},
+ {id:'c05', t:'comida', es:'Una bebida que se toma con la comida', en:'A drink people have with a meal', a:[['Agua','Water',30],['Refresco','Soda',26],['Agua fresca','Agua fresca',18],['Jugo','Juice',12],['Té helado','Iced tea',8],['Café','Coffee',6]]},
+ {id:'c06', t:'comida', es:'Algo que se pide en una pizza', en:'A pizza topping', a:[['Pepperoni','Pepperoni',40],['Queso extra','Extra cheese',18],['Champiñones','Mushrooms',14],['Salchicha','Sausage',12],['Piña','Pineapple',9],['Jamón','Ham',7]]},
+ {id:'n01', t:'navidad', es:'Algo que se pone en el árbol de Navidad', en:'Something you put on a Christmas tree', a:[['Esferas','Ornaments',34],['Luces','Lights',28],['Una estrella','A star',18],['Escarcha','Tinsel',10],['Un ángel','An angel',6],['Bastones de dulce','Candy canes',4]]},
+ {id:'n02', t:'navidad', es:'Algo que se come en Navidad', en:'Something people eat at Christmas', a:[['Tamales','Tamales',34],['Pavo','Turkey',24],['Jamón','Ham',16],['Pozole','Pozole',10],['Ponche','Christmas punch',8],['Galletas','Cookies',8]]},
+ {id:'n03', t:'navidad', es:'Un personaje de la historia de la Navidad', en:'Someone in the Christmas story', a:[['Jesús','Jesus',30],['María','Mary',24],['José','Joseph',18],['Los Reyes Magos','The Wise Men',12],['Los pastores','The shepherds',9],['Los ángeles','The angels',7]]},
+ {id:'n04', t:'navidad', es:'Algo que la gente hace el 31 de diciembre', en:'Something people do on December 31', a:[['Abrazarse a medianoche','Hug at midnight',26],['Comer uvas','Eat grapes',20],['Cenar en familia','Family dinner',18],['Ir a la iglesia','Go to church',14],['Ver fuegos artificiales','Watch fireworks',12],['Bailar','Dance',10]]},
+ {id:'n05', t:'navidad', es:'Un regalo que todos quieren en Navidad', en:'A gift everyone wants for Christmas', a:[['Dinero','Money',30],['Ropa','Clothes',22],['Un teléfono','A phone',18],['Perfume','Perfume',12],['Juguetes','Toys',10],['Una tarjeta de regalo','A gift card',8]]},
+ {id:'n06', t:'navidad', es:'Algo que hace que la casa se sienta navideña', en:'Something that makes a home feel like Christmas', a:[['El árbol','The tree',32],['Las luces','The lights',26],['Música navideña','Christmas music',16],['El nacimiento','The nativity scene',12],['El olor a comida','The smell of food',8],['Las nochebuenas','Poinsettias',6]]},
+ {id:'f01', t:'fe', es:'Algo que llevas a la iglesia', en:'Something you take to church', a:[['La Biblia','A Bible',44],['La ofrenda','An offering',18],['Un cuaderno','A notebook',12],['Una pluma','A pen',10],['Los lentes','Glasses',9],['Agua','Water',7]]},
+ {id:'f02', t:'fe', es:'Un personaje muy conocido de la Biblia', en:'A well-known person in the Bible', a:[['Moisés','Moses',24],['David','David',20],['Noé','Noah',16],['Abraham','Abraham',14],['Pedro','Peter',10],['Pablo','Paul',9],['Jonás','Jonah',7]]},
+ {id:'f03', t:'fe', es:'Algo que pasa en una boda', en:'Something that happens at a wedding', a:[['El beso','The kiss',28],['Los votos','The vows',22],['El baile','The dance',18],['El pastel','The cake',14],['Tirar el ramo','Tossing the bouquet',10],['Las fotos','The photos',8]]},
+ {id:'f04', t:'fe', es:'Algo por lo que la gente ora', en:'Something people pray for', a:[['La salud','Health',30],['La familia','Family',28],['El trabajo','Work',14],['La paz','Peace',10],['Sabiduría','Wisdom',10],['Por los enfermos','The sick',8]]},
+ {id:'f05', t:'fe', es:'Un libro de la Biblia', en:'A book of the Bible', a:[['Génesis','Genesis',30],['Salmos','Psalms',22],['Mateo','Matthew',14],['Juan','John',12],['Apocalipsis','Revelation',12],['Proverbios','Proverbs',10]]},
+ {id:'f06', t:'fe', es:'Algo que se hace en un campamento de jóvenes', en:'Something you do at a youth camp', a:[['Fogata','Campfire',26],['Cantar','Sing',22],['Juegos','Games',18],['Orar','Pray',14],['Comer malvaviscos','Roast marshmallows',12],['Nadar','Swim',8]]},
+ {id:'f07', t:'fe', es:'Un animal que aparece en la Biblia', en:'An animal in the Bible', a:[['Serpiente','Serpent',26],['Oveja','Sheep',22],['Paloma','Dove',16],['León','Lion',14],['Burro','Donkey',12],['Ballena o gran pez','Whale or big fish',10]]},
+];
+const FAST = [
+ {es:'Una fruta amarilla', en:'A yellow fruit', a:[['Plátano','Banana',55],['Limón','Lemon',20],['Piña','Pineapple',12],['Mango','Mango',8],['Melón','Melon',5]]},
+ {es:'Algo que llevas a la playa', en:'Something you take to the beach', a:[['Toalla','Towel',35],['Bloqueador','Sunscreen',25],['Sombrilla','Umbrella',15],['Traje de baño','Swimsuit',12],['Hielera','Cooler',8],['Lentes de sol','Sunglasses',5]]},
+ {es:'Algo que se hace en Navidad', en:'Something people do at Christmas', a:[['Dar regalos','Give gifts',38],['Cenar en familia','Family dinner',22],['Ir a la iglesia','Go to church',15],['Poner el árbol','Put up the tree',13],['Cantar','Sing',7],['Abrazarse','Hug',5]]},
+ {es:'Un animal que la gente tiene en casa', en:'An animal people keep at home', a:[['Perro','Dog',52],['Gato','Cat',30],['Pez','Fish',8],['Pájaro','Bird',6],['Hámster','Hamster',4]]},
+ {es:'Algo que usas para limpiar la casa', en:'Something you use to clean the house', a:[['Escoba','Broom',35],['Trapeador','Mop',25],['Aspiradora','Vacuum',20],['Cloro','Bleach',10],['Trapo','Rag',10]]},
+ {es:'Algo que le pones al café', en:'Something you put in your coffee', a:[['Azúcar','Sugar',45],['Leche o crema','Milk or cream',40],['Canela','Cinnamon',8],['Miel','Honey',4],['Vainilla','Vanilla',3]]},
+ {es:'Un color común de carro', en:'A common car color', a:[['Blanco','White',35],['Negro','Black',28],['Gris o plata','Gray or silver',20],['Rojo','Red',10],['Azul','Blue',7]]},
+ {es:'Algo que haces antes de dormir', en:'Something you do before bed', a:[['Lavarme los dientes','Brush my teeth',30],['Orar','Pray',25],['Ver la tele','Watch TV',18],['Ver el teléfono','Check my phone',15],['Ponerme la pijama','Put on pajamas',7],['Leer','Read',5]]},
+ {es:'Lo que dices al contestar el teléfono', en:'What you say when you answer the phone', a:[['¿Bueno?','Hello?',60],['¿Sí?','Yes?',15],['¿Quién habla?','Who is this?',12],['Diga','Speak',8],['Aló','Hallo',5]]},
+ {es:'Algo que sueñas con comprar', en:'Something you dream of buying', a:[['Una casa','A house',45],['Un carro','A car',25],['Un viaje','A trip',15],['Ropa','Clothes',8],['Un teléfono nuevo','A new phone',7]]},
+];
+const $ = id => document.getElementById(id);
+let S, hist = [], sound = true, tick = null;
+try { sound = localStorage.getItem('fd-snd') !== '0'; } catch (e) {}
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mult = r => r <= 3 ? 1 : r === 4 ? 2 : 3;
+const sudden = r => r >= 5;
+const other = t => 3 - t;
+const nm = t => S.names[t - 1];
+const THEMES = { familia: 'Familia', vida: 'Vida diaria', comida: 'Comida', navidad: 'Navidad y fiestas', fe: 'Iglesia y fe' };
+let BY = {}; const index = () => { BY = {}; BANK.forEach(q => BY[q.id] = q); };
+index();
+const Q = () => BY[S.order[(S.round - 1) % S.order.length]] || BANK[0];
+let used = new Set(); try { used = new Set(JSON.parse(localStorage.getItem('fd-used') || '[]')); } catch (e) {}
+let db = null;
+const saveUsed = () => { try { localStorage.setItem('fd-used', JSON.stringify([...used])); } catch (e) {} if (db) db.doc('estado/usadas').set({ ids: [...used] }).catch(() => {}); };
+const markUsed = () => { if (!S || S.preview) return; const id = S.order[(S.round - 1) % S.order.length]; if (id && !used.has(id)) { used.add(id); saveUsed(); renderThemes(); } };
+const pickThemes = () => [...document.querySelectorAll('#themes input:checked')].map(c => c.value);
+function renderThemes() {
+  const sel = new Set(pickThemes().length ? pickThemes() : Object.keys(THEMES));
+  $('themes').innerHTML = Object.entries(THEMES).map(([k, v]) => { const all = BANK.filter(q => q.t === k), left = all.filter(q => !used.has(q.id)).length;
+    return `<label class="chip"><input type="checkbox" value="${k}"${sel.has(k) ? ' checked' : ''}><span>${v}</span><small>${left} de ${all.length} sin usar</small></label>`; }).join('');
+}
+const save = () => { if (S && S.preview) return; try { localStorage.setItem('fd-state2', JSON.stringify(S)); } catch (e) {} };
+const push = () => { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); };
+
+let ac;
+const tone = (f, d, type = 'sine', v = .25, t0 = 0) => { if (!sound) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} };
+const SFX = {
+  ding: () => { tone(1318, .5, 'triangle', .3); tone(1760, .7, 'triangle', .25, .08); },
+  buzz: () => { tone(110, .8, 'sawtooth', .35); tone(116, .8, 'square', .2); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .5, 'triangle', .25, i * .13)),
+  fan: () => [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, .4, 'square', .12, i * .16)),
+  beep: () => tone(880, .12, 'square', .15),
+  end: () => tone(220, 1.2, 'square', .25),
+};
+let at = null, atLeft = 0;
+const stopAT = () => { clearInterval(at); at = null; $('tc').hidden = true; };
+function startAT() {
+  if (!S || !S.clock) return; stopAT(); atLeft = S.clock; $('tc').hidden = false; $('tc').textContent = atLeft; $('tc').classList.remove('low'); SFX.beep();
+  at = setInterval(() => { atLeft--; $('tc').textContent = atLeft; $('tc').classList.toggle('low', atLeft <= 3); if (atLeft > 0 && atLeft <= 3) SFX.beep();
+    if (atLeft <= 0) { stopAT(); $('msg').textContent = '¡Se acabó el tiempo! · Time’s up!'; $('msg').style.color = '#ff8a80'; miss(); } }, 1000);
+}
+const bigX = n => { const bx = $('bigx'); bx.innerHTML = '<span>✕</span>'.repeat(n); bx.classList.remove('show'); void bx.offsetWidth; bx.classList.add('show'); };
+
+const CUE = () => {
+  const c = S.control, m = mult(S.round);
+  if (S.phase === 'faceoff') return sudden(S.round) ? `<b>Muerte súbita, puntos triples:</b> el que diga la respuesta n.º 1 gana la ronda` : `<b>Face-off:</b> un jugador de cada equipo. Gana quien diga la respuesta más alta`;
+  if (S.phase === 'decide') return `<b>${esc(nm(S.fo))}</b> ganó el face-off. ¿Juegan o pasan? · Play or pass?`;
+  if (S.phase === 'play') return `Juega <b>${esc(nm(c))}</b> · con 3 strikes pierden el control`;
+  if (S.phase === 'steal') return `<b>${esc(nm(other(c)))}</b> puede robar: pónganse de acuerdo y den UNA respuesta`;
+  if (S.phase === 'done') return S.winner ? `<b>${esc(nm(S.winner))}</b> gana ${S.won} puntos${m > 1 ? ' (x' + m + ')' : ''} · ${S.why}` : '';
+  return '';
+};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function render() {
+  if (!S) return;
+  if (!['faceoff', 'play', 'steal'].includes(S.phase)) stopAT();
+  const q = Q(), m = mult(S.round), sd = sudden(S.round), ph = S.phase;
+  $('nA').textContent = S.names[0]; $('nB').textContent = S.names[1];
+  $('sA').textContent = S.score[0]; $('sB').textContent = S.score[1];
+  $('gA').textContent = S.control === 1 && ph !== 'done' ? 'Tiene el control' : '';
+  $('gB').textContent = S.control === 2 && ph !== 'done' ? 'Tiene el control' : '';
+  $('tA').classList.toggle('ctl', S.control === 1 && ph !== 'done'); $('tB').classList.toggle('ctl', S.control === 2 && ph !== 'done');
+  $('tA').classList.toggle('win', ph === 'done' && S.winner === 1); $('tB').classList.toggle('win', ph === 'done' && S.winner === 2);
+  $('pot').textContent = ph === 'done' ? 0 : S.pot * m;
+  $('potL').textContent = m > 1 ? `Puntos en juego · x${m}` : 'Puntos en juego · Points';
+  $('rnd').textContent = `Ronda ${S.round} · meta ${S.target}` + (m === 2 ? ' · ¡Puntos dobles! · Double points' : m === 3 ? ' · ¡Muerte súbita, triples! · Sudden death, triple' : '');
+  $('qes').textContent = q.es + '…'; $('qen').textContent = q.en + '…';
+  $('cue').innerHTML = CUE();
+  const list = sd ? q.a.slice(0, 1) : q.a, n = sd ? 1 : list.length <= 6 ? 6 : 8;
+  $('board').classList.toggle('sd', sd);
+  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][0])}</b><i>${esc(list[i][1])}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
+  $('board').style.gridTemplateRows = `repeat(${sd ? 1 : n / 2},minmax(0,1fr))`;
+  [...$('strk').children].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
+  const show = (id, on) => { $(id).hidden = !on; };
+  show('bX', ph === 'faceoff' || ph === 'play' || ph === 'steal');
+  show('bT', S.clock > 0 && (ph === 'faceoff' || ph === 'play' || ph === 'steal')); $('bT').textContent = `Reloj ${S.clock} s`;
+  $('bX').textContent = ph === 'play' ? '✕ Strike' : '✕ No está';
+  show('strk', ph === 'play' || ph === 'steal');
+  show('fA', ph === 'faceoff' && !sd); show('fB', ph === 'faceoff' && !sd);
+  $('fA').textContent = `Ganó el face-off: ${S.names[0]}`; $('fB').textContent = `Ganó el face-off: ${S.names[1]}`;
+  show('bPlay', ph === 'decide'); show('bPass', ph === 'decide');
+  show('bStealNo', ph === 'steal');
+  show('sdA', sd && ph === 'faceoff'); show('sdB', sd && ph === 'faceoff');
+  $('sdA').textContent = `Lo dijo ${S.names[0]}`; $('sdB').textContent = `Lo dijo ${S.names[1]}`;
+  $('sdA').disabled = $('sdB').disabled = !S.shown.includes(0);
+  show('bAll', ph === 'done' && S.shown.length < list.length);
+  show('bNext', ph === 'done');
+  const over = Math.max(...S.score) >= S.target;
+  $('bNext').textContent = over ? (S.fast ? 'Dinero rápido ▶' : 'Ver al ganador ▶') : 'Siguiente ronda ▶';
+  $('say').hidden = ph === 'decide' || ph === 'done';
+  $('bSnd').textContent = sound ? 'Sonido: sí' : 'Sonido: no';
+  save();
+}
+function award(t, why) { S.winner = t; S.won = S.pot * mult(S.round); S.score[t - 1] += S.won; S.why = why; S.phase = 'done'; SFX.win(); }
+function reveal(i, quiet) {
+  const q = Q(), sd = sudden(S.round);
+  if (!q.a[i] || (sd && i > 0) || S.shown.includes(i) || S.phase === 'decide') return;
+  stopAT(); push(); S.shown.push(i);
+  if (S.phase === 'done') { if (!quiet) SFX.ding(); return render(); }   // destapar al final, sin puntos
+  S.pot += q.a[i][2]; if (!quiet) SFX.ding();
+  if (S.phase === 'steal') award(other(S.control), 'se robaron la ronda · stole it!');
+  else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, 'destaparon todo el tablero');
+  render();
+}
+function miss() {
+  if (!['faceoff', 'play', 'steal'].includes(S.phase)) return;
+  stopAT(); push(); SFX.buzz();
+  if (S.phase === 'play') { S.strikes++; bigX(S.strikes); if (S.strikes >= 3) S.phase = 'steal'; }
+  else if (S.phase === 'steal') { bigX(1); award(S.control, 'el robo falló · steal failed'); }
+  else bigX(1);
+  render();
+}
+function guess(txt) {
+  const q = Q(), sd = sudden(S.round), list = sd ? q.a.slice(0, 1) : q.a, i = match(txt, list), m = $('msg');
+  if (i < 0) { m.textContent = '“' + txt + '” no está'; m.style.color = '#ff8a80'; miss(); }
+  else if (S.shown.includes(i)) { m.textContent = 'Esa ya salió · Already on the board'; m.style.color = '#ffc83d'; }
+  else { m.textContent = '¡Sí está! · It’s on the board!'; m.style.color = '#7dffb0'; reveal(i); }
+}
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const STOP = new Set('el la los las un una unos unas de del a al en y o que mi mis tu su sus por para con se lo the a an of to my your and or in on at for is it'.split(' '));
+const words = t => norm(t).split(' ').filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(es|s)$/, ''));
+function match(txt, list) {
+  const g = words(txt); if (!g.length) return -1;
+  let best = -1, sc = 0;
+  list.forEach((a, i) => { const w = words(a[0] + ' ' + a[1]); const hit = g.filter(x => w.some(y => y === x || (x.length > 3 && (y.startsWith(x) || x.startsWith(y))))).length; if (hit > sc) { sc = hit; best = i; } });
+  return best;
+}
+function next() {
+  if (Math.max(...S.score) >= S.target) return S.fast ? startFast() : finish();
+  push(); $('msg').textContent = ''; S.round++; S.shown = []; S.pot = 0; S.strikes = 0; S.phase = 'faceoff'; S.control = 0; S.fo = 0; S.winner = 0; render(); markUsed();
+}
+function finish(extra) {
+  const [a, b] = S.score; const w = a === b ? null : a > b ? 0 : 1;
+  $('wTxt').textContent = w === null ? '¡Empate! · It’s a tie!' : `¡Ganó ${S.names[w]}!`;
+  $('wScore').textContent = extra || `${S.names[0]} ${a} · ${S.names[1]} ${b}`;
+  $('fm').classList.remove('on'); $('end').classList.add('on'); SFX.fan(); confetti(); S.done = true; save();
+}
+function newGame() {
+  let th = pickThemes(); if (!th.length) th = Object.keys(THEMES);
+  let pool = BANK.filter(q => th.includes(q.t) && !used.has(q.id));
+  if (pool.length < 8) { BANK.filter(q => th.includes(q.t)).forEach(q => used.delete(q.id)); saveUsed(); pool = BANK.filter(q => th.includes(q.t)); }
+  S = { names: [$('inA').value.trim() || 'Equipo 1', $('inB').value.trim() || 'Equipo 2'], target: +$('inT').value, fast: $('inF').value === '1', clock: +$('inC').value, order: shuffle(pool.map(q => q.id)), round: 1, score: [0, 0], shown: [], pot: 0, strikes: 0, phase: 'faceoff', control: 0, fo: 0, winner: 0, done: false };
+  hist = []; $('setup').classList.remove('on'); $('end').classList.remove('on'); render(); markUsed();
+}
+// ---- Dinero rápido ----
+function startFast() {
+  push();
+  const w = S.score[0] >= S.score[1] ? 1 : 2;
+  S.fm = { team: w, qs: shuffle(FAST.map((_, i) => i)).slice(0, 5), ans: [[], []], player: 1, cur: 0, step: 'ready', rev: [0, 0], time: 20 };
+  $('fm').classList.add('on'); renderFast();
+}
+function fmPts(p, k) { const a = S.fm.ans[p][k]; return a && a.i >= 0 ? FAST[S.fm.qs[k]].a[a.i][2] : 0; }
+function renderFast() {
+  const F = S.fm, p = F.player - 1;
+  const tot = [0, 1].reduce((s, pp) => s + [0, 1, 2, 3, 4].reduce((t, k) => t + (k < F.rev[pp] ? fmPts(pp, k) : 0), 0), 0);
+  $('fmTot').textContent = tot;
+  $('clock').textContent = F.time; $('clock').classList.toggle('low', F.time <= 5);
+  const col = pp => [0, 1, 2, 3, 4].map(k => { const a = F.ans[pp][k], hid = k >= F.rev[pp] || (pp === 0 && F.player === 2 && F.step !== 'rev'); return `<div class="fr${hid ? ' hid' : ''}"><div class="t">${a ? esc(a.t || '—') : ''}</div><div class="p">${a ? fmPts(pp, k) : ''}</div></div>`; }).join('');
+  $('fm1').innerHTML = col(0); $('fm2').innerHTML = col(1);
+  const ask = F.step === 'ask' || F.step === 'ready';
+  const q = FAST[F.qs[Math.min(F.cur, 4)]];
+  $('fmQ').style.visibility = F.step === 'ask' ? 'visible' : 'hidden';
+  $('fmQes').textContent = (F.cur + 1) + '. ' + q.es + '…'; $('fmQen').textContent = q.en + '…';
+  $('fmCue').innerHTML = F.step === 'ready' ? `<b>${esc(nm(F.team))}</b> · Jugador ${F.player}: ${F.player === 1 ? '20' : '25'} segundos para 5 preguntas${F.player === 2 ? '. No puede repetir las respuestas del jugador 1' : ''}`
+    : F.step === 'ask' ? `Jugador ${F.player} · pregunta ${F.cur + 1} de 5` : F.step === 'rev' ? `Revelen las respuestas del jugador ${F.player} una por una` : '';
+  $('fmGo').hidden = F.step !== 'ready'; $('fmGo').textContent = `Empezar el reloj (${F.player === 1 ? 20 : 25} s)`;
+  $('fmSay').hidden = F.step !== 'ask'; $('fmSkip').hidden = F.step !== 'ask';
+  $('fmRev').hidden = F.step !== 'rev' || F.rev[p] >= 5;
+  $('fmNext').hidden = !(F.step === 'rev' && F.rev[p] >= 5);
+  $('fmNext').textContent = F.player === 1 ? 'Jugador 2 ▶' : (tot >= 200 ? '¡Ganaron! ▶' : 'Ver resultado ▶');
+  save();
+}
+function fmAnswer(txt) {
+  const F = S.fm, p = F.player - 1, q = FAST[F.qs[F.cur]];
+  const i = txt ? match(txt, q.a) : -1;
+  if (F.player === 2 && txt && i >= 0 && F.ans[0][F.cur] && F.ans[0][F.cur].i === i) { SFX.buzz(); $('fmMsg').textContent = 'Repetida · otra respuesta · Duplicate, try again'; return; }
+  push(); $('fmMsg').textContent = '';
+  F.ans[p][F.cur] = { t: txt ? (i >= 0 ? q.a[i][0] : txt) : '', i };
+  F.cur++; if (F.cur >= 5) stopClock();
+  renderFast(); if (F.cur < 5) $('fmAns').focus();
+}
+function stopClock() { clearInterval(tick); tick = null; const F = S.fm; while (F.ans[F.player - 1].length < 5) F.ans[F.player - 1].push({ t: '', i: -1 }); F.step = 'rev'; }
+$('fmGo').onclick = () => { const F = S.fm; push(); F.step = 'ask'; F.cur = 0; F.time = F.player === 1 ? 20 : 25; renderFast(); $('fmAns').focus(); SFX.beep();
+  tick = setInterval(() => { F.time--; if (F.time <= 5 && F.time > 0) SFX.beep(); if (F.time <= 0) { F.time = 0; SFX.end(); stopClock(); } renderFast(); }, 1000); };
+$('fmSay').onsubmit = e => { e.preventDefault(); fmAnswer($('fmAns').value.trim()); $('fmAns').value = ''; };
+$('fmSkip').onclick = () => fmAnswer('');
+$('fmRev').onclick = () => { const F = S.fm, p = F.player - 1; push(); F.rev[p]++; fmPts(p, F.rev[p] - 1) ? SFX.ding() : SFX.buzz(); renderFast(); };
+$('fmNext').onclick = () => { const F = S.fm;
+  if (F.player === 1) { push(); F.player = 2; F.cur = 0; F.step = 'ready'; F.time = 25; return renderFast(); }
+  const tot = +$('fmTot').textContent; finish(tot >= 200 ? `${nm(F.team)}: ${tot} puntos en Dinero rápido. ¡Lo lograron! · They did it!` : `${nm(F.team)}: ${tot} de 200 en Dinero rápido. ¡Buen juego!`); };
+$('fmUndo').onclick = () => { if (hist.length && !tick) { S = JSON.parse(hist.pop()); if (S.fm) renderFast(); else { $('fm').classList.remove('on'); render(); } } };
+$('fmExit').onclick = () => { clearInterval(tick); tick = null; finish(); };
+function confetti() {
+  const c = $('confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffc83d', '#ff3b30', '#2f66ff', '#ffffff', '#1e9e5a'];
+  const P = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, s: 6 + Math.random() * 8, v: 2 + Math.random() * 4, r: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)] }));
+  let f = 0; (function step() { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.y += p.v; p.x += Math.sin((p.y + p.r * 40) / 40); x.fillStyle = p.c; x.fillRect(p.x, p.y, p.s, p.s * .6); }); if (++f < 360) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); })();
+}
+$('bigx').addEventListener('animationend', () => $('bigx').classList.remove('show'));
+$('say').onsubmit = e => { e.preventDefault(); const v = $('ans').value.trim(); if (v && S) guess(v); $('ans').value = ''; };
+$('go').onclick = newGame;
+$('again').onclick = () => { $('end').classList.remove('on'); renderThemes(); $('setup').classList.add('on'); };
+$('bMenu').onclick = () => { renderThemes(); $('setup').classList.add('on'); };
+$('board').onclick = e => { const t = e.target.closest('.tile[data-i]'); if (t) reveal(+t.dataset.i); };
+$('bX').onclick = miss;
+$('bT').onclick = startAT;
+const fo = t => { push(); S.fo = t; S.phase = 'decide'; render(); };
+$('fA').onclick = () => fo(1); $('fB').onclick = () => fo(2);
+$('bPlay').onclick = () => { push(); S.control = S.fo; S.phase = 'play'; S.strikes = 0; render(); };
+$('bPass').onclick = () => { push(); S.control = other(S.fo); S.phase = 'play'; S.strikes = 0; render(); };
+$('bStealNo').onclick = miss;
+$('sdA').onclick = () => { push(); award(1, 'dijeron la respuesta n.º 1'); render(); };
+$('sdB').onclick = () => { push(); award(2, 'dijeron la respuesta n.º 1'); render(); };
+$('bAll').onclick = () => { const q = Q(), n = sudden(S.round) ? 1 : q.a.length; push(); for (let i = 0; i < n; i++) if (!S.shown.includes(i)) S.shown.push(i); SFX.ding(); render(); };
+$('bNext').onclick = () => { stopAT(); next(); };
+$('bUndo').onclick = () => { stopAT(); if (hist.length) { S = JSON.parse(hist.pop()); render(); } };
+$('bSnd').onclick = () => { sound = !sound; try { localStorage.setItem('fd-snd', sound ? '1' : '0'); } catch (e) {} render(); };
+$('bFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+addEventListener('keydown', e => {
+  if (!S || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) && e.target.tagName !== 'BUTTON' || $('setup').classList.contains('on') || $('fm').classList.contains('on')) return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '8') reveal(+k - 1);
+  else if (k === 'x') miss(); else if (k === 't') startAT(); else if (k === 'f') $('bFull').click(); else if (k === 'z') $('bUndo').click();
+});
+const start = d => {
+  let saved = d && d.S;
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem('fd-state2')); } catch (e) {} }
+  if (saved && saved.order && !saved.done) {
+    S = saved; $('inA').value = S.names[0]; $('inB').value = S.names[1]; $('setup').classList.remove('on');
+    if (S.fm) { if (S.fm.step === 'ask') S.fm.step = 'ready'; $('fm').classList.add('on'); renderFast(); } else render();
+  } else {
+    S = { names: ['Los Gutiérrez', 'Los López'], target: 300, fast: true, order: ['b03', 'b01', 'b05'], round: 1, score: [0, 0], shown: [0, 1], pot: 55, strikes: 1, phase: 'play', control: 1, fo: 1, winner: 0, done: false, preview: true }; render(); S = null;
+  }
+};
+renderThemes();
+const okQ = q => q && typeof q.es === 'string' && typeof q.en === 'string' && Array.isArray(q.a) && q.a.length >= 4 && q.a.length <= 8 && q.a.every(a => Array.isArray(a) && a.length === 3 && typeof a[0] === 'string' && typeof a[1] === 'string' && Number.isFinite(+a[2]));
+const addQ = (q, id, t) => { if (BY[id] || !okQ(q) || !THEMES[t]) return false; BANK.push({ id, t, es: q.es.slice(0, 90), en: q.en.slice(0, 90), a: q.a.slice(0, 8).map(a => [String(a[0]).slice(0, 40), String(a[1]).slice(0, 40), Math.max(1, Math.round(+a[2]))]).sort((x, y) => y[2] - x[2]) }); BY[id] = BANK[BANK.length - 1]; return true; };
+(async () => {
+  try {
+    db = await claude.use('db');
+    if (db) {
+      const snap = await db.collection('preguntas').get();
+      snap.docs.forEach(d => { const v = d.data(); addQ(v, d.id, v.t); });
+      const u = await db.doc('estado/usadas').get();
+      if (u.exists && Array.isArray(u.data().ids)) u.data().ids.forEach(id => used.add(id));
+      renderThemes();
+    }
+  } catch (e) {}
+  try {
+    const sample = await claude.use('sample');
+    if (!sample) return;
+    $('ai').hidden = false;
+    $('aiTheme').innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('aiGo').onclick = async () => {
+      const t = $('aiTheme').value, have = BANK.filter(q => q.t === t).map(q => q.es);
+      $('aiGo').disabled = true; $('aiMsg').textContent = 'Creando preguntas nuevas…';
+      try {
+        const out = await sample.json(`Eres el escritor de un juego familiar estilo encuesta ("le preguntamos a 100 personas"), para familias hispanas cristianas en Estados Unidos. Tema: ${THEMES[t]}.
+Escribe 8 preguntas NUEVAS, alegres y apropiadas para toda la familia y para una iglesia. No repitas ninguna de estas: ${have.join(' | ')}.
+Cada pregunta empieza como "Algo que…", "Un lugar…", "Una razón…", etc., sin puntos suspensivos. Da de 6 a 8 respuestas comunes que la gente diría de verdad, ordenadas de más a menos popular, con puntos que sumen entre 85 y 100. Cada respuesta corta (máximo 4 palabras), en español y su traducción al inglés.
+Responde SOLO con JSON: un arreglo de objetos {"es": "...", "en": "...", "a": [["respuesta en español", "answer in English", puntos], ...]}.`, { modelTier: 'default' });
+        const list = Array.isArray(out) ? out : (out && out.preguntas) || [];
+        let n = 0;
+        for (const q of list) { const id = 'ai-' + t + '-' + Date.now().toString(36) + '-' + n; if (addQ(q, id, t)) { n++; if (db) await db.doc('preguntas/' + id).set({ t, es: BY[id].es, en: BY[id].en, a: BY[id].a.map(a => [...a]) }).catch(() => {}); } }
+        $('aiMsg').textContent = n ? `¡Listo! ${n} preguntas nuevas de ${THEMES[t]}${db ? ', guardadas para los próximos juegos' : ''}.` : 'No salieron preguntas válidas. Intenta otra vez.';
+        renderThemes();
+      } catch (e) { $('aiMsg').textContent = e && e.code === 'rate_limited' ? 'Espera un momento y vuelve a intentar.' : e && e.code === 'not_granted' ? 'No se dio permiso para crear preguntas.' : 'No se pudieron crear ahora. Intenta otra vez.'; }
+      $('aiGo').disabled = false;
+    };
+  } catch (e) {}
+})();
+window.claude?.hot?.snapshot(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
