@@ -196,6 +196,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
     <button class="start" id="go">¡A jugar! · Let’s play!</button>
     <details style="text-align:left;background:#0008;border-radius:14px;padding:10px 16px"><summary style="font-weight:900;cursor:pointer">Reglas · Rules</summary>
       <ol style="margin:8px 0 0;padding-left:22px;line-height:1.45">
+        <li><b>Respuestas parecidas:</b> si escriben la misma idea con otras palabras, con un sinónimo o con faltas de ortografía ("celular" por "teléfono", "sofá" por "sillón"), el juego la reconoce. En la versión de Claude, si no la reconoce, Claude revisa si la idea es la misma antes de poner la X. Si se equivoca, usa Deshacer.</li>
         <li><b>Reloj:</b> toca <b>Reloj</b> cuando le toque contestar a alguien. Cuando la persona conteste, toca <b>Parar reloj</b> o empieza a escribir en la cajita: el reloj se para solo. Si se acaba el tiempo sin respuesta, cuenta como strike (en el robo, el robo falla).</li>
         <li><b>Face-off:</b> pasa un jugador de cada equipo. El primero que toca la mesa contesta. Si no dice la respuesta n.º 1, contesta el otro. Gana el face-off quien diga la respuesta más alta.</li>
         <li>El equipo que ganó el face-off decide: <b>jugar o pasar</b> la ronda al otro equipo.</li>
@@ -393,19 +394,68 @@ function miss() {
   else bigX(1);
   render();
 }
-function guess(txt) {
-  const q = Q(), sd = sudden(S.round), list = sd ? q.a.slice(0, 1) : q.a, i = match(txt, list), m = $('msg');
-  if (i < 0) { m.textContent = '“' + txt + '” no está'; m.style.color = '#ff8a80'; miss(); }
+let judge = null;   // Claude decide si la idea es la misma (solo en la versión de Claude)
+async function guess(txt) {
+  const q = Q(), sd = sudden(S.round), list = sd ? q.a.slice(0, 1) : q.a, m = $('msg');
+  let i = match(txt, list);
+  if (i < 0 && judge) {
+    pauseAT(); m.textContent = 'Revisando la idea… · Checking…'; m.style.color = '#cfe0ff'; $('ans').disabled = true;
+    try { i = await judge(txt, q, list); } catch (e) { i = -1; }
+    $('ans').disabled = false; $('ans').focus();
+  }
+  if (i < 0) { m.textContent = '“' + txt + '” no está · not on the board'; m.style.color = '#ff8a80'; miss(); }
   else if (S.shown.includes(i)) { m.textContent = 'Esa ya salió · Already on the board'; m.style.color = '#ffc83d'; }
   else { m.textContent = '¡Sí está! · It’s on the board!'; m.style.color = '#7dffb0'; reveal(i); }
 }
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-const STOP = new Set('el la los las un una unos unas de del a al en y o que mi mis tu su sus por para con se lo the a an of to my your and or in on at for is it'.split(' '));
-const words = t => norm(t).split(' ').filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(es|s)$/, ''));
+const STOP = new Set('el la los las un una unos unas de del a al en y o que mi mis tu su sus por para con se lo le les me te mas muy algo the a an of to my your and or in on at for is it some get go do'.split(' '));
+// Palabras que significan lo mismo: cada grupo cuenta como una sola idea
+const SYN = [
+ 'telefono celular cel movil phone cellphone cell iphone smartphone',
+ 'tele television tv',
+ 'control remoto remote clicker',
+ 'sillon sofa couch',
+ 'carro coche auto car',
+ 'refresco soda pop coca',
+ 'dinero lana feria money cash efectivo',
+ 'nieto nieta grandkid grandchild grandson granddaughter',
+ 'iglesia templo church',
+ 'orar rezar pray oracion prayer',
+ 'dormir siesta sleep nap dormido asleep',
+ 'comer comida food eat',
+ 'cafe coffee',
+ 'abrazo hug abrazar',
+ 'regalo gift present',
+ 'perro dog perrito',
+ 'gato cat gatito',
+ 'lentes gafa anteojo glasse',
+ 'llave key',
+ 'calcetin sock',
+ 'bano toilet bathroom restroom',
+ 'ejercicio gym gimnasio exercise workout',
+ 'peso weight adelgazar dieta diet',
+ 'ahorrar ahorro save saving',
+ 'biblia bible escritura scripture',
+ 'pastel cake torta',
+ 'helado nieve ice cream',
+ 'familia family',
+ 'musica music cancion song',
+ 'viajar viaje travel trip vacaciones vacation',
+ 'trafico traffic',
+].map(g => g.split(' '));
+const SYNI = {}; SYN.forEach((g, k) => g.forEach(w => SYNI[w] = 's' + k));
+const stem = w => w.replace(/(es|s)$/, '');
+const words = t => norm(t).split(' ').filter(w => (w.length > 2 || SYNI[w]) && !STOP.has(w)).map(w => SYNI[w] || SYNI[stem(w)] || stem(w));
+const lev = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+const same = (x, y) => x === y || (x.length > 3 && y.length > 3 && (y.startsWith(x) || x.startsWith(y))) || (x.length >= 5 && y.length >= 5 && lev(x, y) <= (x.length >= 8 ? 2 : 1));
+const raw = t => norm(t).split(' ').filter(w => (w.length > 2 || SYNI[w]) && !STOP.has(w)).map(stem);
 function match(txt, list) {
-  const g = words(txt); if (!g.length) return -1;
+  const g = raw(txt), gs = words(txt); if (!g.length) return -1;
   let best = -1, sc = 0;
-  list.forEach((a, i) => { const w = words(a[0] + ' ' + a[1]); const hit = g.filter(x => w.some(y => y === x || (x.length > 3 && (y.startsWith(x) || x.startsWith(y))))).length; if (hit > sc) { sc = hit; best = i; } });
+  list.forEach((a, i) => { const w = raw(a[0] + ' ' + a[1]), ws = words(a[0] + ' ' + a[1]);
+    const hit = g.filter(x => w.some(y => same(x, y))).length * 2 + gs.filter(x => x[0] === 's' && /^s\d+$/.test(x) && ws.includes(x)).length;
+    if (hit > sc) { sc = hit; best = i; } });
   return best;
 }
 function next() {
@@ -482,7 +532,7 @@ function confetti() {
   let f = 0; (function step() { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.y += p.v; p.x += Math.sin((p.y + p.r * 40) / 40); x.fillStyle = p.c; x.fillRect(p.x, p.y, p.s, p.s * .6); }); if (++f < 360) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); })();
 }
 $('bigx').addEventListener('animationend', () => $('bigx').classList.remove('show'));
-$('say').onsubmit = e => { e.preventDefault(); const v = $('ans').value.trim(); if (v && S) guess(v); $('ans').value = ''; };
+$('say').onsubmit = e => { e.preventDefault(); const v = $('ans').value.trim(); $('ans').value = ''; if (v && S && !$('ans').disabled) guess(v); };
 $('go').onclick = newGame;
 $('again').onclick = () => { $('end').classList.remove('on'); renderThemes(); $('setup').classList.add('on'); };
 $('bMenu').onclick = () => { renderThemes(); $('setup').classList.add('on'); };
@@ -536,6 +586,17 @@ const addQ = (q, id, t) => { if (BY[id] || !okQ(q) || !THEMES[t]) return false; 
   try {
     const sample = await claude.use('sample');
     if (!sample) return;
+    judge = async (txt, q, list) => {
+      const out = await sample.json(`Juego tipo encuesta familiar (como Family Feud). El anfitrión debe decidir si la respuesta del jugador cuenta.
+Pregunta: "${q.en}" / "${q.es}"
+Respuesta del jugador: "${txt.slice(0, 80)}"
+Respuestas del tablero (número: inglés / español):
+${list.map((a, k) => `${k}: ${a[1]} / ${a[0]}`).join('\n')}
+Cuenta si dice la MISMA idea con otras palabras, un sinónimo, un ejemplo muy claro de esa respuesta o tiene errores de ortografía. No cuenta si es otra cosa o es demasiado general.
+Responde solo JSON: {"i": número de la respuesta que corresponde, o -1 si ninguna}.`, { modelTier: 'quick' });
+      const k = out && Number.isInteger(out.i) ? out.i : -1;
+      return k >= 0 && k < list.length ? k : -1;
+    };
     $('ai').hidden = false;
     $('aiTheme').innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('aiGo').onclick = async () => {
