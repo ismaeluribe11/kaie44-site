@@ -56,6 +56,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .bar .x{background:var(--red)}.bar .a{background:#1e9e5a}.bar .gold{background:var(--gold);color:#1a1300}
 .bar .ghost{background:#ffffff1f}
+.cuerow{display:flex;gap:clamp(8px,1.4vw,18px);justify-content:center;align-items:center;flex-wrap:wrap}
+.sbox{display:flex;align-items:center;gap:clamp(6px,.8vw,12px);background:#000c;border:3px solid #ff3b3088;border-radius:16px;padding:6px 14px}
+.sbox .sl{font-weight:900;font-size:clamp(13px,1.3vw,18px);color:#ffb3ad;margin-right:2px}
+.sx{width:clamp(40px,4.2vw,64px);aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#2a3358;border:2px solid #4a557d;color:#59628a;font-family:'Archivo Black',sans-serif;font-size:clamp(24px,2.8vw,42px);line-height:1;transition:background .25s,color .25s,transform .25s}
+.sx.on{background:var(--red);border-color:#fff;color:#fff;box-shadow:0 0 18px #ff3b30aa;transform:scale(1.06)}
 .tclock{font-family:'Archivo Black',sans-serif;font-size:34px;line-height:1;background:#000c;border:3px solid var(--gold);border-radius:12px;padding:4px 14px;min-width:2.4ch;text-align:center}
 .tclock.low{color:var(--red)}
 .strikes{display:flex;gap:6px;min-width:120px;justify-content:center}
@@ -130,14 +135,13 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
     <div class="team" id="tB"><div class="tag" id="gB"></div><div class="n" id="nB"></div><div class="s" id="sB">0</div></div>
   </div>
   <div class="q"><div class="r" id="rnd"></div><div class="hp">We asked 100 people · Le preguntamos a 100 personas</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
-  <div class="cue" id="cue"></div>
+  <div class="cuerow"><div class="cue" id="cue"></div><div class="sbox" id="sbox" hidden><span class="sl">Strikes</span><span class="sx">✕</span><span class="sx">✕</span><span class="sx">✕</span></div></div>
   <div class="board" id="board"></div>
   <form class="say" id="say"><input id="ans" placeholder="Type their answer and press Enter · Escribe lo que dijeron" autocomplete="off"><span id="msg"></span></form>
   <div class="bar" id="bar">
     <button class="gold" id="bT">Reloj</button>
     <span class="tclock" id="tc" hidden></span>
     <button class="x" id="bX">✕ No está</button>
-    <div class="strikes" id="strk"><span>✕</span><span>✕</span><span>✕</span></div>
     <button class="a" id="fA">Ganó el face-off: A</button>
     <button class="a" id="fB">Ganó el face-off: B</button>
     <button class="gold" id="bPlay">Jugar · Play</button>
@@ -354,12 +358,12 @@ function render() {
   $('board').classList.toggle('sd', sd);
   $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][1])}</b><i>${esc(list[i][0])}${(S.late || []).includes(i) ? ' · no one said it' : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
   $('board').style.gridTemplateRows = '';
-  [...$('strk').children].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
+  [...$('sbox').querySelectorAll('.sx')].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
   const show = (id, on) => { $(id).hidden = !on; };
   show('bX', ph === 'faceoff' || ph === 'play' || ph === 'steal');
   show('bT', S.clock > 0 && (ph === 'faceoff' || ph === 'play' || ph === 'steal')); $('bT').textContent = at ? '⏸ Parar reloj' : `Reloj ${S.clock} s`;
   $('bX').textContent = ph === 'play' ? '✕ Strike' : '✕ No está';
-  show('strk', ph === 'play' || ph === 'steal');
+  show('sbox', ph === 'play' || ph === 'steal');
   show('fA', ph === 'faceoff' && !sd); show('fB', ph === 'faceoff' && !sd);
   $('fA').textContent = `Ganó el face-off: ${S.names[0]}`; $('fB').textContent = `Ganó el face-off: ${S.names[1]}`;
   show('bPlay', ph === 'decide'); show('bPass', ph === 'decide');
