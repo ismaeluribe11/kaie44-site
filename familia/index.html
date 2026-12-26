@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>La Familia Dice</title>
-<meta name="claude:search" content="A two-team family survey game for a TV, in the style of a classic TV game show: a glowing board hides the top answers to questions like 'something that always gets lost at home'. It follows the show's rules: face-off, play or pass, three strikes, the steal, double and triple rounds, first to 300, and a Fast Money bonus round with a timer. Questions are bilingual, Spanish with English underneath, grouped by topic (family, daily life, food, Christmas, church), never repeated between games, and more can be created with Claude. Also known as a Family Feud style party game.">
+<meta name="claude:search" content="A two-team family survey game for a TV, in the style of a classic TV game show: a glowing board hides the top answers to questions like 'something that always gets lost at home'. It follows the show's rules: face-off, play or pass, three strikes, the steal, double and triple rounds, first to 300, and a Fast Money bonus round with a timer. Questions are bilingual, English with Spanish underneath, grouped by topic (family, daily life, food, Christmas, church), never repeated between games, and more can be created with Claude. Also known as a Family Feud style party game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -126,13 +126,13 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
 <div id="app">
   <div class="top">
     <div class="team" id="tA"><div class="tag" id="gA"></div><div class="n" id="nA"></div><div class="s" id="sA">0</div></div>
-    <div class="pot"><div class="l" id="potL">Puntos en juego · Points</div><div class="s" id="pot">0</div></div>
+    <div class="pot"><div class="l" id="potL">Points · Puntos</div><div class="s" id="pot">0</div></div>
     <div class="team" id="tB"><div class="tag" id="gB"></div><div class="n" id="nB"></div><div class="s" id="sB">0</div></div>
   </div>
-  <div class="q"><div class="r" id="rnd"></div><div class="hp">Le preguntamos a 100 personas · We asked 100 people</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
+  <div class="q"><div class="r" id="rnd"></div><div class="hp">We asked 100 people · Le preguntamos a 100 personas</div><div class="es" id="qes"></div><div class="en" id="qen"></div></div>
   <div class="cue" id="cue"></div>
   <div class="board" id="board"></div>
-  <form class="say" id="say"><input id="ans" placeholder="Escribe lo que dijeron y presiona Enter · Type their answer" autocomplete="off"><span id="msg"></span></form>
+  <form class="say" id="say"><input id="ans" placeholder="Type their answer and press Enter · Escribe lo que dijeron" autocomplete="off"><span id="msg"></span></form>
   <div class="bar" id="bar">
     <button class="gold" id="bT">Reloj</button>
     <span class="tclock" id="tc" hidden></span>
@@ -326,11 +326,11 @@ const bigX = n => { const bx = $('bigx'); bx.innerHTML = '<span>✕</span>'.repe
 
 const CUE = () => {
   const c = S.control, m = mult(S.round);
-  if (S.phase === 'faceoff') return sudden(S.round) ? `<b>Muerte súbita, puntos triples:</b> el que diga la respuesta n.º 1 gana la ronda` : `<b>Face-off:</b> un jugador de cada equipo. Gana quien diga la respuesta más alta`;
-  if (S.phase === 'decide') return `<b>${esc(nm(S.fo))}</b> ganó el face-off. ¿Juegan o pasan? · Play or pass?`;
-  if (S.phase === 'play') return `Juega <b>${esc(nm(c))}</b> · con 3 strikes pierden el control`;
-  if (S.phase === 'steal') return `<b>${esc(nm(other(c)))}</b> puede robar: pónganse de acuerdo y den UNA respuesta`;
-  if (S.phase === 'done') return S.winner ? `<b>${esc(nm(S.winner))}</b> gana ${S.won} puntos${m > 1 ? ' (x' + m + ')' : ''} · ${S.why}` : '';
+  if (S.phase === 'faceoff') return sudden(S.round) ? `<b>Sudden death, triple points:</b> the #1 answer wins the round · Muerte súbita` : `<b>Face-off:</b> one player from each family · Gana la respuesta más alta`;
+  if (S.phase === 'decide') return `<b>${esc(nm(S.fo))}</b> won the face-off. Play or pass? · ¿Juegan o pasan?`;
+  if (S.phase === 'play') return `<b>${esc(nm(c))}</b> is playing · 3 strikes and they lose control`;
+  if (S.phase === 'steal') return `<b>${esc(nm(other(c)))}</b> can steal: ONE answer · pueden robar con una respuesta`;
+  if (S.phase === 'done') return S.winner ? `<b>${esc(nm(S.winner))}</b> wins ${S.won} points${m > 1 ? ' (x' + m + ')' : ''} · ${S.why}` : '';
   return '';
 };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -340,18 +340,18 @@ function render() {
   const q = Q(), m = mult(S.round), sd = sudden(S.round), ph = S.phase;
   $('nA').textContent = S.names[0]; $('nB').textContent = S.names[1];
   $('sA').textContent = S.score[0]; $('sB').textContent = S.score[1];
-  $('gA').textContent = S.control === 1 && ph !== 'done' ? 'Tiene el control' : '';
-  $('gB').textContent = S.control === 2 && ph !== 'done' ? 'Tiene el control' : '';
+  $('gA').textContent = S.control === 1 && ph !== 'done' ? 'In control' : '';
+  $('gB').textContent = S.control === 2 && ph !== 'done' ? 'In control' : '';
   $('tA').classList.toggle('ctl', S.control === 1 && ph !== 'done'); $('tB').classList.toggle('ctl', S.control === 2 && ph !== 'done');
   $('tA').classList.toggle('win', ph === 'done' && S.winner === 1); $('tB').classList.toggle('win', ph === 'done' && S.winner === 2);
   $('pot').textContent = ph === 'done' ? 0 : S.pot * m;
-  $('potL').textContent = m > 1 ? `Puntos en juego · x${m}` : 'Puntos en juego · Points';
-  $('rnd').textContent = `Ronda ${S.round} · meta ${S.target}` + (m === 2 ? ' · ¡Puntos dobles! · Double points' : m === 3 ? ' · ¡Muerte súbita, triples! · Sudden death, triple' : '');
-  $('qes').textContent = q.es + '…'; $('qen').textContent = q.en + '…';
+  $('potL').textContent = m > 1 ? `Points · x${m}` : 'Points · Puntos';
+  $('rnd').textContent = `Round ${S.round} · play to ${S.target}` + (m === 2 ? ' · Double points! · ¡Puntos dobles!' : m === 3 ? ' · Sudden death, triple points! · ¡Triples!' : '');
+  $('qes').textContent = q.en + '…'; $('qen').textContent = q.es + '…';
   $('cue').innerHTML = CUE();
   const list = sd ? q.a.slice(0, 1) : q.a, n = sd ? 1 : list.length <= 6 ? 6 : 8;
   $('board').classList.toggle('sd', sd);
-  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][0])}</b><i>${esc(list[i][1])}${(S.late || []).includes(i) ? ' · nadie la dijo' : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
+  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][1])}</b><i>${esc(list[i][0])}${(S.late || []).includes(i) ? ' · no one said it' : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
   $('board').style.gridTemplateRows = '';
   [...$('strk').children].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
   const show = (id, on) => { $(id).hidden = !on; };
@@ -381,15 +381,15 @@ function reveal(i, quiet) {
   stopAT(); push(); S.shown.push(i);
   if (S.phase === 'done') { (S.late = S.late || []).push(i); if (!quiet) SFX.ding(); return render(); }   // destapar al final, sin puntos
   S.pot += q.a[i][2]; if (!quiet) SFX.ding();
-  if (S.phase === 'steal') award(other(S.control), 'se robaron la ronda · stole it!');
-  else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, 'destaparon todo el tablero');
+  if (S.phase === 'steal') award(other(S.control), 'they stole it! · ¡se la robaron!');
+  else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, 'they cleared the board · destaparon todo');
   render();
 }
 function miss() {
   if (!['faceoff', 'play', 'steal'].includes(S.phase)) return;
   stopAT(); push(); SFX.buzz();
   if (S.phase === 'play') { S.strikes++; bigX(S.strikes); if (S.strikes >= 3) S.phase = 'steal'; }
-  else if (S.phase === 'steal') { bigX(1); award(S.control, 'el robo falló · steal failed'); }
+  else if (S.phase === 'steal') { bigX(1); award(S.control, 'steal failed · el robo falló'); }
   else bigX(1);
   render();
 }
@@ -439,13 +439,13 @@ function renderFast() {
   $('fmTot').textContent = tot;
   $('clock').textContent = F.time; $('clock').classList.toggle('low', F.time <= 5);
   const top = F.step === 'rev' && F.player === 2 && F.rev[1] >= 5;
-  $('fmTop').hidden = !top; if (top) $('fmTop').innerHTML = '<b>Respuestas n.º 1 · Top answers:</b> ' + F.qs.map((qi, k) => `${k + 1}. ${esc(FAST[qi].es)}: <b>${esc(FAST[qi].a[0][0])}</b> (${FAST[qi].a[0][2]})`).join(' · ');
+  $('fmTop').hidden = !top; if (top) $('fmTop').innerHTML = '<b>Top answers · Respuestas n.º 1:</b> ' + F.qs.map((qi, k) => `${k + 1}. ${esc(FAST[qi].en)}: <b>${esc(FAST[qi].a[0][1])}</b> (${FAST[qi].a[0][2]})`).join(' · ');
   const col = pp => [0, 1, 2, 3, 4].map(k => { const a = F.ans[pp][k], hid = k >= F.rev[pp] || (pp === 0 && F.player === 2 && F.step !== 'rev'); return `<div class="fr${hid ? ' hid' : ''}"><div class="t">${a ? esc(a.t || '—') : ''}</div><div class="p">${a ? fmPts(pp, k) : ''}</div></div>`; }).join('');
   $('fm1').innerHTML = col(0); $('fm2').innerHTML = col(1);
   const ask = F.step === 'ask' || F.step === 'ready';
   const q = FAST[F.qs[Math.min(F.cur, 4)]];
   $('fmQ').style.visibility = F.step === 'ask' ? 'visible' : 'hidden';
-  $('fmQes').textContent = (F.cur + 1) + '. ' + q.es + '…'; $('fmQen').textContent = q.en + '…';
+  $('fmQes').textContent = (F.cur + 1) + '. ' + q.en + '…'; $('fmQen').textContent = q.es + '…';
   $('fmCue').innerHTML = F.step === 'ready' ? `<b>${esc(nm(F.team))}</b> · Jugador ${F.player}: ${F.player === 1 ? '20' : '25'} segundos para 5 preguntas${F.player === 2 ? '. No puede repetir las respuestas del jugador 1' : ''}`
     : F.step === 'ask' ? `Jugador ${F.player} · pregunta ${F.cur + 1} de 5` : F.step === 'rev' ? `Revelen las respuestas del jugador ${F.player} una por una` : '';
   $('fmGo').hidden = F.step !== 'ready'; $('fmGo').textContent = `Empezar el reloj (${F.player === 1 ? 20 : 25} s)`;
@@ -460,7 +460,7 @@ function fmAnswer(txt) {
   const i = txt ? match(txt, q.a) : -1;
   if (F.player === 2 && txt && i >= 0 && F.ans[0][F.cur] && F.ans[0][F.cur].i === i) { SFX.buzz(); $('fmMsg').textContent = 'Repetida · otra respuesta · Duplicate, try again'; return; }
   push(); $('fmMsg').textContent = '';
-  F.ans[p][F.cur] = { t: txt ? (i >= 0 ? q.a[i][0] : txt) : '', i };
+  F.ans[p][F.cur] = { t: txt ? (i >= 0 ? q.a[i][1] : txt) : '', i };
   F.cur++; if (F.cur >= 5) stopClock();
   renderFast(); if (F.cur < 5) $('fmAns').focus();
 }
@@ -496,8 +496,8 @@ $('fA').onclick = () => fo(1); $('fB').onclick = () => fo(2);
 $('bPlay').onclick = () => { push(); S.control = S.fo; S.phase = 'play'; S.strikes = 0; render(); };
 $('bPass').onclick = () => { push(); S.control = other(S.fo); S.phase = 'play'; S.strikes = 0; render(); };
 $('bStealNo').onclick = miss;
-$('sdA').onclick = () => { push(); award(1, 'dijeron la respuesta n.º 1'); render(); };
-$('sdB').onclick = () => { push(); award(2, 'dijeron la respuesta n.º 1'); render(); };
+$('sdA').onclick = () => { push(); award(1, 'they said the #1 answer'); render(); };
+$('sdB').onclick = () => { push(); award(2, 'they said the #1 answer'); render(); };
 $('bAll').onclick = () => { const q = Q(), n = sudden(S.round) ? 1 : q.a.length; push(); S.late = S.late || []; for (let i = 0; i < n; i++) if (!S.shown.includes(i)) { S.shown.push(i); S.late.push(i); } SFX.ding(); render(); };
 $('bNext').onclick = () => { stopAT(); next(); };
 $('bUndo').onclick = () => { stopAT(); if (hist.length) { S = JSON.parse(hist.pop()); render(); } };
