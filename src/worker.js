@@ -11,7 +11,7 @@ import { og, ogPath } from "./og.js";
 import { form } from "./forms.js";
 
 const HIDDEN = /^\/(readme\.md|claude\.md|\.gitignore|\.assetsignore|wrangler\.jsonc|netlify\.toml|_redirects|_headers)$|^\/(src|netlify|\.git)(\/|$)/i;
-const TRIVIA = { "/trivia": "/trivia/", "/trivia/": "/trivia/", "/trivia/pantalla": "/trivia/host", "/trivia/pantalla/": "/trivia/host" };
+const TRIVIA = { "/trivia": "/trivia/", "/trivia/": "/trivia/", "/trivia/pantalla": "/trivia/host", "/trivia/pantalla/": "/trivia/host", "/familia": "/familia/" };
 
 // Igual que _headers (se aplican aquí para no depender de cómo los lee Cloudflare)
 function headers(p, res) {
@@ -22,7 +22,7 @@ function headers(p, res) {
   h.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
   if (p === "/sw.js") { h.set("Cache-Control", "no-cache"); h.set("Service-Worker-Allowed", "/"); }
   if (p === "/manifest.webmanifest") { h.set("Content-Type", "application/manifest+json"); h.set("Cache-Control", "no-cache"); }
-  if (p.startsWith("/trivia") || p.startsWith("/campamento")) h.set("X-Robots-Tag", "noindex, nofollow");
+  if (p.startsWith("/trivia") || p.startsWith("/familia") || p.startsWith("/campamento")) h.set("X-Robots-Tag", "noindex, nofollow");
   const pdf = { "/anuario/Anuario-Pastoral-KAI-2027.pdf": 1, "/anuario/KAI-Pastoral-Planner-2027.pdf": 1 };
   if (pdf[p]) {
     h.set("Content-Type", "application/pdf");
