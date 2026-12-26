@@ -196,7 +196,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
     <button class="start" id="go">¡A jugar! · Let’s play!</button>
     <details style="text-align:left;background:#0008;border-radius:14px;padding:10px 16px"><summary style="font-weight:900;cursor:pointer">Reglas · Rules</summary>
       <ol style="margin:8px 0 0;padding-left:22px;line-height:1.45">
-        <li><b>Reloj:</b> toca <b>Reloj</b> cuando le toque contestar a alguien. Si se acaba el tiempo sin respuesta, cuenta como strike (en el robo, el robo falla).</li>
+        <li><b>Reloj:</b> toca <b>Reloj</b> cuando le toque contestar a alguien. Cuando la persona conteste, toca <b>Parar reloj</b> o empieza a escribir en la cajita: el reloj se para solo. Si se acaba el tiempo sin respuesta, cuenta como strike (en el robo, el robo falla).</li>
         <li><b>Face-off:</b> pasa un jugador de cada equipo. El primero que toca la mesa contesta. Si no dice la respuesta n.º 1, contesta el otro. Gana el face-off quien diga la respuesta más alta.</li>
         <li>El equipo que ganó el face-off decide: <b>jugar o pasar</b> la ronda al otro equipo.</li>
         <li>El equipo que juega contesta uno por uno. Cada respuesta que falla es un <b>strike</b>. Con 3 strikes pierden el control.</li>
@@ -206,7 +206,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
         <li>Gana el primer equipo que llegue a la meta. Luego dos de sus jugadores juegan <b>Dinero rápido</b>: 5 preguntas, 20 segundos el primero y 25 el segundo. Si juntan 200 puntos, ¡ganan!</li>
       </ol>
     </details>
-    <p class="note">Los puntos de cada respuesta son un cálculo nuestro, no una encuesta real. Teclas: 1–8 voltear · T reloj · X no está · Z deshacer · F pantalla completa.</p>
+    <p class="note">Los puntos de cada respuesta son un cálculo nuestro, no una encuesta real. Teclas: 1–8 voltear · T empezar o parar el reloj · X no está · Z deshacer · F pantalla completa.</p>
   </div>
 </div>
 
@@ -314,9 +314,11 @@ const SFX = {
   end: () => tone(220, 1.2, 'square', .25),
 };
 let at = null, atLeft = 0;
-const stopAT = () => { clearInterval(at); at = null; $('tc').hidden = true; };
+const stopAT = () => { clearInterval(at); at = null; $('tc').hidden = true; if (S) $('bT').textContent = `Reloj ${S.clock} s`; };
+const pauseAT = () => { if (!at) return; clearInterval(at); at = null; $('tc').classList.remove('low'); $('tc').textContent = '⏸ ' + atLeft; $('bT').textContent = `Reloj ${S.clock} s`; $('msg').textContent = 'Reloj parado · escribe la respuesta'; $('msg').style.color = '#cfe0ff'; };
+const toggleAT = () => at ? pauseAT() : startAT();
 function startAT() {
-  if (!S || !S.clock) return; stopAT(); atLeft = S.clock; $('tc').hidden = false; $('tc').textContent = atLeft; $('tc').classList.remove('low'); SFX.beep();
+  if (!S || !S.clock) return; stopAT(); $('bT').textContent = '⏸ Parar reloj'; $('msg').textContent = ''; atLeft = S.clock; $('tc').hidden = false; $('tc').textContent = atLeft; $('tc').classList.remove('low'); SFX.beep();
   at = setInterval(() => { atLeft--; $('tc').textContent = atLeft; $('tc').classList.toggle('low', atLeft <= 3); if (atLeft > 0 && atLeft <= 3) SFX.beep();
     if (atLeft <= 0) { stopAT(); $('msg').textContent = '¡Se acabó el tiempo! · Time’s up!'; $('msg').style.color = '#ff8a80'; miss(); } }, 1000);
 }
@@ -354,7 +356,7 @@ function render() {
   [...$('strk').children].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
   const show = (id, on) => { $(id).hidden = !on; };
   show('bX', ph === 'faceoff' || ph === 'play' || ph === 'steal');
-  show('bT', S.clock > 0 && (ph === 'faceoff' || ph === 'play' || ph === 'steal')); $('bT').textContent = `Reloj ${S.clock} s`;
+  show('bT', S.clock > 0 && (ph === 'faceoff' || ph === 'play' || ph === 'steal')); $('bT').textContent = at ? '⏸ Parar reloj' : `Reloj ${S.clock} s`;
   $('bX').textContent = ph === 'play' ? '✕ Strike' : '✕ No está';
   show('strk', ph === 'play' || ph === 'steal');
   show('fA', ph === 'faceoff' && !sd); show('fB', ph === 'faceoff' && !sd);
@@ -486,7 +488,9 @@ $('again').onclick = () => { $('end').classList.remove('on'); renderThemes(); $(
 $('bMenu').onclick = () => { renderThemes(); $('setup').classList.add('on'); };
 $('board').onclick = e => { const t = e.target.closest('.tile[data-i]'); if (t) reveal(+t.dataset.i); };
 $('bX').onclick = miss;
-$('bT').onclick = startAT;
+$('bT').onclick = toggleAT;
+$('ans').addEventListener('input', pauseAT);
+$('ans').addEventListener('focus', pauseAT);
 const fo = t => { push(); S.fo = t; S.phase = 'decide'; render(); };
 $('fA').onclick = () => fo(1); $('fB').onclick = () => fo(2);
 $('bPlay').onclick = () => { push(); S.control = S.fo; S.phase = 'play'; S.strikes = 0; render(); };
@@ -503,7 +507,7 @@ addEventListener('keydown', e => {
   if (!S || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) && e.target.tagName !== 'BUTTON' || $('setup').classList.contains('on') || $('fm').classList.contains('on')) return;
   const k = e.key.toLowerCase();
   if (k >= '1' && k <= '8') reveal(+k - 1);
-  else if (k === 'x') miss(); else if (k === 't') startAT(); else if (k === 'f') $('bFull').click(); else if (k === 'z') $('bUndo').click();
+  else if (k === 'x') miss(); else if (k === 't') toggleAT(); else if (k === 'f') $('bFull').click(); else if (k === 'z') $('bUndo').click();
 });
 const start = d => {
   let saved = d && d.S;
