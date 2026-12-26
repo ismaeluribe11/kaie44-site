@@ -48,6 +48,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .b .t i{display:block;font-style:normal;font-weight:800;font-size:clamp(13px,max(1.3vw,1.5vh),24px);color:#cfe0ff;text-shadow:none}
 .b .p{align-self:stretch;width:clamp(56px,7vw,110px);display:grid;place-items:center;font-size:clamp(22px,max(3vw,3.2vh),52px)!important;background:linear-gradient(#0a1f6e,#061548);border-left:3px solid var(--gold);color:#fff;font-family:'Archivo Black',sans-serif;font-size:clamp(22px,3.4vw,46px)}
 .tile.empty{visibility:hidden}
+.tile.late .b{background:linear-gradient(#5a6788,#3a4566);border-color:#9aa6c6}
+.tile.late .b .p{border-left-color:#9aa6c6;color:#dfe5f5}
 .say{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .say input{width:min(620px,100%)}
 #msg{font-weight:900;min-width:0}
@@ -162,6 +164,7 @@ input,select{font:800 18px Nunito,sans-serif;padding:10px 14px;border-radius:12p
   <div class="cue" id="fmCue"></div>
   <div class="fmq" id="fmQ"><div class="es" id="fmQes"></div><div class="en" id="fmQen"></div></div>
   <div class="fmb"><div class="fmc" id="fm1"></div><div class="fmc" id="fm2"></div></div>
+  <div class="cue" id="fmTop" hidden style="font-size:clamp(14px,1.6vw,20px)"></div>
   <form class="say" id="fmSay"><input id="fmAns" placeholder="Escribe su respuesta y presiona Enter · Type the answer" autocomplete="off"><span id="fmMsg"></span></form>
   <div class="bar">
     <button class="gold" id="fmGo">Empezar el reloj</button>
@@ -346,7 +349,7 @@ function render() {
   $('cue').innerHTML = CUE();
   const list = sd ? q.a.slice(0, 1) : q.a, n = sd ? 1 : list.length <= 6 ? 6 : 8;
   $('board').classList.toggle('sd', sd);
-  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][0])}</b><i>${esc(list[i][1])}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
+  $('board').innerHTML = Array.from({ length: n }, (_, i) => list[i] ? `<div class="tile${S.shown.includes(i) ? ' up' : ''}${(S.late || []).includes(i) ? ' late' : ''}" data-i="${i}"><div class="in"><div class="f"><span>${i + 1}</span></div><div class="b"><div class="t"><b>${esc(list[i][0])}</b><i>${esc(list[i][1])}${(S.late || []).includes(i) ? ' · nadie la dijo' : ''}</i></div><div class="p">${list[i][2]}</div></div></div></div>` : `<div class="tile empty"></div>`).join('');
   $('board').style.gridTemplateRows = '';
   [...$('strk').children].forEach((s, i) => s.classList.toggle('on', i < S.strikes));
   const show = (id, on) => { $(id).hidden = !on; };
@@ -361,7 +364,7 @@ function render() {
   show('sdA', sd && ph === 'faceoff'); show('sdB', sd && ph === 'faceoff');
   $('sdA').textContent = `Lo dijo ${S.names[0]}`; $('sdB').textContent = `Lo dijo ${S.names[1]}`;
   $('sdA').disabled = $('sdB').disabled = !S.shown.includes(0);
-  show('bAll', ph === 'done' && S.shown.length < list.length);
+  show('bAll', ph === 'done' && S.shown.length < list.length); $('bAll').textContent = `Ver las que nadie dijo (${list.length - S.shown.length})`;
   show('bNext', ph === 'done');
   const over = Math.max(...S.score) >= S.target;
   $('bNext').textContent = over ? (S.fast ? 'Dinero rápido ▶' : 'Ver al ganador ▶') : 'Siguiente ronda ▶';
@@ -374,7 +377,7 @@ function reveal(i, quiet) {
   const q = Q(), sd = sudden(S.round);
   if (!q.a[i] || (sd && i > 0) || S.shown.includes(i) || S.phase === 'decide') return;
   stopAT(); push(); S.shown.push(i);
-  if (S.phase === 'done') { if (!quiet) SFX.ding(); return render(); }   // destapar al final, sin puntos
+  if (S.phase === 'done') { (S.late = S.late || []).push(i); if (!quiet) SFX.ding(); return render(); }   // destapar al final, sin puntos
   S.pot += q.a[i][2]; if (!quiet) SFX.ding();
   if (S.phase === 'steal') award(other(S.control), 'se robaron la ronda · stole it!');
   else if (S.phase === 'play' && S.shown.length === q.a.length) award(S.control, 'destaparon todo el tablero');
@@ -405,7 +408,7 @@ function match(txt, list) {
 }
 function next() {
   if (Math.max(...S.score) >= S.target) return S.fast ? startFast() : finish();
-  push(); $('msg').textContent = ''; S.round++; S.shown = []; S.pot = 0; S.strikes = 0; S.phase = 'faceoff'; S.control = 0; S.fo = 0; S.winner = 0; render(); markUsed();
+  push(); $('msg').textContent = ''; S.round++; S.late = []; S.shown = []; S.pot = 0; S.strikes = 0; S.phase = 'faceoff'; S.control = 0; S.fo = 0; S.winner = 0; render(); markUsed();
 }
 function finish(extra) {
   const [a, b] = S.score; const w = a === b ? null : a > b ? 0 : 1;
@@ -433,6 +436,8 @@ function renderFast() {
   const tot = [0, 1].reduce((s, pp) => s + [0, 1, 2, 3, 4].reduce((t, k) => t + (k < F.rev[pp] ? fmPts(pp, k) : 0), 0), 0);
   $('fmTot').textContent = tot;
   $('clock').textContent = F.time; $('clock').classList.toggle('low', F.time <= 5);
+  const top = F.step === 'rev' && F.player === 2 && F.rev[1] >= 5;
+  $('fmTop').hidden = !top; if (top) $('fmTop').innerHTML = '<b>Respuestas n.º 1 · Top answers:</b> ' + F.qs.map((qi, k) => `${k + 1}. ${esc(FAST[qi].es)}: <b>${esc(FAST[qi].a[0][0])}</b> (${FAST[qi].a[0][2]})`).join(' · ');
   const col = pp => [0, 1, 2, 3, 4].map(k => { const a = F.ans[pp][k], hid = k >= F.rev[pp] || (pp === 0 && F.player === 2 && F.step !== 'rev'); return `<div class="fr${hid ? ' hid' : ''}"><div class="t">${a ? esc(a.t || '—') : ''}</div><div class="p">${a ? fmPts(pp, k) : ''}</div></div>`; }).join('');
   $('fm1').innerHTML = col(0); $('fm2').innerHTML = col(1);
   const ask = F.step === 'ask' || F.step === 'ready';
@@ -489,7 +494,7 @@ $('bPass').onclick = () => { push(); S.control = other(S.fo); S.phase = 'play'; 
 $('bStealNo').onclick = miss;
 $('sdA').onclick = () => { push(); award(1, 'dijeron la respuesta n.º 1'); render(); };
 $('sdB').onclick = () => { push(); award(2, 'dijeron la respuesta n.º 1'); render(); };
-$('bAll').onclick = () => { const q = Q(), n = sudden(S.round) ? 1 : q.a.length; push(); for (let i = 0; i < n; i++) if (!S.shown.includes(i)) S.shown.push(i); SFX.ding(); render(); };
+$('bAll').onclick = () => { const q = Q(), n = sudden(S.round) ? 1 : q.a.length; push(); S.late = S.late || []; for (let i = 0; i < n; i++) if (!S.shown.includes(i)) { S.shown.push(i); S.late.push(i); } SFX.ding(); render(); };
 $('bNext').onclick = () => { stopAT(); next(); };
 $('bUndo').onclick = () => { stopAT(); if (hist.length) { S = JSON.parse(hist.pop()); render(); } };
 $('bSnd').onclick = () => { sound = !sound; try { localStorage.setItem('fd-snd', sound ? '1' : '0'); } catch (e) {} render(); };
