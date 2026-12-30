@@ -488,8 +488,8 @@
     $(".pgb", root).style.width = (st[0] / st[1] * 100) + "%";
   }
   /* ---------- horarios de la conversación de bienvenida ---------- */
-  // Lunes y martes, 9:30 a.m. y 5:30 p.m. (Pacífico), 45 minutos; desde 2 días después de hoy y hasta 3 semanas.
-  var IV_TZ = "America/Los_Angeles", IV_DAYS = [1, 2], IV_TIMES = ["09:30", "17:30"], IV_MIN = 45, IV_FROM = 2, IV_TO = 21;
+  // Lunes y martes, 9:30 a.m. y 5:30 p.m. (Pacífico), 45 minutos; desde mañana y hasta 3 semanas.
+  var IV_TZ = "America/Los_Angeles", IV_DAYS = [1, 2], IV_TIMES = ["09:30", "17:30"], IV_MIN = 45, IV_FROM = 1, IV_TO = 21;
   var IVS = { taken: null, blocked: [], at: 0, err: false, none: false, lost: false, p: null };
   function laYmd(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: IV_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date()); }
   function ymdAdd(ymd, n) { var d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }

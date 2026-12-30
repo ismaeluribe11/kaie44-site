@@ -1172,7 +1172,7 @@
   /* ---------- ENTREVISTAS (conversaciones de bienvenida) · #/staff/interviews ---------- */
   var IVT = null, IVZ = null, IVSL = null;
   // Horarios que ofrece la aplicación (igual que apply.js): lunes y martes 9:30 a.m. y 5:30 p.m., 45 min, 3 semanas
-  var IVS_DAYS = [1, 2], IVS_TIMES = ["09:30", "17:30"], IVS_MIN = 45, IVS_FROM = 2, IVS_TO = 21;
+  var IVS_DAYS = [1, 2], IVS_TIMES = ["09:30", "17:30"], IVS_MIN = 45, IVS_FROM = 1, IVS_TO = 21;
   function ivSlotsH(boss) {
     if (!IVSL) return "";
     var t0 = new Intl.DateTimeFormat("en-CA", { timeZone: IVTZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -1192,7 +1192,7 @@
         (boss && !early ? '<button class="ivs-b" data-ivblk="' + d + '" data-on="' + (closed ? 0 : 1) + '">' + (closed ? xx("Abrir este día", "Open this day") : xx("Cerrar este día", "Close this day")) + "</button>" : "") + "</div>";
     }
     return exSec(xx("Horarios en la aplicación", "Times on the application"), '<small class="ivs-n">' + free + xx(" libres · ", " open · ") + used + xx(" apartados", " booked") + "</small>") +
-      '<p class="ivs-h">' + xx("Lo que ve quien aplica: lunes y martes, 9:30 a.m. y 5:30 p.m., 45 minutos, desde 2 días después de hoy hasta 3 semanas. Cierre un día si el Board no puede.", "What applicants see: Mondays and Tuesdays, 9:30 AM and 5:30 PM, 45 minutes, from 2 days out up to 3 weeks. Close a day if the Board can't make it.") + '</p><div class="ivs">' + cards + "</div>";
+      '<p class="ivs-h">' + xx("Lo que ve quien aplica: lunes y martes, 9:30 a.m. y 5:30 p.m., 45 minutos, desde mañana hasta 3 semanas. Cierre un día si el Board no puede.", "What applicants see: Mondays and Tuesdays, 9:30 AM and 5:30 PM, 45 minutes, from tomorrow up to 3 weeks. Close a day if the Board can't make it.") + '</p><div class="ivs">' + cards + "</div>";
   }
   var IVTZ = "America/Los_Angeles";
   function ivIso(date, hour) { // fecha y hora del Pacífico → ISO
