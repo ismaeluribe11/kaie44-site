@@ -280,6 +280,7 @@
         if (!ST.ivAsk) { ST.ivAsk = 1; rpc("staff_iv_list").then(function (L) { ST.ivN = ivCount(L); setTimeout(function () { ST.ivAsk = 0; }, 60e3); $$('a[href="#/staff/interviews"]').forEach(function (a) { var i = a.querySelector("i,.ct"); if (!ST.ivN) { if (i) i.remove(); return; } if (!i) { i = document.createElement(a.closest(".sx-nav") ? "i" : "span"); if (!a.closest(".sx-nav")) { i.className = "ct"; a.appendChild(document.createTextNode(" ")); } a.appendChild(i); } i.textContent = ST.ivN; }); }).catch(function () { ST.ivAsk = 0; }); }
         if (v === "today") return today();
         if (v === "interviews" && p[1] === "guide") return ivGuide();
+        if (v === "interviews" && p[1] === "confirm") return ivClaim(p[2]);
         if (v === "interviews") return interviews(p[1]);
         if (v === "follow" && window.KAIEVP && KAIEVP.board) return KAIEVP.board();
         if (v === "events" && window.KAIEVP) return KAIEVP.list(p[1]);
@@ -1406,6 +1407,39 @@
     $("#td-share").onclick = shareModal; $("#td-notice").onclick = function () { composeModal("notice"); }; $("#td-meet").onclick = function () { composeModal("meeting"); };
   }
   /* Guía de la entrevista: preguntas que alimentan Necesidades (Parte B) y recordatorios */
+  // Confirmar una cita nueva desde el correo «New welcome conversation»: #/staff/interviews/confirm/<aplicación>
+  function ivClaim(id) {
+    loading("interviews", xx("Confirmar la cita", "Confirm the appointment"));
+    rpc("staff_iv_claim_get", { p_app: id }).then(function (d) { ivClaimPaint(id, d); })
+      .catch(function (e) { put(hero0(xx("No encontramos esta cita", "We couldn't find this appointment"), esc(errMsg(e)))); });
+  }
+  function ivClaimPaint(id, d) {
+    var x = d.iv || {}, iso = x.starts_at || ivReqIso((x.req || [])[0]), fam = ivName(x), a0 = (x.apps || [])[0] || {};
+    var taken = (x.people || []).filter(function (pp) { return pp.ans !== "no"; });
+    var head = hero("interviews", xx("Entrevistas", "Interviews"), xx("Confirmar la cita", "Confirm the appointment"), "<span>" + xx("Conversación de bienvenida", "Welcome conversation") + '</span><a class="iv-zl" href="#/staff/interviews">' + xx("Ver todas las entrevistas", "See all interviews") + "</a>");
+    var card = '<div class="ivc-card"><div class="ivc-top">' + ivCal(iso) + "<div><b>" + esc(fam) + "</b><span>" + esc([a0.church, a0.city].filter(Boolean).join(" · ")) + "</span><em>" + esc(ivWhen(iso)) + " · 45 min · Zoom</em></div></div>";
+    if (x.status === "done" || (x.starts_at && taken.length)) {
+      card += '<p class="ivc-ok">✓ ' + (x.status === "done" ? xx("Esta entrevista ya se hizo.", "This interview is already done.") : xx("Ya está confirmada por ", "Already confirmed by ") + esc(taken.map(function (pp) { return pp.name; }).join(xx(" y ", " & "))) + ".") + "</p></div>";
+      put(head + body('<div class="fb ivc">' + card + "</div>")); return;
+    }
+    var other = d.other ? esc(d.other.name || d.other.email) : "";
+    card += '<p class="ivc-l">' + xx("¿Quién va?", "Who's going?") + '</p><div class="ivc-who"><label><input type="radio" name="ivc-w" value="me" checked> ' + xx("Voy yo", "Just me") + "</label>" +
+      (other ? '<label><input type="radio" name="ivc-w" value="both"> ' + xx("Vamos los dos (con ", "Both of us (with ") + other + ")</label>" : "") + "</div>" +
+      '<p class="ivc-l">' + xx("Su enlace de Zoom", "Your Zoom link") + "</p>" +
+      '<input class="st-in" id="ivc-z" placeholder="https://us06web.zoom.us/j/…?pwd=…" value="' + esc(d.my_zoom || "") + '">' +
+      '<small class="ivc-h">' + (d.my_zoom ? xx("Es el que tiene guardado en «Mi Zoom». Si lo cambia aquí, se guarda para las siguientes citas.", "It's the one saved in \"My Zoom\". If you change it here, it's saved for next time.") : xx("Péguelo una sola vez: se guarda en «Mi Zoom» y en las siguientes citas ya le sale puesto.", "Paste it once: it's saved in \"My Zoom\" and filled in for next time.")) + "</small>" +
+      '<p class="st-msg" id="ivc-m"></p><button class="btn gold" id="ivc-go">' + xx("Confirmar y enviar", "Confirm and send") + "</button>" +
+      '<small class="ivc-h">' + xx("Al confirmar, la familia recibe su cita con el enlace de Zoom en su idioma, y quedan los recordatorios de 1 día y 4 horas antes.", "When you confirm, the family gets the appointment with the Zoom link in their language, plus reminders 1 day and 4 hours before.") + "</small></div>";
+    put(head + body('<div class="fb ivc">' + card + "</div>"));
+    $("#ivc-go").onclick = function () {
+      var b = this, m = $("#ivc-m"), z = $("#ivc-z").value.trim(), both = (($("input[name=ivc-w]:checked") || {}).value === "both");
+      if (!z) { m.textContent = xx("Pegue su enlace de Zoom.", "Paste your Zoom link."); return; }
+      if (!/^https?:\/\//i.test(z)) z = "https://" + z;
+      b.disabled = true; m.textContent = "";
+      rpc("staff_iv_claim", { p_app: id, p_both: both, p_link: z }).then(function (r) { toast(xx("Cita confirmada. Ya le llegó a la familia.", "Appointment confirmed. The family has it now.")); ivClaimPaint(id, r); })
+        .catch(function (e) { b.disabled = false; var em = errMsg(e); m.textContent = /already/.test(em) ? xx("Alguien más ya la confirmó. Recargue la página.", "Someone else already confirmed it. Reload the page.") : em; });
+    };
+  }
   function ivGuide() {
     var es = lang() !== "en", L = function (a) { return a ? (es ? a[0] : a[1]) : ""; };
     var B = (SC.B || []).filter(function (s) { return s.id !== "b6"; });

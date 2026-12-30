@@ -104,5 +104,37 @@ ${warn}<h2 style="margin:0 0 12px;font-size:18px">${esc(def.title)}</h2>
     }),
   }).catch(() => null);
   if (!r || !r.ok) return bad(502, "Could not send");
+  if (f["form-name"] === "application" && spam.score === 0) await ivNotice(f, env, request);
   return ok();
+}
+
+// Cita nueva: UN solo correo a los coordinadores de entrevistas (Alan y José Luis) con el botón para confirmarla.
+// La página /staff/interviews/confirm/<aplicación> pide la sesión del panel; ahí escogen «Voy yo / Vamos los dos» y su Zoom.
+const IV_COORDS = ["alan@kaie44.org", "joseluis@kaie44.org"];
+async function ivNotice(f, env, request) {
+  if (!/^[0-9a-f-]{36}$/i.test(f.app_id || "") || !f.iv_at) return;
+  const at = new Date(f.iv_at);
+  if (isNaN(at) || at < Date.now() - 864e5 || at > Date.now() + 40 * 864e5) return;
+  const tz = { timeZone: "America/Los_Angeles" };
+  const end = new Date(at.getTime() + 45 * 60e3);
+  const day = at.toLocaleDateString("en-US", { ...tz, weekday: "long", month: "long", day: "numeric" });
+  const hm = (d) => d.toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" });
+  const when = `${day} · ${hm(at)} – ${hm(end)} (Pacific)`;
+  const site = new URL(request.url).origin;
+  const url = `${site}/staff/interviews/confirm/${f.app_id}`;
+  const row = (k, v) => v ? `<tr><td style="padding:8px 14px;color:#6b7488;font-size:13px;width:32%;border-top:1px solid #eef0f4">${esc(k)}</td><td style="padding:8px 14px;font-size:14px;color:#101828;border-top:1px solid #eef0f4">${esc(v)}</td></tr>` : "";
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;color:#101828">
+<div style="border-top:4px solid #b8892e;padding:22px 0 6px"><div style="font-size:12px;letter-spacing:.12em;color:#b8892e;font-weight:bold">NEW WELCOME CONVERSATION</div>
+<h2 style="margin:6px 0 4px;font-size:21px;color:#0b1f4b">${esc(f.name || "")}</h2><p style="margin:0;font-size:15px;color:#9a7520;font-weight:bold">${esc(when)}</p></div>
+<p style="font-size:14px;line-height:1.6;color:#4a5366">Hi Alan and José Luis, a new applicant booked a welcome conversation. Whoever takes it, tap the button, choose <b>Just me</b> or <b>Both of us</b>, and confirm with your Zoom link. The family gets their confirmation right away.</p>
+<table style="border-collapse:collapse;width:100%;border:1px solid #e3e6ee;border-top:0">${row("Applicant", f.name)}${row("Church", f.church)}${row("City", f.city)}${row("Application", f.app_no)}${row("Email", f.email)}${row("Language", f.language === "en" ? "English" : "Spanish")}</table>
+<p style="margin:22px 0"><a href="${url}" style="display:inline-block;background:#0b1f4b;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 24px;border-radius:4px">Confirm the appointment</a></p>
+<p style="font-size:13px;color:#6b7488;line-height:1.5">The page opens in the team panel (sign in with your KAI email if it asks). If one of you already confirmed it, the page says so. Your Zoom link is saved the first time, so next time it's filled in for you.</p>
+<p style="font-size:14px;color:#101828">Blessings,<br><b>Kingdom Alliance International</b></p></div>`;
+  const text = `New welcome conversation\n${f.name || ""}\n${when}\nChurch: ${f.church || ""}\nApplication: ${f.app_no || ""}\n\nConfirm the appointment: ${url}`;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": "ivnew-" + f.app_id },
+    body: JSON.stringify({ from: env.FORM_FROM || "KAI Website <website@kaie44.org>", to: IV_COORDS, subject: `New welcome conversation · ${f.name || ""} · ${day}`.slice(0, 200), html, text }),
+  }).catch(() => null);
 }

@@ -877,3 +877,17 @@ button.fb-k.ex-kb.on:after{content:"";position:absolute;left:50%;bottom:-9px;mar
 .ivs-d.cl .ivs-r em{color:#98a2b3}
 .ivs-b{margin-top:8px;width:100%;background:none;border:1px solid #c9a23a;color:#0b1f4b;border-radius:6px;padding:6px 8px;font:500 12px inherit;cursor:pointer}
 .ivs-b:hover{background:#fbf6ea}
+/* Confirmar cita nueva (desde el correo a los coordinadores) */
+.ivc{max-width:560px}
+.ivc-card{background:#fff;border:1px solid #e3e8f1;border-radius:10px;padding:20px 22px}
+.ivc-top{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.ivc-top b{display:block;font-size:17px;color:#0b1f4b}
+.ivc-top span{display:block;font-size:13px;color:#5b6577}
+.ivc-top em{display:block;font-style:normal;font-size:14px;color:#9a7520;font-weight:600;margin-top:2px}
+.ivc-l{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5b6577;font-weight:600;margin:18px 0 8px}
+.ivc-who{display:flex;flex-direction:column;gap:8px;font-size:15px}
+.ivc-who label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ivc-who input{accent-color:#0b1f4b}
+.ivc-h{display:block;font-size:13px;color:#5b6577;margin:8px 0 0;line-height:1.5}
+.ivc #ivc-go{margin-top:16px;width:100%}
+.ivc-ok{margin:14px 0 0;font-size:15px;color:#1f7a45;font-weight:600}
