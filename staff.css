@@ -863,3 +863,17 @@ button.fb-k.ex-kb.on{background:var(--navy);border-color:var(--navy);box-shadow:
 button.fb-k.ex-kb.on .fb-lb{color:#E3BF63}button.fb-k.ex-kb.on .fb-big{color:#fff!important}button.fb-k.ex-kb.on .fb-tr{color:#c9d3ea}
 button.fb-k.ex-kb.on:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--navy)}
 .ex-nr.on{background:var(--navy)}.ex-nr.on span,.ex-nr.on b,.ex-nr.on small{color:#fff!important}.ex-nr.on i{background:rgba(255,255,255,.25)}.ex-nr.on em{background:#E3BF63}
+/* Entrevistas · horarios que ofrece la aplicación */
+.ivs-n{font-size:12px;color:#5b6577;font-weight:500}
+.ivs-h{font-size:13px;color:#5b6577;margin:4px 0 12px}
+.ivs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:8px}
+.ivs-d{background:#fff;border:1px solid #e3e8f1;border-radius:8px;padding:10px 12px}
+.ivs-d>b{display:block;font-size:14px;color:#0b1f4b;margin-bottom:6px}
+.ivs-d.cl{background:#f4f6fa}
+.ivs-r{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid #f0f2f6}
+.ivs-r span{color:#0b1f4b;font-weight:600;white-space:nowrap}
+.ivs-r em{font-style:normal;color:#1f7a45;text-align:right}
+.ivs-r.tk em{color:#9a7520;font-weight:600}
+.ivs-d.cl .ivs-r em{color:#98a2b3}
+.ivs-b{margin-top:8px;width:100%;background:none;border:1px solid #c9a23a;color:#0b1f4b;border-radius:6px;padding:6px 8px;font:500 12px inherit;cursor:pointer}
+.ivs-b:hover{background:#fbf6ea}
