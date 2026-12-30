@@ -524,12 +524,12 @@
     var wk = null;
     days.forEach(function (x) {
       var mon = x.w === 1 ? x.d : ymdAdd(x.d, -1);
-      if (mon !== wk) { if (wk) h += "</div>"; wk = mon; h += '<p class="ap-sl-wk">' + xx("Semana del ", "Week of ") + dayLabel(mon, 1) + '</p><div class="ap-sl-days">'; }
-      h += '<div class="ap-sl-day"><b>' + dayLabel(x.d) + "</b><div>" + x.s.map(function (y) {
+      if (mon !== wk) { if (wk) h += "</div>"; wk = mon; h += '<p class="ap-sl-wk">' + xx("Semana del ", "Week of ") + dayLabel(mon, 1) + '</p><div class="ap-sl-list">'; }
+      h += '<div class="ap-sl-row"><span class="ap-sl-dn">' + dayLabel(x.d) + '</span><span class="ap-sl-ts">' + x.s.map(function (y) {
         var on = S.iv_date1 === x.d && S.iv_time1 === y.t;
-        return y.taken ? '<span class="ap-slot off" title="' + xx("Apartado", "Booked") + '"><s>' + hmLabel(y.t) + "</s></span>"
-          : '<button type="button" class="ap-slot' + (on ? " on" : "") + '" data-d="' + x.d + '" data-t="' + y.t + '" aria-pressed="' + on + '">' + hmLabel(y.t) + "</button>";
-      }).join("") + "</div></div>";
+        return y.taken ? '<span class="ap-slot off" title="' + xx("Apartado", "Booked") + '"><input type="radio" disabled tabindex="-1" aria-hidden="true"><s>' + hmLabel(y.t) + "</s></span>"
+          : '<label class="ap-slot' + (on ? " on" : "") + '" data-d="' + x.d + '" data-t="' + y.t + '"><input type="radio"' + (on ? " checked" : "") + ' aria-label="' + esc(dayLabel(x.d) + " · " + hmLabel(y.t)) + '">' + hmLabel(y.t) + "</label>";
+      }).join("") + "</span></div>";
     });
     if (wk) h += "</div>";
     if (S.iv_date1 && S.iv_time1) h += '<p class="ap-sl-sum">✓ ' + xx("Su cita: ", "Your appointment: ") + "<b>" + esc(slotText()) + "</b><br><small>" + xx("Le apartamos este horario al enviar la aplicación. El equipo se lo confirma por correo.", "We'll hold this time when you submit the application. The team will confirm it by email.") + "</small></p>";
