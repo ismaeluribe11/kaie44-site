@@ -1016,7 +1016,7 @@
     }).catch(function (e) {
       BUSY = false; btn.disabled = false; btn.textContent = xx("Enviar aplicación", "Submit application");
       var m = (e && (e.message || e.error_description)) || "";
-      if (e && e.slot) { IVS.at = 0; delete S.iv_date1; delete S.iv_time1; IVS.lost = true; save(); msg.innerHTML = xx("Alguien acaba de apartar el horario que usted escogió. ", "Someone just booked the time you chose. ") + '<a href="#/apply/b" data-goto="iv_date1">' + xx("Escoja otro horario", "Choose another time") + "</a>" + xx(" y vuelva a enviar.", " and submit again."); msg.classList.add("err"); return; }
+      if (e && e.slot) { IVS.at = 0; delete S.iv_date1; delete S.iv_time1; IVS.lost = true; save(); msg.innerHTML = xx("Alguien acaba de apartar el horario que usted escogió. ", "Someone just booked the time you chose. ") + '<a href="#/apply/a" data-goto="iv_date1">' + xx("Escoja otro horario", "Choose another time") + "</a>" + xx(" y vuelva a enviar.", " and submit again."); msg.classList.add("err"); return; }
       msg.textContent = /too_many/.test(m) ? xx("Ya recibimos varias aplicaciones con este correo hoy. Escríbanos a info@kaie44.org.", "We already received several applications with this email today. Please write to info@kaie44.org.") : xx("No se pudo enviar. Revise su conexión e intente de nuevo. Si el problema sigue, llame a Ismael al " + HELP_NUM + " o escríbanos a info@kaie44.org.", "Your application could not be submitted. Check your connection and try again. If the problem continues, call Ismael at " + HELP_NUM + " or write to info@kaie44.org.");
       msg.classList.add("err");
       if (window.console) console.error("KAI apply:", e);
