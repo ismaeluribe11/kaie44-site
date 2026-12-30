@@ -77,6 +77,7 @@
     var v = S[f.k];
     if (f.type === "file") return !!FILES[f.k];
     if (f.type === "pick") return v && v.length > 0;
+    if (f.type === "slot") return (!!v && !!S.iv_time1) || IVS.none;
     if (Array.isArray(v)) return v.length > 0;
     if (typeof v === "boolean") return v;
     return v != null && String(v).trim() !== "";
@@ -214,6 +215,7 @@
         return '<button type="button" data-b="' + b[0] + '"><em></em><b>' + (lang() === "es" ? b[1] : b[2]) + "</b></button>";
       }).join("") + '</div><div class="ap-pick-st"><i>1</i><i>2</i><i>3</i><span></span></div></div>';
     }
+    if (t === "slot") return '<div class="fld w6" data-k="' + k + '">' + lab(f) + '<div class="ap-slots" id="ap-slots">' + slotsHTML() + "</div></div>";
     if (t === "morphe") {
       return '<div class="fld w6" data-k="morphe"><div class="ap-morphe"><div><b>Instituto Morphe</b><p>' + xx("KAI colabora con el Instituto Morphe para ofrecer formación de liderazgo a pastores, ministros, líderes y laicos. ¿Le gustaría recibir más información?", "KAI partners with Instituto Morphe to provide leadership development for pastors, ministers, leaders and lay people. Would you like more information?") + "</p></div></div>" + opts(f) + "</div>";
     }
@@ -310,6 +312,7 @@
   function longDate(v) { if (!/^\d{4}-\d\d-\d\d$/.test(v)) return v; return new Date(v + "T12:00:00").toLocaleDateString(lang() === "es" ? "es-MX" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
   function fmt(f) {
     var v = S[f.k], t = f.type || "text";
+    if (t === "slot") return esc(slotText());
     if (f.future && v) return esc(longDate(v));
     if (t === "radio" || t === "select" || t === "morphe") return esc(optLabel(f, v));
     if (t === "checks") return esc((v || []).filter(function (z) { return z !== "other"; }).map(function (z) { return optLabel(f, z); }).concat((v || []).indexOf("other") >= 0 && S[f.k + "_other"] ? [S[f.k + "_other"]] : []).join(", "));
@@ -423,7 +426,7 @@
       else if (el.tagName === "SELECT") { if (k === "title" && OLD_TITLES[v]) { v = S.title = OLD_TITLES[v]; } if (v != null) el.value = v; else { S[k] = el.value; } }
       else if (v != null) el.value = v;
     });
-    conds(root); pickDraw(root); progress(root);
+    conds(root); pickDraw(root); slotLoad(root); progress(root);
   }
   function syncDerived() { S.married = (S.who === "pair" || S.marital === "c") ? "y" : "n"; }
   function conds(root) {
@@ -484,6 +487,56 @@
     pg.textContent = st[0] + " " + xx("de", "of") + " " + st[1] + " " + xx("secciones", "sections");
     $(".pgb", root).style.width = (st[0] / st[1] * 100) + "%";
   }
+  /* ---------- horarios de la conversación de bienvenida ---------- */
+  // Lunes y martes, 9:30 a.m. y 5:30 p.m. (Pacífico), 45 minutos; desde 2 días después de hoy y hasta 3 semanas.
+  var IV_TZ = "America/Los_Angeles", IV_DAYS = [1, 2], IV_TIMES = ["09:30", "17:30"], IV_MIN = 45, IV_FROM = 2, IV_TO = 21;
+  var IVS = { taken: null, blocked: [], at: 0, err: false, none: false, lost: false, p: null };
+  function laYmd(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: IV_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date()); }
+  function ymdAdd(ymd, n) { var d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function laMs(ymd, hm) { var g = new Date(ymd + "T" + hm + ":00Z"), off = (new Date(g.toLocaleString("en-US", { timeZone: IV_TZ })) - new Date(g.toLocaleString("en-US", { timeZone: "UTC" }))) / 60000; return g.getTime() - off * 60000; }
+  function hmLabel(hm, plus) { var p = hm.split(":"), m = +p[0] * 60 + +p[1] + (plus || 0), h = Math.floor(m / 60), mm = ("0" + (m % 60)).slice(-2), en = lang() === "en"; return (h > 12 ? h - 12 : h) + ":" + mm + (h < 12 ? (en ? " AM" : " a.m.") : (en ? " PM" : " p.m.")); }
+  function dayLabel(ymd, wk) { var s = new Date(ymd + "T12:00:00Z").toLocaleDateString(lang() === "es" ? "es-MX" : "en-US", wk ? { timeZone: "UTC", day: "numeric", month: "long" } : { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).replace(",", ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function slotTaken(ms) { return (IVS.taken || []).some(function (t) { return Math.abs(t - ms) < IV_MIN * 60e3; }); }
+  function slotDays() {
+    var t0 = laYmd(), out = [];
+    for (var i = IV_FROM; i <= IV_TO; i++) { var d = ymdAdd(t0, i), w = new Date(d + "T12:00:00Z").getUTCDay(); if (IV_DAYS.indexOf(w) < 0 || IVS.blocked.indexOf(d) >= 0) continue; out.push({ d: d, w: w, s: IV_TIMES.map(function (hm) { var ms = laMs(d, hm); return { t: hm, taken: slotTaken(ms) }; }) }); }
+    return out;
+  }
+  function slotOk(d, hm) { return slotDays().some(function (x) { return x.d === d && x.s.some(function (y) { return y.t === hm && !y.taken; }); }); }
+  function slotText() { if (!S.iv_date1 || !S.iv_time1) return IVS.none ? xx("Sin horario: el equipo le llamará para darle una fecha", "No time picked: the team will call you to set a date") : ""; return dayLabel(S.iv_date1) + " · " + hmLabel(S.iv_time1) + " – " + hmLabel(S.iv_time1, IV_MIN) + xx(" (hora del Pacífico)", " (Pacific time)"); }
+  function slotFetch() {
+    if (IVS.taken && Date.now() - IVS.at < 30e3) return Promise.resolve();
+    if (IVS.p) return IVS.p;
+    IVS.p = fetch(SB_URL + "/rest/v1/rpc/iv_slots", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { if (!r.ok) throw new Error("iv_slots " + r.status); return r.json(); })
+      .then(function (j) { IVS.taken = (j.taken || []).map(function (x) { return new Date(x).getTime(); }); IVS.blocked = (j.blocked || []).map(String); IVS.err = false; IVS.at = Date.now(); })
+      .catch(function (e) { if (!IVS.taken) IVS.taken = []; IVS.err = true; if (window.console) console.warn("KAI apply slots:", e); })
+      .then(function () { IVS.p = null; });
+    return IVS.p;
+  }
+  function slotsHTML() {
+    if (!IVS.taken) return '<p class="ap-sl-wait">' + xx("Buscando horarios disponibles…", "Looking for available times…") + "</p>";
+    var days = slotDays(), free = days.some(function (x) { return x.s.some(function (y) { return !y.taken; }); });
+    IVS.none = !free;
+    var h = '<p class="ap-sl-h">' + xx("Lunes y martes · 45 minutos · hora del Pacífico · por Zoom. Los horarios tachados ya están apartados.", "Mondays and Tuesdays · 45 minutes · Pacific time · on Zoom. Crossed-out times are already booked.") + "</p>";
+    if (IVS.lost) h += '<p class="ap-sl-lost">' + xx("El horario que había escogido ya no está disponible. Escoja otro, por favor.", "The time you had chosen is no longer available. Please choose another.") + "</p>";
+    if (!free) return h + '<p class="ap-sl-none">' + xx("Por ahora no hay horarios libres en las próximas 3 semanas. Envíe su aplicación y el equipo le llamará para darle una fecha.", "There are no open times in the next 3 weeks right now. Submit your application and the team will call you to set a date.") + "</p>";
+    var wk = null;
+    days.forEach(function (x) {
+      var mon = x.w === 1 ? x.d : ymdAdd(x.d, -1);
+      if (mon !== wk) { if (wk) h += "</div>"; wk = mon; h += '<p class="ap-sl-wk">' + xx("Semana del ", "Week of ") + dayLabel(mon, 1) + '</p><div class="ap-sl-days">'; }
+      h += '<div class="ap-sl-day"><b>' + dayLabel(x.d) + "</b><div>" + x.s.map(function (y) {
+        var on = S.iv_date1 === x.d && S.iv_time1 === y.t;
+        return y.taken ? '<span class="ap-slot off" title="' + xx("Apartado", "Booked") + '"><s>' + hmLabel(y.t) + "</s></span>"
+          : '<button type="button" class="ap-slot' + (on ? " on" : "") + '" data-d="' + x.d + '" data-t="' + y.t + '" aria-pressed="' + on + '">' + hmLabel(y.t) + "</button>";
+      }).join("") + "</div></div>";
+    });
+    if (wk) h += "</div>";
+    if (S.iv_date1 && S.iv_time1) h += '<p class="ap-sl-sum">✓ ' + xx("Su cita: ", "Your appointment: ") + "<b>" + esc(slotText()) + "</b><br><small>" + xx("Le apartamos este horario al enviar la aplicación. El equipo se lo confirma por correo.", "We'll hold this time when you submit the application. The team will confirm it by email.") + "</small></p>";
+    return h;
+  }
+  function slotDraw(root) { var w = $("#ap-slots", root); if (!w) return; if (S.iv_date1 && IVS.taken && !slotOk(S.iv_date1, S.iv_time1)) { delete S.iv_date1; delete S.iv_time1; IVS.lost = true; save(); } w.innerHTML = slotsHTML(); }
+  function slotLoad(root) { if (!$("#ap-slots", root)) return; slotDraw(root); slotFetch().then(function () { if (CUR === root || (CUR && CUR.contains($("#ap-slots", root)))) { slotDraw(root); progress(root); } }); }
   function pickDraw(root) {
     var pk = $(".ap-pick", root); if (!pk) return;
     var ord = S.priorities || [];
@@ -732,6 +785,7 @@
   function toDataURL(blob) { return new Promise(function (res) { if (!blob) return res(null); var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { res(null); }; r.readAsDataURL(blob); }); }
   function txt(f) {
     var v = S[f.k], t = f.type || "text";
+    if (t === "slot") return slotText();
     if (f.future && v) return longDate(v);
     if (t === "radio" || t === "select" || t === "morphe") return optLabel(f, v);
     if (t === "checks") return (v || []).filter(function (z) { return z !== "other"; }).map(function (z) { return optLabel(f, z); }).concat((v || []).indexOf("other") >= 0 && S[f.k + "_other"] ? [S[f.k + "_other"]] : []).join(", ");
@@ -860,7 +914,7 @@
   function pick(keys) { var o = {}; keys.forEach(function (k) { if (S[k] != null && S[k] !== "") o[k] = S[k]; }); return o; }
   function partData(p) {
     var o = {};
-    PARTS[p].forEach(function (sec) { sec.f.forEach(function (f) { if (!f.k || f.type === "file" || f.sp || !active(f) || !filled(f)) return; o[f.k] = S[f.k]; if (f.type === "svc" && S[f.k + "_2"]) o[f.k + "_2"] = S[f.k + "_2"]; if (f.other && (S[f.k] || []).indexOf("other") >= 0) o[f.k + "_other"] = S[f.k + "_other"] || ""; }); });
+    PARTS[p].forEach(function (sec) { sec.f.forEach(function (f) { if (!f.k || f.type === "file" || f.sp || !active(f) || !filled(f)) return; o[f.k] = S[f.k]; if (f.type === "slot") o.iv_time1 = S.iv_time1; if (f.type === "svc" && S[f.k + "_2"]) o[f.k + "_2"] = S[f.k + "_2"]; if (f.other && (S[f.k] || []).indexOf("other") >= 0) o[f.k + "_other"] = S[f.k + "_other"] || ""; }); });
     return o;
   }
   function send() {
@@ -937,7 +991,7 @@
         ["spouse_serves", "ordained_by_primary"].forEach(function (k) { delete a[k]; delete a2[k]; });
         args.p_sp_id = id2; args.p_sp_a = a2; args.p_sp_meta = { lang: S.sp_lang_pref || S.lang_pref || lang(), signed_name: S.sp_signed_name, files: files2, ua: navigator.userAgent, agreements: agr };
       }
-      return cl.rpc("submit_application", args);
+      return slotFetch().then(function () { if (S.iv_date1 && !slotOk(S.iv_date1, S.iv_time1)) { var er = new Error("slot_taken"); er.slot = 1; throw er; } return cl.rpc("submit_application", args); });
     }).then(function (r) {
       if (r.error) throw r.error;
       DONE = String(r.data || "").split("|").join(" · ");   // pareja: "2026-0011|2026-0012"
@@ -962,6 +1016,7 @@
     }).catch(function (e) {
       BUSY = false; btn.disabled = false; btn.textContent = xx("Enviar aplicación", "Submit application");
       var m = (e && (e.message || e.error_description)) || "";
+      if (e && e.slot) { IVS.at = 0; delete S.iv_date1; delete S.iv_time1; IVS.lost = true; save(); msg.innerHTML = xx("Alguien acaba de apartar el horario que usted escogió. ", "Someone just booked the time you chose. ") + '<a href="#/apply/b" data-goto="iv_date1">' + xx("Escoja otro horario", "Choose another time") + "</a>" + xx(" y vuelva a enviar.", " and submit again."); msg.classList.add("err"); return; }
       msg.textContent = /too_many/.test(m) ? xx("Ya recibimos varias aplicaciones con este correo hoy. Escríbanos a info@kaie44.org.", "We already received several applications with this email today. Please write to info@kaie44.org.") : xx("No se pudo enviar. Revise su conexión e intente de nuevo. Si el problema sigue, llame a Ismael al " + HELP_NUM + " o escríbanos a info@kaie44.org.", "Your application could not be submitted. Check your connection and try again. If the problem continues, call Ismael at " + HELP_NUM + " or write to info@kaie44.org.");
       msg.classList.add("err");
       if (window.console) console.error("KAI apply:", e);
@@ -1014,6 +1069,7 @@
       return;
     }
     var n = e.target.closest("[data-next]"); if (n && !validate(n.getAttribute("data-next"))) { e.preventDefault(); return; }
+    var sl = e.target.closest(".ap-slot[data-d]"); if (sl) { S.iv_date1 = sl.getAttribute("data-d"); S.iv_time1 = sl.getAttribute("data-t"); delete S.iv_date2; delete S.iv_time2; IVS.lost = false; slotDraw(CUR); progress(CUR); save(); return; }
     var b = e.target.closest(".ap-pick button"); if (b) { var ord = S.priorities = S.priorities || [], i = ord.indexOf(b.dataset.b); if (i >= 0) ord.splice(i, 1); else if (ord.length < 3) ord.push(b.dataset.b); pickDraw(CUR); progress(CUR); save(); return; }
     var rd = e.target.closest(".rv-read"); if (rd) { e.preventDefault(); openDoc(rd.getAttribute("data-doc")); return; }
     if (e.target.closest("#rv-send")) { send(); return; }

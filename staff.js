@@ -1170,7 +1170,30 @@
 
   /* ---------- enganche con el sitio ---------- */
   /* ---------- ENTREVISTAS (conversaciones de bienvenida) · #/staff/interviews ---------- */
-  var IVT = null, IVZ = null;
+  var IVT = null, IVZ = null, IVSL = null;
+  // Horarios que ofrece la aplicación (igual que apply.js): lunes y martes 9:30 a.m. y 5:30 p.m., 45 min, 3 semanas
+  var IVS_DAYS = [1, 2], IVS_TIMES = ["09:30", "17:30"], IVS_MIN = 45, IVS_FROM = 2, IVS_TO = 21;
+  function ivSlotsH(boss) {
+    if (!IVSL) return "";
+    var t0 = new Intl.DateTimeFormat("en-CA", { timeZone: IVTZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    var add = function (n) { var d = new Date(t0 + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    var tk = (IVSL.taken || []).map(function (t) { return { ms: new Date(t.at).getTime(), who: t.who }; }), bl = {};
+    (IVSL.blocked || []).forEach(function (b) { bl[String(b.day)] = b.by || "—"; });
+    var cards = "", free = 0, used = 0;
+    for (var i = 0; i <= IVS_TO; i++) {
+      var d = add(i), w = new Date(d + "T12:00:00Z").getUTCDay(); if (IVS_DAYS.indexOf(w) < 0) continue;
+      var closed = bl[d] != null, early = i < IVS_FROM, lab = new Date(d + "T12:00:00Z").toLocaleDateString(lang() === "en" ? "en-US" : "es-MX", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+      var rows = IVS_TIMES.map(function (hm) {
+        var ms = new Date(ivIso(d, hm)).getTime(), hit = tk.filter(function (t) { return Math.abs(t.ms - ms) < IVS_MIN * 60e3; })[0], tl = ivFmt(new Date(ms).toISOString(), { hour: "numeric", minute: "2-digit" });
+        if (hit) used++; else if (!closed && !early) free++;
+        return '<div class="ivs-r' + (hit ? " tk" : "") + '"><span>' + esc(tl) + "</span><em>" + (hit ? esc(hit.who || xx("Apartado", "Booked")) : closed ? xx("Cerrado", "Closed") : early ? xx("Ya no se ofrece", "No longer offered") : xx("Libre", "Open")) + "</em></div>";
+      }).join("");
+      cards += '<div class="ivs-d' + (closed ? " cl" : "") + '"><b>' + esc(lab.charAt(0).toUpperCase() + lab.slice(1)) + "</b>" + rows +
+        (boss && !early ? '<button class="ivs-b" data-ivblk="' + d + '" data-on="' + (closed ? 0 : 1) + '">' + (closed ? xx("Abrir este día", "Open this day") : xx("Cerrar este día", "Close this day")) + "</button>" : "") + "</div>";
+    }
+    return exSec(xx("Horarios en la aplicación", "Times on the application"), '<small class="ivs-n">' + free + xx(" libres · ", " open · ") + used + xx(" apartados", " booked") + "</small>") +
+      '<p class="ivs-h">' + xx("Lo que ve quien aplica: lunes y martes, 9:30 a.m. y 5:30 p.m., 45 minutos, desde 2 días después de hoy hasta 3 semanas. Cierre un día si el Board no puede.", "What applicants see: Mondays and Tuesdays, 9:30 AM and 5:30 PM, 45 minutes, from 2 days out up to 3 weeks. Close a day if the Board can't make it.") + '</p><div class="ivs">' + cards + "</div>";
+  }
   var IVTZ = "America/Los_Angeles";
   function ivIso(date, hour) { // fecha y hora del Pacífico → ISO
     if (!date) return null; var hh = String(hour == null || hour === "" ? 10 : hour), hm = hh.indexOf(":") > 0 ? hh : ("0" + hh).slice(-2) + ":00";
@@ -1186,7 +1209,7 @@
   function ivCount(L) { return (L || []).filter(function (x) { return x.status === "unassigned"; }).length; }
   function interviews(tab) {
     loading("interviews", xx("Entrevistas", "Interviews"));
-    return Promise.all([rpc("staff_iv_list"), rpc("staff_zoom_get").catch(function () { return null; })]).then(function (r) { IVZ = r[1] || { all: {} }; ivPaint(r[0] || [], tab); })
+    return Promise.all([rpc("staff_iv_list"), rpc("staff_zoom_get").catch(function () { return null; }), rpc("staff_iv_slots").catch(function () { return null; })]).then(function (r) { IVZ = r[1] || { all: {} }; IVSL = r[2]; ivPaint(r[0] || [], tab); })
       .catch(function (e) { put(hero0(xx("No pudimos cargar las entrevistas", "We couldn't load the interviews"), esc(errMsg(e)))); });
   }
   function ivPaint(L, tab) {
@@ -1241,7 +1264,8 @@
       { l: xx("HECHAS", "DONE"), v: G.done.length, c: "v", s: xx("entrevistas completadas", "interviews completed"), s2: unp ? unp + (unp === 1 ? xx(" familia todavía no paga", " family has not paid yet") : xx(" familias todavía no pagan", " families have not paid yet")) : "" }
     ]);
     var tabsH = exTabs(T.map(function (t) { return { k: t[0], l: t[1], n: G[t[0]].length, red: t[0] === "unassigned", data: 'data-ivt="' + t[0] + '"' }; }), IVT);
-    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + exSec(xx("Indicadores", "Indicators")) + kp + exSec(xx("Entrevistas", "Interviews")) + '<div class="ex-bar">' + tabsH + "</div>" + tbl + "</div>"));
+    put(hero("interviews", xx("Panel del equipo", "Team panel"), xx("Entrevistas", "Interviews"), sub) + body('<div class="fb">' + nxt + exSec(xx("Indicadores", "Indicators")) + kp + exSec(xx("Entrevistas", "Interviews")) + '<div class="ex-bar">' + tabsH + "</div>" + tbl + ivSlotsH(boss) + "</div>"));
+    $$("[data-ivblk]").forEach(function (b) { b.onclick = function () { var on = b.dataset.on === "1"; if (on && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = xx("¿Cerrar? Toque otra vez", "Close? Tap again"); return; } b.disabled = true; rpc("staff_iv_block", { p_day: b.dataset.ivblk, p_closed: on }).then(function () { toast(on ? xx("Día cerrado en la aplicación", "Day closed on the application") : xx("Día abierto otra vez", "Day open again")); interviews(IVT); }).catch(function (e) { b.disabled = false; toast(errMsg(e), true); }); }; });
     $$("[data-ivt]").forEach(function (b) { b.onclick = function () { ivPaint(L, b.dataset.ivt); }; });
     $$("[data-iva]").forEach(function (b) { b.onclick = function () { ivAssign(L.filter(function (x) { return x.id === b.dataset.iva; })[0], L); }; });
     var ans = function (id, a, b) { b.disabled = true; rpc("staff_iv_answer", { p_app: id, p_ans: a }).then(function () { toast(a === "yes" ? xx("Confirmado. Gracias.", "Confirmed. Thank you.") : xx("Listo. Avisamos para reasignarla.", "Done. We'll reassign it.")); interviews(); }).catch(function (e) { b.disabled = false; toast(errMsg(e), true); }); };
@@ -1304,7 +1328,7 @@
       if (m === "zoom" && !link) { msg.textContent = xx("Pegue el enlace de Zoom.", "Paste the Zoom link."); return; }
       if (m === "zoom" && !/^https?:\/\//i.test(link)) link = "https://" + link;
       if (m === "person" && !place) { msg.textContent = xx("Escriba la dirección.", "Write the address."); return; }
-      var clash = (L || []).filter(function (y) { return y.id !== x.id && y.status !== "done" && y.starts_at && Math.abs(new Date(y.starts_at) - new Date(iso)) < 60 * 60e3 && (y.people || []).some(function (p) { return p.ans !== "no" && order.indexOf(p.email) >= 0; }); })[0];
+      var clash = (L || []).filter(function (y) { return y.id !== x.id && y.status !== "done" && y.starts_at && Math.abs(new Date(y.starts_at) - new Date(iso)) < 45 * 60e3 && (y.people || []).some(function (p) { return p.ans !== "no" && order.indexOf(p.email) >= 0; }); })[0];
       var b = this;
       if (clash && !b.dataset.armed) { b.dataset.armed = 1; msg.textContent = xx("Ojo: ", "Heads up: ") + ivName(clash) + xx(" tiene entrevista a esa hora con la misma persona. Toque otra vez para asignar de todos modos.", " has an interview at that time with the same person. Tap again to assign anyway."); return; }
       b.disabled = true; msg.textContent = "";
